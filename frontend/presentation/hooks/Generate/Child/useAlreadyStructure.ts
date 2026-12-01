@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { DraftEntity } from "@/domain/entities/draft.entity";
 import { DraftService } from "@/presentation/services/DraftService";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -39,11 +38,6 @@ export default function useAlreadyStructure() {
 
   const [examName, setExamName] = useState<string>("");
   const [questionsCount, setQuestionsCount] = useState<number>(0);
-  const [questionTypes, setQuestionTypes] = useState<Record<string, boolean>>({
-    "Nhiều lựa chọn": true,
-    "Đúng sai": true,
-    "Trả lời ngắn": true,
-  });
 
   useEffect(() => {
     if (draft) {
@@ -70,28 +64,25 @@ export default function useAlreadyStructure() {
     setQuestionsCount(Number(value));
   };
 
-  const handleQuestionTypesChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const { id, checked } = e.target;
-    setQuestionTypes((prev) => ({ ...prev, [id]: checked }));
-  };
-
   const handleContinueClick = async () => {
     if (examName.trim().length === 0) {
       setErrorMessage("Phải có tên bài kiểm tra");
       return;
     }
 
-    if (!questionsCount) {
-      setErrorMessage("Phải có ít nhất 1 câu hỏi");
+    if (!Number.isInteger(questionsCount) || questionsCount < 3) {
+      setErrorMessage("Phải có ít nhất 3 câu hỏi");
       return;
     }
 
-    const questionTypesArr: string[] = Object.entries(questionTypes)
-      .filter(([_, value]) => value === true)
-      .map(([key]) => key);
-
-    if (questionTypesArr.length == 0) {
-      setErrorMessage("Phải có ít nhất 1 loại câu hỏi");
+    if (
+      draft.questionsCount < 3 ||
+      draft.questionTypes.join("|") !==
+        ["Nhiều lựa chọn", "Đúng sai", "Trả lời ngắn"].join("|")
+    ) {
+      setErrorMessage(
+        "Nháp cũ chưa đủ ba loại câu. Vui lòng tạo đề mới từ cấu hình.",
+      );
       return;
     }
 
@@ -135,11 +126,9 @@ export default function useAlreadyStructure() {
     isLoading,
     examName,
     questionsCount,
-    questionTypes,
     errorMessage,
     handleExamNameChange,
     handleQuestionsCountChange,
-    handleQuestionTypesChange,
     handleDeleteClick,
     handleContinueClick,
   };

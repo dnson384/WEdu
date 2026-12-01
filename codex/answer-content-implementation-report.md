@@ -59,7 +59,17 @@ Upload diễn ra trước CAS; precheck revision/trạng thái ngăn tải ảnh
 | [backend/src/test/java/com/wedu/exam_creation/practice/usecase/AnswerReviewUsecaseTest.java](<../backend/src/test/java/com/wedu/exam_creation/practice/usecase/AnswerReviewUsecaseTest.java>) | Mock contents; kiểm conflict/approved, cleanup khi CAS thất bại và giữ ảnh khi Mongo chưa rõ kết quả ghi. |
 | [backend/src/test/java/com/wedu/exam_creation/practice/controller/AnswerReviewControllerTest.java](<../backend/src/test/java/com/wedu/exam_creation/practice/controller/AnswerReviewControllerTest.java>) | Multipart thành công, role bị chặn, JSON tương thích và thiếu payload400. |
 | [backend/src/test/java/com/wedu/exam_creation/practice/infrastructure/PracticeRepositoryImplTest.java](<../backend/src/test/java/com/wedu/exam_creation/practice/infrastructure/PracticeRepositoryImplTest.java>) | BSON roundtrip có cả content công thức/ảnh và đáp án legacy. |
+| [frontend/domain/entities/practice.entity.ts](<../frontend/domain/entities/practice.entity.ts>) | QuestionAnswer thêm content, explanation optional/nullable legacy. |
+| [frontend/presentation/utils/answerContent.ts](<../frontend/presentation/utils/answerContent.ts>) | Helper chung lấy content hoặc bọc explanation cũ thành template thuần. |
+| [frontend/presentation/hooks/Moderator/useQuestionContentEditor.ts](<../frontend/presentation/hooks/Moderator/useQuestionContentEditor.ts>) | Hook mới dùng chung quản lý nội dung, tham chiếu, chọn ảnh và lifecycle preview URL. |
 | [frontend/presentation/hooks/Moderator/usePendingQuestionEdit.ts](<../frontend/presentation/hooks/Moderator/usePendingQuestionEdit.ts>) | Dùng hook nội dung chung, giữ payload/validation/saving của chỉnh sửa câu hỏi. |
+| [frontend/presentation/hooks/Moderator/useAnswerEditor.ts](<../frontend/presentation/hooks/Moderator/useAnswerEditor.ts>) | Dùng content draft chung; validate và tạo multipart payload/ảnh cùng revision; giữ metadata chấm. |
+| [frontend/presentation/hooks/Moderator/useAnswerReview.ts](<../frontend/presentation/hooks/Moderator/useAnswerReview.ts>) | Save nhận FormData, chuyển tới service; review flow không đổi. |
+| [frontend/presentation/components/Exam/AnswerView.tsx](<../frontend/presentation/components/Exam/AnswerView.tsx>) | Render nội dung bằng ReferencedContent hỗ trợ công thức/ảnh và fallback legacy. |
+| [frontend/presentation/components/Exam/AnswerEditor.tsx](<../frontend/presentation/components/Exam/AnswerEditor.tsx>) | Thay textarea lời giải bằng QuestionContentEditor có preview; save FormData. |
+| [frontend/presentation/components/Moderator/AnswerReviewCard.tsx](<../frontend/presentation/components/Moderator/AnswerReviewCard.tsx>) | Đồng bộ type callback lưu FormData. |
+| [frontend/presentation/services/PracticeService.ts](<../frontend/presentation/services/PracticeService.ts>) | edit nhận và gửi FormData, revision nằm trong payload. |
+| [frontend/app/api/practice/[...path]/route.ts](<../frontend/app/api/practice/[...path]/route.ts>) | Forward multipart cho PATCH moderator, giữ allowlist/error/no-store và JSON route khác. |
 | [codex/development-decisions.md](<../codex/development-decisions.md>) | Ghi nhận scope content và tương thích legacy đã được duyệt. |
 | [codex/architecture.md](<../codex/architecture.md>) | Ranh giới content service, DTO, ảnh và editor/hook dùng chung. |
 | [codex/business-flows.md](<../codex/business-flows.md>) | Tạo/hiển thị/sửa/duyệt lời giải có công thức/ảnh và cleanup. |

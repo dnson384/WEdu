@@ -22,7 +22,7 @@ export default function MatrixDetails() {
   } = useMatrixDetails(user.accountType || "");
 
   const chaptersCount = changesChapters.length;
-  const isGlobalError = isLoadingDraft || isLoadingUser;
+  const isGlobalLoading = isLoadingDraft || isLoadingUser;
 
   return (
     <>
@@ -33,8 +33,15 @@ export default function MatrixDetails() {
         </div>
       )}
 
-      {isGlobalError ? (
-        <Loader />
+      {isGlobalLoading || isSubmitting ? (
+        <Loader
+          message={isSubmitting ? "Đang tạo đề kiểm tra…" : undefined}
+          description={
+            isSubmitting
+              ? "Hệ thống đang chọn câu hỏi và có thể bổ sung bằng AI. Vui lòng giữ trang mở đến khi đề được tạo xong."
+              : undefined
+          }
+        />
       ) : (
         <div className="pt-20 flex justify-center">
           <NavBar avatarUrl={user.avatarUrl} username={user.username} />

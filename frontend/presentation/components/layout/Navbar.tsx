@@ -9,7 +9,14 @@ import { usePathname } from "next/navigation";
 import useNavBar from "@/presentation/hooks/layout/useNavBar";
 import useAuth from "@/presentation/hooks/Auth/useAuth";
 import { useQueryClient } from "@tanstack/react-query";
-import { Files, ShieldCheck, Library, Activity, Users, CreditCard } from "lucide-react";
+import {
+  Files,
+  ShieldCheck,
+  Library,
+  Activity,
+  Users,
+  CreditCard,
+} from "lucide-react";
 
 interface Data {
   avatarUrl: string;
@@ -48,6 +55,7 @@ const navLinks = [
     href: "/exam/all",
     icon: icons.book,
   },
+  { name: "Lịch sử làm đề", href: "/exam/attempts", icon: icons.book },
   {
     name: "Tải lên câu hỏi",
     href: "/upload",
@@ -70,6 +78,11 @@ export default function NavBar({ avatarUrl, username }: Data) {
         {
           name: "Kiểm duyệt câu hỏi",
           href: "/moderator/review",
+          icon: <ShieldCheck size={20} />,
+        },
+        {
+          name: "Duyệt đáp án",
+          href: "/moderator/answers",
           icon: <ShieldCheck size={20} />,
         },
         {

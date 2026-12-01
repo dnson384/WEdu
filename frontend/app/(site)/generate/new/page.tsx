@@ -4,6 +4,8 @@ import NavBar from "@/presentation/components/layout/Navbar";
 import useAuth from "@/presentation/hooks/Auth/useAuth";
 import useExamStructure from "@/presentation/hooks/Generate/Child/useExamStructure";
 
+import ExamTypeNotice from "@/presentation/components/Generate/ExamTypeNotice";
+
 export default function GenerateExam() {
   const {
     draft,
@@ -11,7 +13,6 @@ export default function GenerateExam() {
     isSubmitting,
     handleExamNameChange,
     handleQuestionsCountChange,
-    handleQuestionTypesChange,
     handleContinueClick,
   } = useExamStructure();
 
@@ -19,11 +20,6 @@ export default function GenerateExam() {
 
   const examName = draft.examName;
   const questionsCount = draft.questionsCount;
-  const questionTypes = {
-    "Nhiều lựa chọn": draft.questionTypes.includes("Nhiều lựa chọn"),
-    "Đúng sai": draft.questionTypes.includes("Đúng sai"),
-    "Trả lời ngắn": draft.questionTypes.includes("Trả lời ngắn"),
-  };
 
   const icons = {
     error: (
@@ -63,7 +59,7 @@ export default function GenerateExam() {
 
           <main className="ml-60">
             <section className="bg-white rounded-2xl shadow-lg w-4xl mx-auto py-10 px-15">
-              <h1 className="text-4xl font-bold">Cấu trúc đề kiểm tra</h1>
+              <h1 className="text-4xl font-bold">Cấu hình đề kiểm tra</h1>
 
               <article className="mt-10 flex flex-col items-center">
                 {/* Tên bài kiểm tra */}
@@ -81,9 +77,9 @@ export default function GenerateExam() {
                   />
                 </label>
 
-                <div className="w-full grid grid-cols-2 gap-x-5 mt-4">
+                <div className="w-full space-y-2 mt-4">
                   {/* Số lượng câu hỏi */}
-                  <label htmlFor="questions_count" className="w-full">
+                  <label htmlFor="questions_count" className="block w-full">
                     <p className="font-semibold text-black/60 mb-1">
                       SỐ LƯỢNG CÂU HỎI
                     </p>
@@ -98,31 +94,7 @@ export default function GenerateExam() {
                     />
                   </label>
 
-                  {/* Loại câu hỏi */}
-                  <div className="">
-                    <p className="font-semibold text-black/60 mb-1">
-                      LOẠI CÂU HỎI
-                    </p>
-                    <div className="w-xl">
-                      {Object.entries(questionTypes).map(([type, checked]) => (
-                        <div
-                          key={type}
-                          className="w-full flex items-center gap-2"
-                        >
-                          <input
-                            type="checkbox"
-                            id={type}
-                            checked={checked}
-                            className="accent-blue-600 w-4 h-4"
-                            onChange={handleQuestionTypesChange}
-                          />
-                          <label className="w-full" htmlFor={type}>
-                            {type}
-                          </label>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                  <ExamTypeNotice />
                 </div>
               </article>
 
