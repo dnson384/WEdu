@@ -62,6 +62,12 @@ Unix dùng `./mvnw`. Exporter thiếu `outDir` dù start cần `dist/app.js`. Ba
 - Biến local phải thể hiện rõ kiểu dữ liệu, đặc biệt với entity, DTO, document, domain object, collection và kết quả repository/service.
 - Method phải có kiểu trả về cụ thể phản ánh đúng contract; không làm tổng quát kiểu dữ liệu chỉ để tái sử dụng method.
 - Nếu một API có nhiều response body khác nhau, ưu tiên thiết kế một response DTO/contract rõ ràng thay vì sử dụng `ResponseEntity<?>`.
+- Java phải sử dụng `import` và simple class name cho type trong khai báo biến, parameter, return type, generic và method signature; không viết fully qualified class name trực tiếp trong code khi có thể import type đó.
+- Ví dụ dùng `ExamPracticeSourceDTO`, không dùng `com.wedu.exam_creation.common.dto.exam.response.ExamPracticeSourceDTO` trong method signature.
+- Chỉ được dùng fully qualified class name khi có name collision giữa hai type cùng simple name và không thể giải quyết rõ ràng bằng import.
+- Không dùng wildcard import (`import ...*`); import rõ từng type được sử dụng.
+- Sau khi sửa Java, tổ chức và loại bỏ unused imports theo formatter/IDE configuration của project.
+- Áp dụng các quy tắc explicit type và import cho cả production code và test code. Khi sửa method hoặc class hiện có, không tự chuyển kiểu dữ liệu rõ ràng thành `var`, wildcard, raw type hoặc fully qualified class name.
 
 ### Testing rules
 
