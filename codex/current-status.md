@@ -4,6 +4,115 @@
 
 Implemented theo source: chọn/kéo thả nhiều file, thêm/xóa khỏi danh sách, validation từng file 50 MiB, upload tuần tự và giữ trạng thái từng file; retry bỏ qua file success/invalid. Môn học giữ chung cho danh sách; không đổi endpoint/schema/backend. Scoped Prettier/ESLint/TypeScript, build frontend và harness giả lập queue đạt; chi tiết tại [báo cáo validation](multi-file-upload-report.md). Chưa kiểm thử browser hoặc S3 thật.
 
+## Chấm trả lời ngắn bằng AI — 2026-12-01
+
+Implemented: AIShortAnswerGradingService nhận câu hỏi/reference/official/response bằng DTO chung, dùng provider request có usage/budget/ảnh, trả accepted/reason/model với validation boolean thực. PracticeGradingService dùng chung cho submit và worker; mọi câu ngắn không trống được AI đánh giá hoặc dùng lại đánh giá cùng fingerprint/graderVersion đã lưu. PracticeRules bỏ shortCorrect; thiếu đánh giá hợp lệ trả chưa hoàn tất, blank0. ExamAttempts thêm shortAnswerEvaluations; lưu từng câu bằng CAS claimToken và lease còn hiệu lực, worker lease360s, lỗi backoff60s, giữ result cũ khi regrade lỗi. Direct API/FE/điểm phần3-4-3 không đổi. Targeted86/86 và full1593 (1586 pass,7 Mongo integration skipped,0 failure/error) đạt; xem [báo cáo](short-answer-ai-grading-report.md) cho suite/format/inventory. Chưa gọi AI/S3/Mongo thật; bài OFFICIAL lịch sử không tự backfill.
+
+## Xác nhận tại preview trước điều hướng — 2026-12-01
+
+Implemented: PracticeEntry dùng button mở PracticeStartDialog tại preview thay Link điều hướng. usePracticeEntry giữ state modal và handler; hủy không route, confirm guard chống lặp rồi đặt marker tạm trong QueryClient theo owner/exam và push practice. usePractice khởi tạo started/version từ marker khi có data hợp lệ, xóa marker sau mount; direct URL/reload không marker vẫn có xác nhận. Dialog dùng native top layer với backdrop tối/blur. Không đổi API/backend/schema/chấm điểm. Prettier/ESLint/TypeScript/build đạt, harness4 nhóm đạt; chưa browser/screenshot/dịch vụ thật. [10 files/commands](practice-preview-confirmation-report.md).
+
+## Hộp xác nhận bắt đầu bài — 2026-12-01
+
+Implemented: PracticeStartDialog dùng native dialog/showModal, focus nút Không, Escape gọi cùng hành vi hủy, cleanup đóng modal. usePractice.needsStartConfirmation chỉ true khi có dữ liệu, không pending/error/reasons và chưa started; start lưu version và mở câu hỏi/tracking, cancelStart replace về exam/{examId}. PracticePage bỏ card giới thiệu/bảng điểm/nút bắt đầu cũ và chỉ render dialog khi đủ điều kiện. API/backend/schema và submit không đổi. Validation scoped Prettier/ESLint/TypeScript, production build và harness3 nhóm đạt; toàn bộ files xem [report](practice-start-confirmation-report.md). Chưa browser/screenshot hoặc dịch vụ thật.
+
+## Giao diện lịch sử làm đề — 2026-11-30
+
+Implemented: HistoryPage dùng PracticeShell wide, card tóm tắt tổng bài nộp và AttemptHistoryCard responsive với tên đề dài, thời gian, điểm định dạng vi-VN (giữ điểm 0), badge OFFICIAL emerald/PROVISIONAL amber/còn lại gray và link Xem kết quả. Có loading spinner/status, alert/retry, empty state và pagination. Filter examId giữ nguyên, back link về đề tương ứng hoặc danh sách đề. useAttemptHistory quản lý giới hạn chuyển trang theo pageSize (fallback20), khóa khi fetching; không đổi query/service. Validation: scoped Prettier/ESLint, TypeScript, production build và harness tạm3 nhóm đạt. Chưa browser/screenshot/dịch vụ thật. [8 files/commands](attempt-history-ui-report.md).
+
+## Card làm đề tại trang chi tiết đề — 2026-11-30
+
+Implemented: PracticeEntry render card độc lập phía trên thao tác xuất/xóa, đồng bộ rounded-2xl/border/shadow/icon, nút Làm đề xanh dương và lịch sử có viền. Loading có role=status/spinner; lỗi có role=alert và thử lại, khóa retry khi đang fetch; lý do chưa đủ điều kiện thành danh sách màu amber. Sidebar chỉ sticky từ lg để màn nhỏ cuộn bình thường. usePracticeEntry giữ query key theo owner/exam, teacher guard và prepare contract. Validation: scoped Prettier/ESLint, TypeScript, production build và harness tạm 2 nhóm đạt; chưa kiểm tra browser/screenshot thật. [Toàn bộ files/commands](practice-entry-ui-report.md).
+
+## Xanh lá và feedback trên câu trả lời đã chọn — 2026-11-30
+
+Implemented: resultStateStyles.correct trở lại emerald cho tracking/legend/counter/badge. AttemptResultQuestion truyền feedback từ snapshot response và score.answer vào PracticeQuestion/PracticeAnswerOption; chọn sai đỏ, đúng xanh lá; TF kiểm từng mệnh đề, false là lựa chọn hợp lệ. Chưa chấm hoặc chưa chọn không có màu đúng/sai. Input ngắn dùng trạng thái điểm backend (đúng/sai/partial), trống giữ trung tính. Control readonly vẫn disabled nhưng feedback không bị opacity làm mờ. Các caller không truyền feedback giữ màu chọn xanh dương trước đây.
+
+Validation: scoped Prettier/ESLint, TypeScript và build frontend đạt; harness4 nhóm đạt cho palette rollback, mapping, native option styles và full cards. Không đổi backend/API/chấm điểm hoặc thêm dependency/framework; chưa browser thật/screenshot/AI/S3/Atlas. [11 files và commands](answer-selection-feedback-report.md).
+
+## Màu Đúng xanh hệ thống — 2026-11-30
+
+Implemented: đổi palette correct sang border-blue-600/bg-blue-600 và badge bg-blue-50/text-blue-700. Tracker/legend, bộ đếm Đúng và badge câu hỏi cùng dùng palette nên đồng bộ; không đổi trạng thái chính thức/dự kiến hoặc logic điểm. Sai đỏ, sai một phần vàng, chưa chấm xám giữ nguyên.
+
+Files: [resultPresentation.ts](../frontend/presentation/components/Exam/resultPresentation.ts) đổi2 chuỗi màu; [development-decisions.md](development-decisions.md), [business-flows.md](business-flows.md) và [current-status.md](current-status.md) ghi nhận/đồng bộ màu hiện hành. Scoped Prettier/ESLint, harness palette và git diff --check đạt. Thay đổi CSS class thuần, không chạy lại build/backend suite; chưa kiểm browser thật.
+
+## Trang kết quả có tracking đúng/sai — 2026-11-30
+
+Implemented: tổng điểm/trạng thái/thời điểm nộp/thao tác đồng bộ card hệ thống; nội dung và tracker hai cột từ xl, mobile xếp một cột. Câu theo heading Phần N. Loại, card tách câu trả lời đã chọn bị khóa và đáp án/lời giải, điểm đạt/tối đa và nhãn dự kiến/chính thức. Tracking số câu không dấu tích: sai đỏ, sai một phần vàng, đúng xanh lá, chưa chấm xám; nhấn cuộn/focus và viền câu đang xem.
+
+Màu dựa trên earned/maximum backend, không tự chấm lại; so sánh dùng sai số máy tương đối nhỏ trước khi format hiển thị. Câu bỏ trống đã chấm0 là sai; chưa có score là chưa chấm. Polling tiếp tục5s tới OFFICIAL và cập nhật cả màu/counts theo dữ liệu mới. Loader, retry guard/cache, PLUS button guard và lịch sử giữ nguyên.
+
+Validation: scoped Prettier/ESLint, TypeScript và build frontend đạt; harness6 nhóm đạt (classification/summary, grid chung, cards, viewport, hook polling/retry, render page). Không thêm dependency/framework hoặc đổi Java; chưa browser thật/screenshot/AI/S3/Atlas. [16 files và commands](attempt-result-ui-report.md).
+
+## Bỏ dấu tích trong ô tracking — 2026-11-30
+
+User confirm bỏ icon Check ở ô câu hỏi đã hoàn thành. Chỉ giữ số câu, màu trạng thái và viền câu đang xem; không đổi progress, aria-label hoặc điều hướng.
+
+Files: [PracticeQuestionTracker.tsx](../frontend/presentation/components/Exam/PracticeQuestionTracker.tsx) bỏ icon/import Check; [current-status.md](current-status.md) ghi nhận thay đổi giao diện. Validation: scoped Prettier và ESLint đạt; không đổi logic/backend, chưa kiểm tra browser thật.
+
+## Heading từng phần làm đề — 2026-11-30
+
+Implemented: trang làm đề render các section theo loại với heading Phần N. Loại câu hỏi; dữ liệu BE bình thường đủ ba loại theo thứ tự nhiều lựa chọn/đúng sai/trả lời ngắn. usePracticeProgress trả sections từ helper practiceQuestionSections, giữ order toàn đề và object câu hỏi gốc. Card tại trang làm đề dùng showType=false, giữ hướng dẫn; prop mặc định true giữ nhãn ở các caller khác. Anchor câu hỏi và tracker giữ nguyên.
+
+Validation: scoped Prettier/ESLint, TypeScript và build frontend đạt; harness3 nhóm đạt (group/numbering/edge cases, card default/ẩn nhãn, render headings/anchors/tracker). Không đổi backend hoặc thêm framework/dependency; chưa browser/screenshot thật. [Toàn bộ10 files và commands](practice-section-headings-report.md).
+
+## Loading tạo đề và đáp án bằng Loader có sẵn — 2026-11-30
+
+Implemented: Loader thêm message/description tùy chọn, giữ spinner mặc định cho caller cũ. Trang đặc tả hiển thị Loader khi tạo đề; trang làm đề thay toàn bộ form bằng Loader khi nộp/chờ chuyển kết quả; trang kết quả dùng Loader khi retry đáp án. useMatrixDetails/usePractice/useAttemptResult thêm guard đồng bộ chống request trùng. Thành công giữ loading đến chuyển trang (hoặc cache kết quả retry); lỗi/response thiếu kết quả giải phóng loading để thử lại, bài nộp giữ snapshot/idempotency như trước.
+
+Validation: scoped Prettier/ESLint, TypeScript và production build frontend đạt; harness giả lập5 nhóm đạt cho component Loader, tạo đề, submit, retry và render3 màn chờ. Không đổi Java nên không chạy lại backend suite; không thêm dependency/framework. Chưa tương tác browser thật hoặc gọi AI/S3/Atlas. [13 files và commands](ai-loading-ui-report.md).
+
+## Chuyển sinh đáp án sang module AI — 2026-11-30
+
+Implemented: AIAnswerGenerationService/AIImageService/AIAnswerGenerationConfig thuộc ai; request/response dùng DTO chung, AI không import practice. PracticeSubmissionService giữ xử lý bài nộp và map kết quả, PracticeRules.validateGeneratedAnswer giữ validation nghiệp vụ/ảnh. Tests chuyển package và kiểm mapping, lỗi AI, claim/retry/timeout/transaction; backend context khởi tạo thành công sau clean.
+
+Validation targeted97/97 đạt; full1569 tests (1562 pass,7 Mongo payment integration skipped,0 failure/error); scoped Spotless apply/check đạt. Source boundary không còn AI import practice, bean/qualifier mới qua context test. Toàn bộ files và commands tại [báo cáo refactor module AI](ai-answer-module-refactor-report.md). Không đổi FE/API/schema Mongo hoặc gọi AI/S3/Atlas thật.
+
+## Đồng bộ trang làm đề và tracking — 2026-11-29
+
+Implemented: trang làm đề dùng bố cục card trắng/nền xanh nhạt, hai cột từ xl với tracker sticky; màn nhỏ tracker ở trên, danh sách số câu có vùng cuộn. Có tiến độ và trạng thái chưa làm/làm một phần/hoàn thành/đang xem, nhấn số câu cuộn/focus tới câu đó. Native radio label bao toàn bộ phương án nhiều lựa chọn, gồm chữ/công thức/ảnh; mỗi mệnh đề đúng/sai có hai ô Đúng/Sai dùng cùng component lựa chọn. Nội dung bị khóa khi nộp/retry như trước. PracticeShell thêm wide/backHref/backLabel tùy chọn, các caller khác giữ layout mặc định; PracticeQuestion không có onChange tiếp tục hiển thị read-only.
+
+Validation: scoped Prettier/ESLint, TypeScript --noEmit --incremental false và build frontend đạt. Harness tạm đạt6 nhóm: tiến độ/edge cases, native label và callback chọn nhiều lựa chọn, Đúng/Sai và disabled/read-only, tracker, viewport navigation/reduced-motion/cleanup, render trang ở trạng thái bắt đầu/đang chấm/retry khóa inputs. Không đổi Java nên không chạy backend suite; không thêm test framework/dependency. Chưa tương tác browser thật hoặc kiểm tra screenshot. [Tất cả14 files, commands và giới hạn](practice-ui-implementation-report.md).
+
+## Bỏ nút Cần xử lý khi duyệt đáp án — 2026-11-29
+
+User đã confirm chỉ bỏ thao tác Cần xử lý ở frontend /moderator/answers. AnswerReviewCard chỉ còn Chỉnh sửa và Duyệt đáp án; useAnswerReview chỉ nhận action save/approve và bỏ notice cần xử lý. Backend/API và dữ liệu NEEDS_ATTENTION cũ giữ nguyên; badge trạng thái cũ vẫn hiển thị để moderator sửa/duyệt.
+
+Validation: Prettier scoped, ESLint hai file và TypeScript --noEmit --incremental false đạt. Harness render giả lập xác nhận cả PENDING_REVIEW/NEEDS_ATTENTION chỉ có hai nút Chỉnh sửa/Duyệt đáp án và vẫn giữ badge legacy. Không thêm test framework, không đổi Java nên không chạy backend tests; chưa tương tác browser thật.
+
+Files trong lượt này:
+- [AnswerReviewCard.tsx](../frontend/presentation/components/Moderator/AnswerReviewCard.tsx): xóa nút, giới hạn action callback/processing.
+- [useAnswerReview.ts](../frontend/presentation/hooks/Moderator/useAnswerReview.ts): bỏ action/notice needs-attention ở hook.
+- [current-status.md](current-status.md), [module-map.md](module-map.md), [business-flows.md](business-flows.md), [source-catalog.md](source-catalog.md): đồng bộ trạng thái, luồng UI và contract nội bộ.
+
+## Đáp án template và variables — 2026-11-29
+
+Implemented: Answer.content dùng cùng cấu trúc nội dung câu hỏi, AI bắt buộc tạo content và tham chiếu ảnh có sẵn trong snapshot; renderer/editor dùng chung, moderator sửa công thức/ảnh có xem trước và lưu multipart. Backend kiểm tham chiếu, giữ metadata chấm điểm, ký URL khi trả nội dung ở đáp án/result/history. explanation cũ tiếp tục hiển thị qua fallback, không sửa DB thật. Revision guard và quyền giữ nguyên; ảnh cũ không xóa vì lịch sử.
+
+Validation: targeted104/104; full1563 tests (1556 pass,7 Mongo payment integration skipped,0 failure/error); scoped Spotless/Prettier/ESLint, TypeScript và build frontend đạt. Harness giả lập4 nhóm đạt, inventory35 files/links và diff check đạt. Chi tiết tại [báo cáo nội dung đáp án](answer-content-implementation-report.md). Chưa gọi AI/S3/Atlas thật hoặc chạy browser end-to-end; không chứng nhận chất lượng lời giải hoặc latency thật.
+
+## Submit chờ đáp án và điểm — 2026-11-29
+
+Implemented theo source: submit/retry đồng bộ trả200 đầy đủ AttemptDetail/result; FE loading đến khi hoàn tất rồi mới chuyển trang. Đáp án READY dùng chung theo phiên bản, câu thiếu được AI tạo trong request, chỉ có nội dung thật mới đưa vào moderator. Pending vẫn được dùng chấm/hiển thị dự kiến, approved là chính thức. Lưu snapshot trước AI,503 có attemptId khi xử lý lỗi, cho thử lại chủ động; không tự gọi lại AI bằng worker. Worker chấm lại/cleanup vẫn hoạt động.
+
+Validation: scoped Spotless/Prettier/ESLint và TypeScript đạt; backend targeted91/91, full1536 tests (1529 đạt,7 Mongo payment integration skipped vì không có URI),0 failure/error. Production build frontend đạt. Harness tạm giả lập BFF/adapter/service/hook đạt4 nhóm, không thêm framework/dependency. Không gọi AI/S3/Atlas thật hoặc kiểm tra browser end-to-end. [Tất cả files, commands và giới hạn](practice-synchronous-submit-report.md).
+
+## Đồng bộ giao diện duyệt đáp án — 2026-11-29
+
+Implemented: /moderator/answers dùng ModeratorLayout có sẵn, bỏ PracticeShell lồng gây lặp navbar/main và cộng margin. Header/card/badge/thanh thao tác/loading/empty/error/phân trang đồng bộ các trang moderator. Form đáp án chỉ mở khi chỉnh sửa, có hủy; khóa duyệt/cần xử lý trong lúc sửa. Có notice sau lưu/duyệt và quay về trang hợp lệ khi duyệt hết trang cuối. API/quyền/validation backend giữ nguyên. Scoped Prettier/ESLint/TypeScript, build và harness render/hook giả lập đạt. [Files và validation](answer-review-ui-report.md). Browser inventory rỗng nên chưa kiểm tra screenshot hoặc tương tác browser thật.
+
+## Sửa ranh giới transaction sinh đề — 2026-11-29
+
+Validation: scoped Spotless đạt; targeted 102/102 đạt; full `mvn -q test` tổng 1510 tests, 1503 đạt, 7 Mongo payment integration skipped vì chưa có URI, 0 failure/error. `git diff --check`, inventory links và số thứ tự test đạt. Không gọi AI/Telegram/Atlas thật.
+
+Implemented: tách AI khỏi transaction bằng NOT_SUPPORTED ở coordinator/prepare; ExamPersistenceService chỉ ghi câu AI + review + đề trong transaction ngắn; Telegram chạy sau commit, lỗi không làm mất đề. Lỗi 251 được user cung cấp xác nhận transaction đã abort ở insertAll, nhưng stack trace không đủ chứng minh timeout thực tế của cluster. Source trước sửa giữ transaction qua HTTP là rủi ro đã loại bỏ. [Files, regression tests và validation](exam-generation-transaction-report.md). Chưa tái hiện trên Atlas hoặc gọi AI/Telegram thật.
+
+## Làm bài và đáp án AI — 2026-11-29
+
+Validation mới nhất: backend targeted 181/181 đạt; full `mvn -q test` tổng 1494 tests, 1487 đạt, 7 Mongo payment integration skipped do chưa có URI, 0 failure/error. Frontend scoped Prettier/ESLint, TypeScript và build đạt; `git diff --check` và inventory links đạt. Context test đã bổ sung mock repository mới; không vô hiệu hóa test hoặc index production. Chưa browser end-to-end hoặc gọi dịch vụ AI/S3/DB thật.
+
+Implemented trong source: teacher PLUS làm đề đủ ba loại có tất cả câu APPROVED; nộp idempotent, snapshot/lịch sử, AI text+ảnh tạo đáp án PENDING_REVIEW, backend chấm 3/4/3 theo đáp án dự kiến/chính thức, moderator sửa/duyệt và worker tự chấm lại bài chưa OFFICIAL. Cấu hình mới cố định ba loại, tối thiểu ba câu. FREE không có tính năng làm bài, lịch sử đọc được sau hết PLUS. Chưa có lưu nháp/timer/tự luận/ảnh bài làm. [Báo cáo implementation và kết quả validation](practice-implementation-report.md). Chưa chứng nhận kết nối AI/S3/Mongo hoặc chất lượng đáp án trên môi trường thật.
+
 ## Validation on frontend/feature/generate-exam — 2026-11-24
 
 Scoped ESLint, `npm.cmd run build` and `npx.cmd --no-install tsc --noEmit --incremental false` passed on the target branch. The first TypeScript run after switching branches failed because `.next/types` still referenced routes from the previous branch; rebuilding regenerated those types and the repeated TypeScript check passed. These two documentation files contain only this fix's context because the target branch previously had no `codex/` directory. No browser interaction test was run.

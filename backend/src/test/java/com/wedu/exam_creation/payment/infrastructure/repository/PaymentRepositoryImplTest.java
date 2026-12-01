@@ -1,6 +1,7 @@
 package com.wedu.exam_creation.payment.infrastructure.repository;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 import com.mongodb.client.result.UpdateResult;
@@ -17,9 +18,8 @@ import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.data.mongodb.core.*;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.query.*;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 
@@ -30,9 +30,7 @@ class PaymentRepositoryImplTest {
         PaymentMapper mapper = mock(PaymentMapper.class);
         PaymentOrderEntity order = new PaymentOrderEntity();
         order.setId("a".repeat(64));
-        order.setVnpayTransaction(
-                new com.wedu.exam_creation.payment.domain.entity.VnpayTransactionEntity(
-                        null, null, null, null));
+        order.setVnpayTransaction(new VnpayTransactionEntity(null, null, null, null));
         order.setIdempotencyKeyHash("b".repeat(64));
         PaymentOrderDocument stored = new PaymentOrderDocument();
         stored.setVnpayTransaction(new VnpayTransactionDocument());
@@ -137,7 +135,7 @@ class PaymentRepositoryImplTest {
         PaymentOrderEntity order = new PaymentOrderEntity();
         order.setId("order");
         order.setVnpayTransaction(
-                new com.wedu.exam_creation.payment.domain.entity.VnpayTransactionEntity(
+                new VnpayTransactionEntity(
                         "123", "00", "00", Instant.parse("2026-11-21T00:00:00Z")));
         when(mongo.updateFirst(any(Query.class), any(Update.class), eq(PaymentOrderDocument.class)))
                 .thenReturn(

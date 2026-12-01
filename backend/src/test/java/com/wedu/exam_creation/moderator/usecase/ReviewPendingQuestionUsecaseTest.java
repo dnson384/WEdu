@@ -14,10 +14,8 @@ import com.wedu.exam_creation.common.dto.question.response.ContentDTO;
 import com.wedu.exam_creation.common.dto.question.response.PendingQuestionDTO;
 import com.wedu.exam_creation.common.dto.question.response.QuestionDTO;
 import com.wedu.exam_creation.common.dto.question.response.VariablesDTO;
-import com.wedu.exam_creation.common.exception.AIGenerationException;
-import com.wedu.exam_creation.common.exception.BadRequestException;
-import com.wedu.exam_creation.common.exception.ConflictException;
-import com.wedu.exam_creation.common.exception.NotFoundException;
+import com.wedu.exam_creation.common.exception.*;
+import com.wedu.exam_creation.moderator.dto.RejectPendingQuestionResponseDTO;
 import com.wedu.exam_creation.moderator.dto.ReviewPendingQuestionDTO;
 import com.wedu.exam_creation.question.usecase.QuestionService;
 import com.wedu.exam_creation.questionReview.usecase.QuestionReviewService;
@@ -96,9 +94,7 @@ class ReviewPendingQuestionUsecaseTest {
     @Test
     @DisplayName("trả về AiAccessException gốc khi vượt ngân sách và chưa tính lượt sinh lại")
     void test_reject_002() throws Exception {
-        com.wedu.exam_creation.common.exception.AiAccessException blocked =
-                new com.wedu.exam_creation.common.exception.AiAccessException(
-                        "AI_BUDGET_EXCEEDED", 429, "limit");
+        AiAccessException blocked = new AiAccessException("AI_BUDGET_EXCEEDED", 429, "limit");
         when(ai.generateQuestions(anyList())).thenThrow(blocked);
         assertThatThrownBy(() -> usecase.reject(ID, input)).isSameAs(blocked);
         verifyNoInteractions(reviews);
@@ -121,8 +117,7 @@ class ReviewPendingQuestionUsecaseTest {
     @DisplayName("trả về PENDING_REVIEW và bản sinh lại khi từ chối trong bốn lượt đầu")
     void test_reject_004(int count) throws Exception {
         current.setRegenerationCount(count);
-        com.wedu.exam_creation.moderator.dto.RejectPendingQuestionResponseDTO result =
-                usecase.reject(ID, input);
+        RejectPendingQuestionResponseDTO result = usecase.reject(ID, input);
         assertThat(result.getStatus()).isEqualTo("PENDING_REVIEW");
         assertThat(result.getRegenerationCount()).isEqualTo(count + 1);
         ArgumentCaptor<List<GenerateQuestionRequestDTO>> request = ArgumentCaptor.captor();
@@ -144,8 +139,7 @@ class ReviewPendingQuestionUsecaseTest {
     @DisplayName("trả về NEEDS_CONSIDERATION khi từ chối lần thứ năm và không gọi AI")
     void test_reject_005() {
         current.setRegenerationCount(4);
-        com.wedu.exam_creation.moderator.dto.RejectPendingQuestionResponseDTO result =
-                usecase.reject(ID, input);
+        RejectPendingQuestionResponseDTO result = usecase.reject(ID, input);
         assertThat(result.getRegenerationCount()).isEqualTo(5);
         assertThat(result.getStatus()).isEqualTo("NEEDS_CONSIDERATION");
         verify(questions)

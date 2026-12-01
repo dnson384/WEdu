@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { AxiosError, isAxiosError } from "axios";
@@ -43,6 +43,7 @@ export default function useMatrixDetails(accountType: string) {
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const submitting = useRef(false);
 
   const [syncedDraftId, setSyncedDraftId] = useState<string | null>(null);
   if (fetchedDraft && fetchedDraft.id !== syncedDraftId) {
@@ -73,20 +74,27 @@ export default function useMatrixDetails(accountType: string) {
   }, [fetchError, router]);
 
   const handleChangeChapter = (chapterId: string) => {
+    if (submitting.current) return;
     setSelectedChapterId(chapterId);
   };
 
   // Handle BTN
   const handleBackClick = () => {
+    if (submitting.current) return;
     router.replace(`/generate/${draftId}/matrix`);
   };
 
   const handleContinueClick = async () => {
+    if (submitting.current) return;
+    submitting.current = true;
     setErrorMessage(null);
     setIsSubmitting(true);
 
     try {
       const response = await examService.generate(draftId);
+      if (!response?.examId || !Array.isArray(response.errors)) {
+        throw new Error("Kết quả tạo đề không hợp lệ");
+      }
       if (response) {
         if (response.errors.length > 0) {
           const params =
@@ -105,6 +113,7 @@ export default function useMatrixDetails(accountType: string) {
       } else {
         setErrorMessage("Đã có lỗi xảy ra trong quá trình tạo đề thi");
       }
+      submitting.current = false;
       setIsSubmitting(false);
     }
   };

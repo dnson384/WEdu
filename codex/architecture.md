@@ -1,5 +1,33 @@
 # Kiến trúc WEdu hiện tại
 
+## Ranh giới AI chấm và practice — 2026-12-01
+
+AIShortAnswerGradingService thuộc ai, chỉ nhận DTO common và không import practice. Prompt, strict JSON, model, provider transport/ảnh/usage/budget nằm trong ai; AIAnswerGenerationService.request dùng chung để không nhân đôi HTTP/ảnh/usage. PracticeGradingService giữ snapshot/reference selection/cache/claim persistence/điểm và được submit lẫn worker dùng chung. Gọi AI ngoài Mongo transaction, executor aiAnswerExecutor hiện có; AI không trả điểm trực tiếp mà accepted/reason/model, backend tính đủ điểm/0. Retry dùng lại completed evaluation; timeout/error giữ bài, regrade lỗi giữ điểm cũ. [Files/validation](short-answer-ai-grading-report.md).
+
+## Ranh giới AI sinh đáp án và practice — 2026-11-30
+
+PracticeSubmissionService chuyển snapshot Question thành GenerateAnswerRequestDTO, submit Future<AIAnswerResponseDTO> tới AIAnswerGenerationService.generate. AIAnswerGenerationService (ai/usecase) giữ prompt/provider HTTP/parse/usage và AIImageService (ai/infrastructure) chuẩn bị ảnh S3; không phụ thuộc domain/usecase practice. Bean aiAnswerExecutor do AIAnswerGenerationConfig cung cấp; PracticeSchedulingConfig chỉ còn scheduler cleanup/regrade.
+
+Sau Future, practice map DTO thành Answer và gọi PracticeRules.validateGeneratedAnswer: yêu cầu content, kiểm đáp án theo loại/template/variables và ảnh thuộc snapshot. Chỉ sau validation mới finishAnswer/grade/finishAttempt. Không thay transaction boundary NOT_SUPPORTED, các guard/token/revision hoặc dữ liệu lưu. Prompt/request provider có cùng fields trước đây. [Report/tests](ai-answer-module-refactor-report.md).
+
+## Nội dung đáp án dùng chung cấu trúc câu hỏi — 2026-11-29
+
+PracticeModels.Answer thêm ContentDTO content, giữ explanation legacy. AnswerContentService chuẩn hóa legacy khi hiển thị, kiểm template/variables, chuẩn bị ảnh sửa và ký URL trên bản DTO; không sửa dữ liệu gốc. PracticeRules kiểm nội dung mới và giữ quy tắc chấm cũ; AIAnswerGenerationService bắt buộc AI trả content; PracticeRules.validateGeneratedAnswer kiểm ảnh thuộc snapshot đầu vào. PracticeUsecase hiển thị content ở result/history; AnswerReviewUsecase trả bản đã ký URL, chuẩn bị upload trước CAS revision và chỉ dọn ảnh mới khi chắc chắn chưa ghi/đã conflict. Lỗi ghi Mongo không xác định kết quả không xóa ảnh để tránh làm hỏng dữ liệu có thể đã lưu.
+
+FE AnswerView dùng ReferencedContent; AnswerEditor dùng QuestionContentEditor. useQuestionContentEditor tách state/tham chiếu/preview URL thành hook chung cho useAnswerEditor và usePendingQuestionEdit. BFF forward FormData PATCH moderator, adapter Axios tự tạo boundary. [Files và giới hạn](answer-content-implementation-report.md).
+
+## Xử lý submit đồng bộ — 2026-11-29
+
+PracticeUsecase.submit/retry lưu hoặc lấy snapshot rồi gọi bean PracticeSubmissionService.complete; cả hai ranh giới dùng NOT_SUPPORTED để suspend transaction caller. Service claim bài theo owner và claim từng đáp án theo question/version bằng Mongo findAndModify; request đồng thời chờ/tái sử dụng kết quả thay vì gọi AI trùng. AIAnswerGenerationService chạy trên executor giới hạn 4 luồng, queue16; request chờ Future có timeout, chỉ caller lưu đáp án qua claim token. BFF và FE giữ request đến khi nhận AttemptDetail đầy đủ. PracticeJobs chỉ dọn lease hết hạn và chấm lại từ đáp án hiện có, không tạo placeholder hoặc gọi AI. Lease hết hạn thành UNKNOWN/WAITING_ANSWERS, chỉ submit/retry chủ động mới gọi AI tiếp. [Bằng chứng, giới hạn và validation](practice-synchronous-submit-report.md).
+
+## Transaction sinh đề sau khi tách AI — 2026-11-29
+
+ExamUsecase.generateExam và hai overload QuestionService.generateExamQuestions dùng NOT_SUPPORTED: suspend transaction caller nếu có trong lúc đọc/chuẩn bị/gọi AI. ExamGeneratedDTO là DTO nội bộ có pendingQuestions; câu AI nhận ObjectId hợp lệ trước ghi để groups tham chiếu ổn định. ExamPersistenceService.save là bean riêng có @Transactional; gọi QuestionService.savePendingQuestions (MANDATORY) để insert PENDING_REVIEW + tạo review, rồi lưu Exam cùng transaction. Trả khỏi proxy writer nghĩa là commit đã hoàn tất; coordinator mới gọi notifyGeneratedQuestions ngoài transaction, bắt lỗi Telegram và chỉ log loại lỗi. Không thay MongoTransactionManager/HTTP contract/schema. [Regression tests và giới hạn](exam-generation-transaction-report.md).
+
+## Ranh giới làm bài và đáp án — 2026-11-29
+
+Frontend Practice hooks → PracticeService → Next `/api/practice/[...path]` (allowlist method/path) → PracticeRequestUsecase/IPracticeRepository/PracticeRepositoryImpl → backend practice controllers/usecases → IPracticeRepository → Mongo adapter. Module mới giữ entity/document tách riêng, dùng PracticeModels cho các value object snapshot. Teacher API có method security, owner filter và PLUS check; moderator API chỉ ROLE_MODERATOR. AI chạy theo submit/retry đồng bộ qua PracticeSubmissionService, không giữ transaction DB trong lúc HTTP; lease hết hạn thành UNKNOWN, không tự gọi lại AI chưa rõ kết quả. Bài nộp lưu trước xử lý, restart không phụ thuộc browser còn mở. Snapshot lưu S3 key, DTO ký URL khi đọc. [Chi tiết](practice-implementation-report.md).
+
 ## Ranh giới payment/AI sau gỡ refund — 2026-11-19
 
 Flow refund đã gỡ; QuestionService đọc lại active/effective PLUS qua UserService trước actual AI call, bỏ transaction/hold/receipt riêng của refund. Exam transaction và AI usage/budget hiện có giữ nguyên. PaymentUsecase grant PLUS không còn mở RefundAccount; mail outbox chỉ gửi payment events và loại refundId lịch sử khỏi claim. Migration storage không phụ thuộc refund persistence. [Báo cáo gỡ hoàn tiền và tra cứu DB](refund-removal-report.md).

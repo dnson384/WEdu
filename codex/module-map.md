@@ -4,6 +4,78 @@
 
 UploadToQuestionBank → useUploadToQuestionBank → createUploadEntries/uploadQuestionBankFiles → StorageService.uploadFileToQuestionBank → BFF/backend một file như cũ. QuestionBankUploadList là component danh sách trạng thái/xóa dùng riêng cho presentation; validation và queue nằm ở presentation/utils/questionBankUpload.ts. Không thêm route/DTO/model. [Symbols/files/validation](multi-file-upload-report.md).
 
+## Call chain chấm trả lời ngắn — 2026-12-01
+
+PracticeSubmissionService.process và PracticeJobs.gradeAttempts → PracticeGradingService.grade → AIShortAnswerGradingService.grade → AIAnswerGenerationService.request (provider JSON/ảnh/usage/budget dùng chung) → AIShortAnswerGradeDTO → IPracticeRepository.saveShortAnswerEvaluations → PracticeRules.grade. GradeShortAnswerRequestDTO gồm GenerateAnswerRequestDTO question, AIAnswerResponseDTO reference, official và response. PracticeRules.shortAnswerFingerprint dùng question/response/answerId/revision/approved/reference; graderVersion gồm prompt version+model. Không đổi route; claim worker360s, timeout từng AI45s và tổng tối đa300s. [Inventory](short-answer-ai-grading-report.md).
+
+## Modal trên preview và handoff bắt đầu — 2026-12-01
+
+PracticeEntry → usePracticeEntry.openConfirmation → PracticeStartDialog. closeConfirmation chỉ đóng UI. confirmStart ghi QueryClient key [practice-start-confirmed,user.id,examId]=true rồi router.push practice, chống gọi lặp. usePractice đọc marker một lần khi khởi tạo started, vẫn kiểm data/pending/error/reasons; version lấy cùng snapshot, effect removeQueries exact key. Không dùng URL flag/persistence mới; direct entry giữ modal fallback. [Inventory](practice-preview-confirmation-report.md).
+
+## Luồng xác nhận bắt đầu practice — 2026-12-01
+
+PracticePage → usePractice.needsStartConfirmation → PracticeStartDialog(onConfirm=start,onCancel=cancelStart). Dialog mount showModal/focus Không; Có chụp version rồi setStarted để render bài/tracker; Không/Escape router.replace về chi tiết đề. Guard thuộc hook, UI modal thuộc component; prepare/query và submit giữ nguyên. [Inventory](practice-start-confirmation-report.md).
+
+## Presentation lịch sử làm đề — 2026-11-30
+
+HistoryPage → useAttemptHistory → practiceService.history; page render AttemptHistoryCard theo AttemptSummary. Card dùng practiceStatus và formatPracticePoints hiện có; PracticeShell wide dùng chung với trang làm/kết quả. Hook trả page/totalPages/canPrevious/canNext/previousPage/nextPage thay setPage cho caller duy nhất, guard pagination khi fetching. Giữ owner/exam/page query key, API và filter. [Inventory](attempt-history-ui-report.md).
+
+## Điểm vào làm bài từ chi tiết đề — 2026-11-30
+
+Exam page sidebar → PracticeEntry → usePracticeEntry → practiceService.prepare. Hook giữ useAuth/useQuery, query key [practice,user.id,examId], teacher/ID guard và retry/refetchOnWindowFocus=false. Component render pending/error/reasons/ready và link practice/history, không giữ data fetching. Card độc lập với thao tác xuất/xóa; không đổi route/service/DTO. [Inventory](practice-entry-ui-report.md).
+
+## Feedback phương án trong kết quả — 2026-11-30
+
+AttemptResultQuestion → questionAnswerFeedback(item) → PracticeQuestion(feedback?) → PracticeAnswerOption(feedback?). Helper QuestionAnswerFeedback chứa choice/statements/text; chỉ derive feedback hiển thị từ snapshot đã chấm. answerFeedbackStyles trong resultPresentation dùng chung cho radio/input, palette correct rollback emerald. Không truyền feedback ở trang làm bài/moderator nên giữ default controls. [Inventory/tests](answer-selection-feedback-report.md).
+
+## Presentation kết quả và tracker chung — 2026-11-30
+
+ResultPage → useAttemptResult → attemptResultSummary/attemptQuestionState + useQuestionNavigation; render AttemptResultTracker/AttemptResultQuestion. resultPresentation giữ label/palette chung cho card/tracker; formatPracticePoints chỉ định dạng hiển thị. PracticeQuestion dùng embedded/disabled để hiện response, AnswerView giữ renderer nội dung.
+
+QuestionTrackerGrid generic dùng cho PracticeQuestionTracker và AttemptResultTracker: nhóm số câu, states/legend/activeId/onNavigate. useQuestionNavigation tách nguyên logic viewport/anchor/reduced-motion/cleanup từ usePracticeProgress, được cả practice/result dùng. usePracticeProgress tiếp tục trả progress/sections/navigation như trước. Không đổi route/service/backend. [Inventory/tests](attempt-result-ui-report.md).
+
+## Sections câu hỏi và heading — 2026-11-30
+
+practiceQuestionSections(questions) → PracticeQuestionSection[] ({type,order,questions:[{question,order}]}), usePracticeProgress memoize theo questions và trả sections. PracticePage render section/h2 rồi PracticeQuestion(showType=false), giữ practiceQuestionAnchor theo ID. PracticeQuestion.showType default true chỉ điều khiển nhãn loại hiển thị, không đổi type dùng chọn control hoặc legend hỗ trợ accessibility. [Inventory/tests](practice-section-headings-report.md).
+
+## Loading AI qua component dùng lại — 2026-11-30
+
+Loader(message?,description?) là component hiện có được dùng ở MatrixDetails khi isSubmitting, PracticePage khi usePractice.isSubmitting và ResultPage khi retry.isPending. useMatrixDetails giữ submitting ref qua request/navigation; usePractice trả isSubmitting = mutation pending hoặc isNavigating và giữ guard đến unmount sau success. useAttemptResult thêm retryAnswers có guard, cache response đủ kết quả trước kết thúc pending. Không thêm route/DTO/backend hoặc component loading mới. [Sources/tests](ai-loading-ui-report.md).
+
+## Call graph sinh đáp án qua module AI — 2026-11-30
+
+PracticeSubmissionService.generate → GenerateAnswerRequestDTO → AIAnswerGenerationService.generate → AIImageService/AiUsageService/provider → AIAnswerResponseDTO → PracticeModels.Answer → PracticeRules.validateGeneratedAnswer → IPracticeRepository.finishAnswer. Executor aiAnswerExecutor4 luồng/queue16 nằm ở AIAnswerGenerationConfig; scheduler practiceScheduler ở PracticeSchedulingConfig. Chuyển tests 1–1 theo package ai, giữ scheduler test ở practice; thêm mapping/validation regression. [Inventory](ai-answer-module-refactor-report.md).
+
+## Presentation làm đề và tracking — 2026-11-29
+
+PracticePage → PracticeShell(wide/backHref/backLabel) + PracticeQuestion/PracticeQuestionTracker. PracticeQuestion → PracticeAnswerOption dùng chung cho nhiều lựa chọn và hai radio mỗi mệnh đề đúng/sai. usePractice gọi usePracticeProgress; hook lấy practiceProgress/practiceResponseState để tính tiến độ từ questions/responses và quản lý activeId/goToQuestion theo viewport. Anchor dùng practiceQuestionAnchor; rAF gộp scroll/resize, cleanup listener/frame khi đóng trang. Không có persistence/network mới; submit/cache/idempotency giữ nguyên. [Inventory/validation](practice-ui-implementation-report.md).
+
+## Thao tác trên card duyệt đáp án — 2026-11-29
+
+AnswerReviewCard.processingAction là save/approve, onReview chỉ nhận approve. useAnswerReview giữ save(FormData)/review(approve), bỏ action/notice needs-attention ở UI. Backend, service API needs-attention và badge NEEDS_ATTENTION legacy giữ nguyên. [Files/validation](current-status.md#bỏ-nút-cần-xử-lý-khi-duyệt-đáp-án--2026-11-29).
+
+## Symbols nội dung đáp án — 2026-11-29
+
+PracticeModels.Answer.content → ContentDTO. PracticeSubmissionService → AIAnswerGenerationService; PracticeRules.validateGeneratedAnswer → AnswerContentService.validate; AnswerReviewUsecase.edit → AnswerContentService.prepareEdit → S3Service → repository CAS; PracticeUsecase.displayAnswer/displayResult → AnswerContentService.display. AnswerReviewController thêm editWithImages cùng path PATCH theo consumes multipart, giữ JSON edit.
+
+FE AnswerView → ReferencedContent; AnswerEditor → useAnswerEditor/useQuestionContentEditor + QuestionContentEditor → useAnswerReview/PracticeService.edit → multipart BFF. usePendingQuestionEdit cũng dùng hook chung, giữ payload câu hỏi trước đây. [Inventory đầy đủ](answer-content-implementation-report.md).
+
+## Module submit đồng bộ — 2026-11-29
+
+PracticeController.submit/retry → PracticeUsecase.submit/retry → PracticeSubmissionService.complete → IPracticeRepository.claimSubmission/claimAnswer/finishAnswer/finishAttempt + AIAnswerGenerationService/PracticeRules. PracticeExceptionHandler trả ProcessingError có ID bài đã lưu. AIAnswerGenerationConfig cung cấp aiAnswerExecutor; PracticeJobs.gradeAttempts giữ regrade, bỏ generateAnswers. FE usePractice/useAttemptResult → PracticeService → BFF → adapter giữ response đồng bộ; kết quả cache theo owner/attempt trước điều hướng. [Inventory từng file/symbol](practice-synchronous-submit-report.md).
+
+## Presentation duyệt đáp án — 2026-11-29
+
+ModeratorLayout → AnswerReviewPage → AnswerReviewCard → PracticeQuestion embedded / AnswerView / AnswerEditor. Page không dùng shell/navbar riêng. useAnswerReview giữ query/mutation, notice, refresh và bounds phân trang; card chỉ giữ state mở/đóng editor. PracticeQuestion thêm prop embedded mặc định false, không đổi giao diện trang teacher. AnswerEditor thêm onCancel/saving, dùng style control đồng bộ. [Báo cáo](answer-review-ui-report.md).
+
+## Điều phối sinh đề và writer — 2026-11-29
+
+ExamController → ExamUsecase.generateExam (NOT_SUPPORTED) → QuestionService.generateExamQuestions (NOT_SUPPORTED, chỉ prepare) → ExamGeneratedDTO {questions,errors,pendingQuestions} → ExamPersistenceService.save (@Transactional) → QuestionService.savePendingQuestions (MANDATORY) → IQuestionRepository + QuestionReviewService, và IExamRepository.saveExam → commit → QuestionService.notifyGeneratedQuestions. [Inventory/validation](exam-generation-transaction-report.md).
+
+## Module làm bài — 2026-11-29
+
+`PracticeController → PracticeUsecase → IPracticeRepository/ExamService/UserService/S3Service`; `PracticeRules` kiểm payload/đáp án/hash và tính điểm. `AnswerReviewController → AnswerReviewUsecase` xử lý revision guards. `PracticeSubmissionService → AIAnswerGenerationService → AIImageService/AiUsageService/DeepSeek`, claim và lưu qua PracticeRepositoryImpl. Frontend thêm practice entry/question/editor/shell, hooks làm bài/lịch sử/kết quả/review và adapter BFF. [Inventory đầy đủ](practice-implementation-report.md).
+
 ## Chuẩn hóa test auth — 2026-11-20
 
 Test auth được gộp/đổi tên và chuyển package theo production class; tên method `test_<method>_<NNN>`, DisplayName tiếng Việt và fixtures cố định. Không đổi production symbols/routes/DTO/schema. Xem [inventory đầy đủ và validation](auth-test-rule-alignment-report.md).

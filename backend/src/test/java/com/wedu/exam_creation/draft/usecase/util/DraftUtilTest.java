@@ -287,4 +287,20 @@ class DraftUtilTest {
                 .mapToInt(MatrixItemDTO::getSelectedCount)
                 .sum();
     }
+
+    @Test
+    @DisplayName("trả về đủ ba loại và đúng tổng số câu khi tạo ma trận cho đề ba câu")
+    void test_generateMatrix_015() {
+        LessonDraftDTO lesson = lesson("one", 0);
+        util.generateMatrix(chapters(lesson), TYPES, 3);
+        assertThat(lesson.getMatrix().stream().mapToInt(MatrixItemDTO::getSelectedCount).sum())
+                .isEqualTo(3);
+        for (String type : TYPES)
+            assertThat(
+                            lesson.getMatrix().stream()
+                                    .filter(m -> type.equals(m.getQuestionType()))
+                                    .mapToInt(MatrixItemDTO::getSelectedCount)
+                                    .sum())
+                    .isEqualTo(1);
+    }
 }

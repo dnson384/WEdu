@@ -4,6 +4,76 @@
 
 Thêm [questionBankUpload.ts](../frontend/presentation/utils/questionBankUpload.ts): QuestionBankUploadStatus, QuestionBankUploadEntry, createUploadEntries, uploadQuestionBankFiles. Thêm [QuestionBankUploadList](../frontend/presentation/components/QuestionBank/QuestionBankUploadList.tsx); đổi useUploadToQuestionBank sang danh sách và nối page /upload. API/service/repository/backend không đổi. [Báo cáo](multi-file-upload-report.md).
 
+## Inventory chấm trả lời ngắn AI — 2026-12-01
+
+Thêm AIShortAnswerGradingService.grade/version, GradeShortAnswerRequestDTO, AIShortAnswerGradeDTO và PracticeGradingService.grade. Thêm PracticeModels.ShortAnswerEvaluation, ExamAttemptEntity/ExamAttemptDocument.shortAnswerEvaluations, IPracticeRepository/PracticeRepositoryImpl.saveShortAnswerEvaluations; PracticeRules.shortAnswerFingerprint thay normalized/shortCorrect cho luồng chấm ngắn. AIAnswerGenerationService.request tái sử dụng provider cho sinh đáp án/chấm; PracticeSubmissionService/PracticeJobs dùng grader chung. Tests1–1 cho services mới, cập nhật tests Rules/Submission/Jobs/Repository và fixture; xem [toàn bộ31 files](short-answer-ai-grading-report.md).
+
+## Symbols xác nhận ngay tại preview — 2026-12-01
+
+[usePracticeEntry](../frontend/presentation/hooks/Exam/usePracticeEntry.ts) thêm confirmationOpen/openConfirmation/closeConfirmation/confirmStart. [PracticeEntry](../frontend/presentation/components/Exam/PracticeEntry.tsx) đổi action thành button và mount [PracticeStartDialog](../frontend/presentation/components/Exam/PracticeStartDialog.tsx) có backdrop blur. [usePractice](../frontend/presentation/hooks/Exam/usePractice.ts) nhận marker QueryClient một lần để bắt đầu ngay sau xác nhận preview; giữ direct fallback. Không thêm route/DTO/model/backend API. [Inventory/validation](practice-preview-confirmation-report.md).
+
+## Symbols xác nhận làm bài — 2026-12-01
+
+Thêm [PracticeStartDialog](../frontend/presentation/components/Exam/PracticeStartDialog.tsx) với props onConfirm/onCancel. [usePractice](../frontend/presentation/hooks/Exam/usePractice.ts) thêm needsStartConfirmation/cancelStart, start dùng eligibility guard. [PracticePage](<../frontend/app/(site)/exam/[examId]/practice/page.tsx>) thay ready card bằng dialog. Không đổi route/model/DTO/API. [Inventory/validation](practice-start-confirmation-report.md).
+
+## Symbols giao diện lịch sử — 2026-11-30
+
+Thêm [AttemptHistoryCard](../frontend/presentation/components/Exam/AttemptHistoryCard.tsx) nhận AttemptSummary và render metadata/score/link. [HistoryPage](<../frontend/app/(site)/exam/attempts/page.tsx>) dùng card và PracticeShell wide; [useAttemptHistory](../frontend/presentation/hooks/Exam/useAttemptHistory.ts) cung cấp totalPages/canPrevious/canNext/previousPage/nextPage cho UI, giữ cache/filter/service contract. Không thêm route/model/DTO. [Files/validation](attempt-history-ui-report.md).
+
+## Presentation điểm vào làm đề — 2026-11-30
+
+Thêm [usePracticeEntry](../frontend/presentation/hooks/Exam/usePracticeEntry.ts): di chuyển query/auth từ [PracticeEntry](../frontend/presentation/components/Exam/PracticeEntry.tsx), trả query cùng isTeacher. [Exam page](<../frontend/app/(site)/exam/[examId]/page.tsx>) đặt card riêng trong sidebar. Không đổi public API/model/DTO. [Toàn bộ files và validation](practice-entry-ui-report.md).
+
+## Symbols màu lựa chọn đúng/sai — 2026-11-30
+
+Thêm QuestionAnswerFeedback/questionAnswerFeedback tại presentation/utils/answerFeedback.ts; resultPresentation thêm answerFeedbackStyles và correct trở lại emerald. PracticeQuestion thêm feedback optional, PracticeAnswerOption thêm feedback optional; AttemptResultQuestion cung cấp feedback. Không đổi route/DTO/model backend hoặc state chấm điểm. [Từng file/validation](answer-selection-feedback-report.md).
+
+## Symbols UI kết quả và tracking — 2026-11-30
+
+Thêm QuestionTrackerGrid, QuestionTrackerItem/QuestionTrackerStateStyle; AttemptResultTracker, AttemptResultQuestion; resultStateStyles/resultLegendStates; useQuestionNavigation; attemptQuestionState/attemptResultSummary/formatPracticePoints và AttemptQuestionState/AttemptQuestionResult. useAttemptResult trả thêm summary/activeId/goToQuestion, giữ query/retry/retryAnswers. usePracticeProgress và PracticeQuestionTracker dùng hook/grid chung, giữ contract hiện có. Không thêm/xóa route/DTO/model backend. [Từng file/validation](attempt-result-ui-report.md).
+
+## Symbols heading phần làm đề — 2026-11-30
+
+Thêm PracticeQuestionSection/practiceQuestionSections trong presentation/utils/practiceProgress.ts; usePracticeProgress trả thêm sections. PracticeQuestion thêm showType?:boolean (default true), PracticePage nhóm render theo sections và đặt false. Không thêm route/model/API hoặc đổi state trả lời/chấm. [Đường dẫn và validation](practice-section-headings-report.md).
+
+## Symbols loading tạo đề và đáp án — 2026-11-30
+
+[Loader](../frontend/presentation/components/layout/Loader.tsx) thêm message/description optional và accessible status, vẫn hỗ trợ `<Loader />` cũ. useMatrixDetails thêm submitting ref/guards và kiểm response tạo đề; usePractice thêm inFlight/isNavigating, onSettled release khi lỗi/chưa có result; useAttemptResult thêm retryAnswers và kiểm response retry. Ba pages dùng component Loader hiện có khi bận, bỏ thông báo chờ inline trên trang làm đề. Không thêm/xóa route/model hoặc API công khai. [Inventory13 files](ai-loading-ui-report.md).
+
+## Symbols module AI sinh đáp án — 2026-11-30
+
+Chuyển AnswerGenerationService → [AIAnswerGenerationService](../backend/src/main/java/com/wedu/exam_creation/ai/usecase/AIAnswerGenerationService.java), PracticeImageService → [AIImageService](../backend/src/main/java/com/wedu/exam_creation/ai/infrastructure/AIImageService.java) và tests tương ứng sang ai. Thêm [AIAnswerGenerationConfig.aiAnswerExecutor](../backend/src/main/java/com/wedu/exam_creation/ai/infrastructure/AIAnswerGenerationConfig.java), GenerateAnswerRequestDTO, AIAnswerResponseDTO trong common/dto/ai. Bỏ PracticeSchedulingConfig.practiceAnswerExecutor; PracticeSubmissionService nhận service/bean mới, map DTO và gọi PracticeRules.validateGeneratedAnswer. Không đổi HTTP route/DTO công khai hoặc model Mongo. [Toàn bộ paths trước/sau và validation](ai-answer-module-refactor-report.md).
+
+## Symbols trang làm đề — 2026-11-29
+
+Thêm PracticeAnswerOption (native radio label), PracticeQuestionTracker; thêm usePracticeProgress và util practiceProgress/practiceResponseState/practiceQuestionAnchor cùng types PracticeProgressItem/PracticeResponseState. PracticeShell thêm props tùy chọn wide/backHref/backLabel; usePractice trả thêm progress. PracticeQuestion dùng option chung cho nhánh tương tác; read-only không tạo controls. Không thêm/xóa route, DTO backend hoặc model lưu trữ. [Đường dẫn từng file và validation](practice-ui-implementation-report.md).
+
+## Contract UI bỏ action needs-attention — 2026-11-29
+
+AnswerReviewCard bỏ nút Cần xử lý; processingAction giới hạn save/approve, onReview chỉ approve. useAnswerReview mutation/save/review và notice tương ứng chỉ phục vụ save/approve. Không thêm/xóa route/model/symbol backend. [Files/validation](current-status.md#bỏ-nút-cần-xử-lý-khi-duyệt-đáp-án--2026-11-29).
+
+## Inventory content đáp án — 2026-11-29
+
+Thêm [AnswerContentService](../backend/src/main/java/com/wedu/exam_creation/practice/usecase/AnswerContentService.java): content/withContent/references/validate/images/display/prepareEdit/cleanup, test1–1 AnswerContentServiceTest. PracticeModels.Answer thêm content và constructor7 tham số tương thích legacy; PracticeUsecase thêm displayAnswer/displayResult và dependency contents; AnswerReviewUsecase thêm overload edit multipart; AnswerReviewController thêm editWithImages. Prompt/validation thay đổi trong AIAnswerGenerationService/PracticeRules.
+
+Frontend thêm [answerContent](../frontend/presentation/utils/answerContent.ts) và [useQuestionContentEditor](../frontend/presentation/hooks/Moderator/useQuestionContentEditor.ts). Đổi types/render/editor/review/service/BFF; usePendingQuestionEdit dùng hook chung. [Danh sách35 files và test cập nhật](answer-content-implementation-report.md#files-thay-đổi).
+
+## Symbols submit đồng bộ — 2026-11-29
+
+Thêm [PracticeSubmissionService.complete](../backend/src/main/java/com/wedu/exam_creation/practice/usecase/PracticeSubmissionService.java), [PracticeProcessingException](../backend/src/main/java/com/wedu/exam_creation/practice/domain/PracticeProcessingException.java) và [PracticeExceptionHandler.processing](../backend/src/main/java/com/wedu/exam_creation/practice/controller/PracticeExceptionHandler.java). PracticeDTOs xóa Submitted, thêm ProcessingError; controller/usecase submit/retry trả AttemptDetail. IPracticeRepository/adapter: claimAnswer nhận ID, thêm claimSubmission/expireAttemptClaims, finishAttempt trả entity cập nhật nguyên tử. AIAnswerGenerationConfig cung cấp aiAnswerExecutor (đã chuyển từ PracticeSchedulingConfig); bỏ PracticeJobs.generateAnswers và dependency AI, giữ gradeAttempts. Tests mới PracticeSubmissionServiceTest/PracticeExceptionHandlerTest và cập nhật năm class test tương ứng. FE đổi response/service/hook/BFF/loading/timeout trong tám file. [Danh sách đầy đủ từng file](practice-synchronous-submit-report.md#files-thay-đổi).
+
+## Symbols UI duyệt đáp án — 2026-11-29
+
+Thêm [AnswerReviewCard](../frontend/presentation/components/Moderator/AnswerReviewCard.tsx); /moderator/answers bỏ PracticeShell và dùng layout cha. PracticeQuestion thêm embedded; AnswerEditor thêm onCancel/saving; useAnswerReview thêm refresh/save/review, notice/pageSize/total/totalPages để page chỉ render. Không thêm route/model hoặc đổi HTTP contract. [Inventory/validation](answer-review-ui-report.md).
+
+## Symbols transaction sinh đề — 2026-11-29
+
+Thêm ExamPersistenceService.save(ExamEntity,List<NewQuestionDTO>); thêm QuestionService.savePendingQuestions/notifyGeneratedQuestions; ExamGeneratedDTO thêm pendingQuestions và giữ constructor hai tham số tương thích call sites nội bộ. ExamUsecase constructor nhận writer. Không đổi route, DTO trả HTTP hoặc schema. Tests thêm ExamPersistenceServiceTest/ExamTransactionTestSupport, cập nhật ExamUsecaseTest/QuestionServiceTest theo behavior prepare không ghi DB. [Danh sách file](exam-generation-transaction-report.md).
+
+## Inventory làm bài và đáp án — 2026-11-29
+
+Module Java mới ở [practice](../backend/src/main/java/com/wedu/exam_creation/practice); test 1-1 theo production class có behavior ở [practice tests](../backend/src/test/java/com/wedu/exam_creation/practice). Frontend thêm các trang làm bài, kết quả, lịch sử, review; hooks/services/types/repository/usecase và BFF allowlist tương ứng. [Danh sách từng file kèm vai trò](practice-implementation-report.md#danh-sách-file).
+
 ## Bổ sung test admin — 2026-11-20
 
 Lượt rà soát lại chuẩn hóa hậu tố số test xuyên suốt từng class, không reset theo production method: AdminControllerTest001–044 và AdminUsecaseTest001–039. Không đổi production symbols hoặc assertions; targeted105/105 và scoped Spotless apply/check đạt. Full suite không chạy lại trong lượt đổi tên. [Chi tiết](admin-test-rule-alignment-report.md#rà-soát-lại-và-chuẩn-hóa-số-thứ-tự--2026-11-20).
