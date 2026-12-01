@@ -1,5 +1,9 @@
 # Source catalogue WEdu
 
+## Symbols upload nhiều file — 2026-11-29
+
+Thêm [questionBankUpload.ts](../frontend/presentation/utils/questionBankUpload.ts): QuestionBankUploadStatus, QuestionBankUploadEntry, createUploadEntries, uploadQuestionBankFiles. Thêm [QuestionBankUploadList](../frontend/presentation/components/QuestionBank/QuestionBankUploadList.tsx); đổi useUploadToQuestionBank sang danh sách và nối page /upload. API/service/repository/backend không đổi. [Báo cáo](multi-file-upload-report.md).
+
 ## Bổ sung test admin — 2026-11-20
 
 Lượt rà soát lại chuẩn hóa hậu tố số test xuyên suốt từng class, không reset theo production method: AdminControllerTest001–044 và AdminUsecaseTest001–039. Không đổi production symbols hoặc assertions; targeted105/105 và scoped Spotless apply/check đạt. Full suite không chạy lại trong lượt đổi tên. [Chi tiết](admin-test-rule-alignment-report.md#rà-soát-lại-và-chuẩn-hóa-số-thứ-tự--2026-11-20).

@@ -1,5 +1,9 @@
 # Bản đồ module, symbols và API
 
+## Upload nhiều file — 2026-11-29
+
+UploadToQuestionBank → useUploadToQuestionBank → createUploadEntries/uploadQuestionBankFiles → StorageService.uploadFileToQuestionBank → BFF/backend một file như cũ. QuestionBankUploadList là component danh sách trạng thái/xóa dùng riêng cho presentation; validation và queue nằm ở presentation/utils/questionBankUpload.ts. Không thêm route/DTO/model. [Symbols/files/validation](multi-file-upload-report.md).
+
 ## Chuẩn hóa test auth — 2026-11-20
 
 Test auth được gộp/đổi tên và chuyển package theo production class; tên method `test_<method>_<NNN>`, DisplayName tiếng Việt và fixtures cố định. Không đổi production symbols/routes/DTO/schema. Xem [inventory đầy đủ và validation](auth-test-rule-alignment-report.md).

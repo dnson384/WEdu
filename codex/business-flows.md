@@ -1,5 +1,9 @@
 # Luồng nghiệp vụ và trạng thái WEdu
 
+## Upload nhiều tài liệu — 2026-11-29
+
+Teacher chọn/kéo thả nhiều file ở /upload, có thể chọn bổ sung hoặc bỏ từng file. Hook thêm vào danh sách, bỏ lựa chọn trùng name/size/lastModified/type và hiển thị lỗi riêng cho DOCX rỗng/sai đuôi/>50 MiB. Bấm tải lên: giữ chung subject, chỉ lấy queued/error, gửi lần lượt FormData file/subject qua StorageService.uploadFileToQuestionBank. File lỗi không dừng file tiếp theo, file success giữ kết quả và không được gửi lại khi retry. UI báo số thành công/thất bại/không hợp lệ/chờ tải. Trong khi tải khóa chọn/xóa/subject/submit. Danh sách chỉ trong phiên trang; xóa khỏi danh sách không xóa object đã upload. Mất phản hồi mạng vẫn có thể tạo bản mới khi người dùng retry; không bổ sung idempotency backend. [Báo cáo](multi-file-upload-report.md).
+
 ## Draft flow - 2026-11-24
 
 `useSelectLessonPage` theo dõi điều hướng Tiếp tục bằng `useTransition`; Loader và khóa submit duy trì trong lúc lưu hoặc chuyển trang, bao gồm nhánh không thay đổi nội dung. Kết thúc mutation không làm form nội dung hiện lại khi trang đích còn chờ. Lỗi lưu/refetch giải phóng trạng thái submitting để thử lại. [Validation và giới hạn](current-status.md#lesson-navigation-loading-fix--2026-11-24).

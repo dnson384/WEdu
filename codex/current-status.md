@@ -1,5 +1,9 @@
 # Trạng thái triển khai và điểm cần xác nhận
 
+## Upload nhiều DOCX — 2026-11-29
+
+Implemented theo source: chọn/kéo thả nhiều file, thêm/xóa khỏi danh sách, validation từng file 50 MiB, upload tuần tự và giữ trạng thái từng file; retry bỏ qua file success/invalid. Môn học giữ chung cho danh sách; không đổi endpoint/schema/backend. Scoped Prettier/ESLint/TypeScript, build frontend và harness giả lập queue đạt; chi tiết tại [báo cáo validation](multi-file-upload-report.md). Chưa kiểm thử browser hoặc S3 thật.
+
 ## Validation on frontend/feature/generate-exam — 2026-11-24
 
 Scoped ESLint, `npm.cmd run build` and `npx.cmd --no-install tsc --noEmit --incremental false` passed on the target branch. The first TypeScript run after switching branches failed because `.next/types` still referenced routes from the previous branch; rebuilding regenerated those types and the repeated TypeScript check passed. These two documentation files contain only this fix's context because the target branch previously had no `codex/` directory. No browser interaction test was run.

@@ -1,5 +1,9 @@
 # WEdu Development Decisions
 
+## Upload nhiều DOCX vào ngân hàng — 2026-11-29
+
+User đã confirm: chọn/kéo thả nhiều DOCX, danh sách có xóa từng file, kiểm tra .docx/không rỗng/≤50 MiB từng file, upload tuần tự qua API một file hiện có. Kết quả độc lập theo file; retry chỉ file lỗi, không tự gửi lại file thành công. Môn học giữ chung cho danh sách sau khi bắt đầu upload; xóa hết danh sách để đổi môn. Không đổi backend/API/schema, importer/Pandoc hoặc workflow moderator. [Implementation/validation](multi-file-upload-report.md).
+
 ## Phạm vi KLTN: bỏ hoàn tiền, tra cứu DB — 2026-11-19
 
 User xác nhận gỡ toàn bộ flow hoàn tiền thay vì chỉ disable/ẩn UI, đồng thời chọn ADMIN chỉ tra cứu dữ liệu DB và bỏ Tra cứu VNPay. Quyết định này thay thế phần PLUS refund workflow ngày 2026-11-09 và scope ADMIN provider lookup liên quan. Giữ thanh toán nâng cấp PLUS, callback/IPN có xác minh chữ ký, phân quyền backend, dữ liệu giao dịch đã lưu và tra cứu nội bộ. Không coi việc bỏ hoàn tiền là sửa được lỗi99 của querydr. Không xóa dữ liệu DB thật hoặc tự khôi phục quyền lợi từ refund lịch sử. [Báo cáo gỡ hoàn tiền và tra cứu DB](refund-removal-report.md).
