@@ -1,8 +1,9 @@
 package com.wedu.exam_creation.payment.infrastructure.mapper;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import com.wedu.exam_creation.payment.domain.entity.PaymentOrderEntity;
+import com.wedu.exam_creation.payment.domain.entity.VnpayTransactionEntity;
 import com.wedu.exam_creation.payment.infrastructure.document.PaymentOrderDocument;
 import com.wedu.exam_creation.payment.infrastructure.document.VnpayTransactionDocument;
 import java.time.Instant;
@@ -15,8 +16,8 @@ class PaymentMapperTest {
     @DisplayName("trả về document có giao dịch VNPay nhúng khi entity chứa thông tin giao dịch")
     void test_toDocument_001() {
         PaymentMapper mapper = Mappers.getMapper(PaymentMapper.class);
-        com.wedu.exam_creation.payment.domain.entity.VnpayTransactionEntity provider =
-                new com.wedu.exam_creation.payment.domain.entity.VnpayTransactionEntity(
+        VnpayTransactionEntity provider =
+                new VnpayTransactionEntity(
                         "123", "00", "00", Instant.parse("2026-11-21T00:00:00Z"));
         PaymentOrderEntity order = new PaymentOrderEntity();
         order.setId("a".repeat(64));

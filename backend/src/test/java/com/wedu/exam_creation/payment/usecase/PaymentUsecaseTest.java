@@ -5,13 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 import com.wedu.exam_creation.common.dto.user.response.CommonUserResponseAllDTO;
-import com.wedu.exam_creation.common.exception.BadRequestException;
-import com.wedu.exam_creation.common.exception.ForbiddenException;
-import com.wedu.exam_creation.common.exception.InternalServerException;
-import com.wedu.exam_creation.common.exception.NotFoundException;
-import com.wedu.exam_creation.common.exception.ServiceUnavailableException;
+import com.wedu.exam_creation.common.exception.*;
 import com.wedu.exam_creation.payment.domain.entity.PaymentEmailEntity;
 import com.wedu.exam_creation.payment.domain.entity.PaymentOrderEntity;
+import com.wedu.exam_creation.payment.domain.entity.VnpayTransactionEntity;
 import com.wedu.exam_creation.payment.domain.repository.IPaymentRepository;
 import com.wedu.exam_creation.payment.dto.PaymentDTO;
 import com.wedu.exam_creation.payment.infrastructure.VnpayGateway;
@@ -35,6 +32,19 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 
 class PaymentUsecaseTest {
+    private static final Instant NOW = Instant.parse("2026-11-21T00:00:00Z");
+    private static final Instant PLUS_EXPIRY = NOW.plusSeconds(2592000);
+    final String id = "a".repeat(64);
+    IPaymentRepository repository;
+    UserService users;
+    VnpayGateway gateway;
+    VnpayProperties properties;
+    PaymentUsecase payments;
+    PlatformTransactionManager manager;
+    PaymentOrderEntity order;
+    CommonUserResponseAllDTO teacher;
+    private MockedStatic<Instant> clock;
+
     @Test
     @DisplayName("trả về URL checkout dùng IP hiện tại khi tạo lại hoặc tải lại đơn")
     void test_create_001() {
@@ -46,24 +56,10 @@ class PaymentUsecaseTest {
         verify(repository, never()).insert(any());
     }
 
-    private static final Instant NOW = Instant.parse("2026-11-21T00:00:00Z");
-    private static final Instant PLUS_EXPIRY = NOW.plusSeconds(2592000);
-    private MockedStatic<Instant> clock;
-
     @AfterEach
     void closeClock() {
         clock.close();
     }
-
-    final String id = "a".repeat(64);
-    IPaymentRepository repository;
-    UserService users;
-    VnpayGateway gateway;
-    VnpayProperties properties;
-    PaymentUsecase payments;
-    PlatformTransactionManager manager;
-    PaymentOrderEntity order;
-    CommonUserResponseAllDTO teacher;
 
     @BeforeEach
     void setup() {
@@ -82,9 +78,7 @@ class PaymentUsecaseTest {
         payments = new PaymentUsecase(repository, users, gateway, properties, manager);
         order = new PaymentOrderEntity();
         order.setId(id);
-        order.setVnpayTransaction(
-                new com.wedu.exam_creation.payment.domain.entity.VnpayTransactionEntity(
-                        null, null, null, null));
+        order.setVnpayTransaction(new VnpayTransactionEntity(null, null, null, null));
         order.setUserId("teacher");
         order.setEmail("teacher@example.com");
         order.setAmount(20000);
@@ -416,9 +410,7 @@ class PaymentUsecaseTest {
                                                                 java.nio.charset.StandardCharsets
                                                                         .UTF_8)));
         order.setId(hash);
-        order.setVnpayTransaction(
-                new com.wedu.exam_creation.payment.domain.entity.VnpayTransactionEntity(
-                        null, null, null, null));
+        order.setVnpayTransaction(new VnpayTransactionEntity(null, null, null, null));
         when(repository.find(hash)).thenReturn(order);
         assertThat(payments.create(teacher, "key-for-test-123456", "127.0.0.1").getOrderId())
                 .isEqualTo(hash);

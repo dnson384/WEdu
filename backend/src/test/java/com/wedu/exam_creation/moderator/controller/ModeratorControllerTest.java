@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.wedu.exam_creation.chapter.usecase.ChapterService;
+import com.wedu.exam_creation.common.dto.chapter.response.ChapterResponseDTO;
+import com.wedu.exam_creation.common.dto.chapter.response.LessonDataResponseDTO;
 import com.wedu.exam_creation.common.dto.question.response.*;
 import com.wedu.exam_creation.common.dto.token.ATPayload;
 import com.wedu.exam_creation.common.dto.user.response.CommonUserResponseAllDTO;
@@ -14,6 +16,7 @@ import com.wedu.exam_creation.common.exception.ConflictException;
 import com.wedu.exam_creation.config.SecurityConfig;
 import com.wedu.exam_creation.importer.service.ImporterService;
 import com.wedu.exam_creation.mail.service.MailService;
+import com.wedu.exam_creation.moderator.dto.RejectPendingQuestionResponseDTO;
 import com.wedu.exam_creation.moderator.usecase.EditPendingQuestionUsecase;
 import com.wedu.exam_creation.moderator.usecase.ModeratorUsecase;
 import com.wedu.exam_creation.moderator.usecase.ReviewPendingQuestionUsecase;
@@ -60,7 +63,6 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.*;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
@@ -97,6 +99,31 @@ class ModeratorControllerTest {
     private MockMvc mvcWithoutToken;
     private CommonUserResponseAllDTO moderator;
     private byte[] original;
+
+    private static String rejection(String key, String reason) throws Exception {
+        return new tools.jackson.databind.ObjectMapper()
+                .writeValueAsString(java.util.Map.of("key", key, "reason", reason));
+    }
+
+    private static boolean matches(MultipartFile file, byte[] expected) {
+        try {
+            return java.util.Arrays.equals(file.getBytes(), expected);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static byte[] document(String content) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(out)) {
+            for (String name : List.of("[Content_Types].xml", "word/document.xml")) {
+                zip.putNextEntry(new ZipEntry(name));
+                zip.write(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                zip.closeEntry();
+            }
+        }
+        return out.toByteArray();
+    }
 
     @BeforeEach
     void setup() throws Exception {
@@ -395,31 +422,6 @@ class ModeratorControllerTest {
                 .andExpect(status().isUnauthorized());
     }
 
-    private static String rejection(String key, String reason) throws Exception {
-        return new tools.jackson.databind.ObjectMapper()
-                .writeValueAsString(java.util.Map.of("key", key, "reason", reason));
-    }
-
-    private static boolean matches(MultipartFile file, byte[] expected) {
-        try {
-            return java.util.Arrays.equals(file.getBytes(), expected);
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    private static byte[] document(String content) throws Exception {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        try (ZipOutputStream zip = new ZipOutputStream(out)) {
-            for (String name : List.of("[Content_Types].xml", "word/document.xml")) {
-                zip.putNextEntry(new ZipEntry(name));
-                zip.write(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                zip.closeEntry();
-            }
-        }
-        return out.toByteArray();
-    }
-
     @Test
     @DisplayName("trả về HTTP 204 khi xóa đúng key chứa Unicode và ký tự đặc biệt")
     void test_deleteQuestionFile_018() throws Exception {
@@ -620,9 +622,7 @@ class ModeratorControllerTest {
                 .andExpect(header().string("Cache-Control", "private, no-store"));
         verify(reviewer).approve(eq(id), argThat(input -> input.getReviewRevision() == 0));
         when(reviewer.reject(eq(id), any()))
-                .thenReturn(
-                        new com.wedu.exam_creation.moderator.dto.RejectPendingQuestionResponseDTO(
-                                "NEEDS_CONSIDERATION", 5));
+                .thenReturn(new RejectPendingQuestionResponseDTO("NEEDS_CONSIDERATION", 5));
         mvc.perform(
                         post("/moderator/questions/" + id + "/reject")
                                 .contentType("application/json")
@@ -784,12 +784,9 @@ class ModeratorControllerTest {
     @Test
     @DisplayName("trả về trang kết quả đúng khi tìm không phân biệt hoa thường theo chương và bài")
     void test_listPendingQuestions_038() throws Exception {
-        com.wedu.exam_creation.common.dto.chapter.response.LessonDataResponseDTO lesson =
-                new com.wedu.exam_creation.common.dto.chapter.response.LessonDataResponseDTO(
-                        "lesson", "Sóng cơ", List.of());
-        com.wedu.exam_creation.common.dto.chapter.response.ChapterResponseDTO chapter =
-                new com.wedu.exam_creation.common.dto.chapter.response.ChapterResponseDTO(
-                        "chapter", "Vật lý", "Sóng", List.of(lesson));
+        LessonDataResponseDTO lesson = new LessonDataResponseDTO("lesson", "Sóng cơ", List.of());
+        ChapterResponseDTO chapter =
+                new ChapterResponseDTO("chapter", "Vật lý", "Sóng", List.of(lesson));
         when(chapters.getAll()).thenReturn(List.of(chapter));
         when(questions.findPending(1, "SÓNG", "Đúng sai", List.of("chapter"), List.of("lesson")))
                 .thenReturn(new PendingQuestionPageDTO(List.of(), 1, 10, 9, 1));
@@ -944,9 +941,9 @@ class ModeratorControllerTest {
     private MockMultipartFile payload() {
         String json =
                 """
-                {"updatedAt":"2026-10-29T00:00:00Z", "question":{"template":"<img_0>",
-                "variables":{"math":{},"image":{"img_0":"Updated description"}}}, "options":[]}
-                """;
+                        {"updatedAt":"2026-10-29T00:00:00Z", "question":{"template":"<img_0>",
+                        "variables":{"math":{},"image":{"img_0":"Updated description"}}}, "options":[]}
+                        """;
         return new MockMultipartFile(
                 "payload",
                 "payload.json",
