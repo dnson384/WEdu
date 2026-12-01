@@ -9,6 +9,7 @@ import com.wedu.exam_creation.notification.telegram.TelegramNotificationService;
 import com.wedu.exam_creation.payment.infrastructure.AdminTransactionIndexConfig;
 import com.wedu.exam_creation.payment.infrastructure.VnpayProperties;
 import com.wedu.exam_creation.payment.usecase.PaymentStorageMigrationUsecase;
+import com.wedu.exam_creation.practice.domain.IPracticeRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -43,6 +44,8 @@ class BackendApplicationTests {
     @Autowired private VnpayProperties vnpayProperties;
 
     @MockitoBean private MongoClient mongoClient;
+
+    @MockitoBean private IPracticeRepository practiceRepository;
 
     @MockitoBean private AuthIndexConfig authIndexConfig;
 

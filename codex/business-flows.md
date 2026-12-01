@@ -1,5 +1,38 @@
 # Luồng nghiệp vụ và trạng thái WEdu
 
+## Submit và regrade trả lời ngắn theo AI — 2026-12-01
+
+Sau lưu snapshot/claim, backend lấy hoặc tạo đủ đáp án như trước. Với câu ngắn bỏ trống:0. Với câu ngắn có nội dung: lấy evaluation đúng snapshot/response/reference revision/approved và graderVersion; nếu thiếu thì gọi AI với câu hỏi/công thức/ảnh, đáp án tham chiếu và response. APPROVED dùng chuẩn chính thức; PENDING_REVIEW dùng chuẩn dự kiến. AI đánh giá tương đương ý nghĩa, đơn vị/sai số, không đòi giống chuỗi; accepted=true đủ điểm câu, false0. Lưu thành công từng câu trước khi tính tổng để retry không gọi lại câu đã xong. Thiếu/không đọc được dữ kiện, lỗi/timeout/provider budget không được coi là sai. Worker nay được phép gọi AI để chấm câu ngắn khi cần (không sinh đáp án), dùng lease360s và retry lỗi sau60s, cache tránh gọi lại mỗi chu kỳ; revision duyệt/sửa thay đổi sẽ đánh giá lại. OFFICIAL vẫn nghĩa reference đã duyệt, không phải nhận xét AI được moderator duyệt riêng. Không tự chấm lại bài OFFICIAL cũ. [Files/validation](short-answer-ai-grading-report.md).
+
+## Sinh đáp án sau refactor module AI — 2026-11-30
+
+Luồng submit đồng bộ giữ nguyên. Khi claim được câu thiếu đáp án, practice gửi snapshot bằng DTO sang AIAnswerGenerationService ở module ai; service chuẩn bị prompt/ảnh, ghi usage/budget và gọi provider. DTO trả về được practice map/kiểm nghiệp vụ (bao gồm key ảnh thuộc snapshot), rồi mới lưu READY/PENDING_REVIEW và chấm. Provider không truy cập repository hoặc domain practice. Worker vẫn chỉ cleanup/regrade, không gọi AI. [Files/validation](ai-answer-module-refactor-report.md).
+
+## Lời giải có công thức và ảnh — 2026-11-29
+
+Submit đồng bộ giữ nguyên: AI tạo content template/variables khi thiếu đáp án; công thức là LaTeX theo <math_N>, ảnh chỉ dùng key có trong câu hỏi/phương án. Validate thành công mới lưu READY/PENDING_REVIEW và chấm bằng metadata cấu trúc. Trang kết quả/hàng chờ render content bằng renderer câu hỏi, vẫn phân biệt dự kiến/chính thức. explanation cũ được bọc thành template thuần khi đọc, không tự chuyển công thức cũ hoặc gọi lại AI.
+
+Moderator sửa nội dung bằng editor chung, có chèn công thức/ảnh và xem trước; tải ảnh JPEG/PNG ≤5 MiB, tối đa10 ảnh/lần. Lưu multipart cùng revision; backend giữ ảnh cũ theo tham chiếu hoặc upload ảnh mới, rồi CAS đáp án PENDING_REVIEW. Conflict/validation/upload thất bại dọn ảnh mới đã tạo; lỗi ghi Mongo chưa rõ kết quả giữ ảnh. Không xóa ảnh cũ vì snapshot/history có thể còn tham chiếu. Duyệt và regrade giữ luồng trước. [Validation](answer-content-implementation-report.md).
+
+## Luồng submit sau điều chỉnh — 2026-11-29
+
+1. Xem trước/prepare chỉ kiểm eligibility và trả câu hỏi, không tạo đáp án.
+2. Submit kiểm quyền, PLUS, owner, version, payload và idempotency; lưu snapshot PROCESSING trước AI.
+3. Backend lấy đáp án đúng phiên bản: READY dùng lại, QUEUED được claim rồi gọi AI; request khác đang tạo thì chờ chung. Đáp án AI hợp lệ được lưu READY/PENDING_REVIEW rồi mới xuất hiện ở moderator.
+4. Có đủ đáp án thì backend chấm, trả200 AttemptDetail có result. FE giữ loading và khóa bài nộp cho đến lúc này, cache kết quả rồi chuyển trang. Mỗi câu hiện dự kiến hoặc chính thức theo trạng thái duyệt; toàn bài PROVISIONAL cho đến khi đủ APPROVED.
+5. AI lỗi/timeout/hết budget: bài vẫn lưu, không có điểm giả;503 mang attemptId/code/message. Người dùng gửi lại cùng bài/idempotency key hoặc dùng retry-answers; dùng lại đáp án đã tạo, chỉ chủ động thử lại câu thiếu FAILED/UNKNOWN.
+6. Moderator sửa/duyệt; worker chỉ đọc đáp án hiện có, chấm lại bài chưa OFFICIAL và giữ lịch sử khi kết quả thay đổi. Xóa đề không xóa snapshot đã nộp.
+
+[Contract, files và validation](practice-synchronous-submit-report.md). Snapshot submit202/worker tạo đáp án trước đây đã được thay thế.
+
+## Sinh đề có AI không giữ transaction chờ HTTP — 2026-11-29
+
+Đọc draft theo owner → chọn câu bank/ghi errors → kiểm PLUS và gọi AI bù ngoài transaction → gán ID cho pendingQuestions và dựng groups → writer mở transaction ngắn → lưu Questions PENDING_REVIEW, QuestionsReview và Exam → commit → Telegram best-effort. AI lỗi thì chưa ghi câu/review/đề. Lưu câu/review/đề lỗi thì rollback cùng transaction, không gửi Telegram. Telegram lỗi sau commit vẫn trả kết quả đề đã lưu. Usage/budget vẫn độc lập rollback. Giữ các quy tắc thiếu câu/count/order/status trước đó, không retry AI. [Báo cáo](exam-generation-transaction-report.md).
+
+## Xem trước → làm bài → điểm — 2026-11-29
+
+Xem trước nạp eligibility, không tạo đáp án. FREE hoặc câu không APPROVED hoặc đề thiếu loại bị khóa. PLUS bắt đầu nhận đề/version ổn định; câu trả lời chỉ ở bộ nhớ trình duyệt. Nộp bài kiểm owner/PLUS/version/payload/idempotency, lưu snapshot ExamAttempts rồi chờ PracticeSubmissionService lấy/tạo đủ đáp án và chấm, trả200 đầy đủ kết quả. Đáp án AI hợp lệ được ghi READY/PENDING_REVIEW. Đủ đáp án READY thì backend chấm, còn pending là PROVISIONAL; đủ APPROVED là OFFICIAL. Lỗi AI/ảnh thì giữ bài WAITING_ANSWERS, chưa có tổng điểm. Moderator sửa/duyệt/cần xử lý; worker kiểm tra lại bài chưa OFFICIAL và lưu kết quả trước nếu thay đổi. Xóa đề không xóa lịch sử. [Luồng và giới hạn](practice-implementation-report.md).
+
 ## Draft flow - 2026-11-24
 
 `useSelectLessonPage` theo dõi điều hướng Tiếp tục bằng `useTransition`; Loader và khóa submit duy trì trong lúc lưu hoặc chuyển trang, bao gồm nhánh không thay đổi nội dung. Kết thúc mutation không làm form nội dung hiện lại khi trang đích còn chờ. Lỗi lưu/refetch giải phóng trạng thái submitting để thử lại. [Validation và giới hạn](current-status.md#lesson-navigation-loading-fix--2026-11-24).

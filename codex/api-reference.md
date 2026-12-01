@@ -1,5 +1,46 @@
 # API reference WEdu
 
+## Contract nội bộ AI chấm trả lời ngắn — 2026-12-01
+
+Không thêm/sửa HTTP endpoint hoặc DTO FE. common/dto/ai/request/GradeShortAnswerRequestDTO(question:GenerateAnswerRequestDTO, reference:AIAnswerResponseDTO, official:boolean, response:String) → AIShortAnswerGradingService.grade → AIShortAnswerGradeDTO(accepted:boolean, reason:String, model:String). JSON provider phải có accepted boolean thực và reason không trống ≤2000 ký tự; ungradable hoặc payload sai được xử lý như chưa chấm xong, không mặc định false. PracticeProcessingException code SHORT_ANSWER_GRADING_UNAVAILABLE giữ attemptId qua error contract hiện có. Reason/model lưu nội bộ, không thêm vào response UI. [Files/validation](short-answer-ai-grading-report.md).
+
+## Contract nội bộ practice → AI — 2026-11-30
+
+Không đổi HTTP frontend/backend. AIAnswerGenerationService.generate(GenerateAnswerRequestDTO) trả AIAnswerResponseDTO. Request nội bộ: {id,type,version,question:ContentDTO,options:List<ContentDTO>}; response: {choice,statements,accepted,numericValue,tolerance,unit,explanation,content}. Các field giữ tên/cấu trúc serialize trước đây; explanation nullable giữ tương thích parse, content vẫn bắt buộc cho AI.
+
+DTO nội bộ không thay thế PracticeModels.Answer hoặc PracticeDTOs của API công khai. PracticeSubmissionService map ở boundary; PracticeRules.validateGeneratedAnswer giữ kiểm đáp án theo loại và ảnh đúng snapshot trước ghi DB. [Sources/tests](ai-answer-module-refactor-report.md).
+
+## Contract nội dung đáp án — 2026-11-29
+
+Answer thêm content:{template,variables:{math,image}}; explanation trở thành field legacy nullable/optional. GET đáp án, submit/retry và GET attempt detail trả content đã ký URL ảnh, gồm result/history. Metadata dùng chấm và shape result/điểm không đổi. PATCH JSON {revision,answer} vẫn hỗ trợ nội dung cũ hoặc content mới.
+
+PATCH /moderator/question-answers/{answerId} thêm consumes multipart/form-data: part payload (application/json) là {revision,answer}, ảnh đặt tên content.img_N. BFF cùng path sau /api/practice forward FormData; FE dùng multipart cho editor. 204 khi lưu;400 tham chiếu/variables/file sai,403 quyền,404 not-found,409 revision/trạng thái. Tối đa10 ảnh JPEG/PNG ≤5 MiB/ảnh, kiểm MIME thật qua S3Service. Backend giữ ảnh cũ theo cùng tham chiếu từ bản lưu, không nhận key/URL tùy ý do client gán.
+
+Nội dung mới giới hạn template50000, từng LaTeX10000; variables phải khớp tham chiếu. AI response bắt buộc answer.content, không nhận explanation-only từ provider nữa. Legacy trong DB/API cũ vẫn được đọc. Không đổi endpoint submit đồng bộ hoặc cách tính điểm. [Files và validation](answer-content-implementation-report.md).
+
+## Contract submit đồng bộ hiện hành — 2026-11-29
+
+Thay thế response202 trước đây, không đổi path/method/payload:
+
+| API backend (BFF thêm /api/practice) | Thành công |
+| --- | --- |
+| POST /exam/{examId}/attempts | 200 AttemptDetail có result sau khi đủ đáp án và đã chấm |
+| POST /exam-attempts/{attemptId}/retry-answers | 200 AttemptDetail, chờ hoàn tất như submit |
+
+AttemptDetail: {id,examId,examName,submittedAt,questions,responses,status,result,history,message}; result giữ scores cùng đáp án dùng chấm, revision và official riêng từng câu. ProcessingError503: {attemptId,code,message} khi đã lưu bài nhưng không hoàn tất xử lý; gồm AI_TIMEOUT, AI_BUSY, AI_BUDGET_EXCEEDED, ANSWER_GENERATION_FAILED, ANSWER_REVIEW_REQUIRED, SUBMISSION_BUSY và các lỗi xử lý khác. FE không tự retry; người dùng chủ động thử lại cùng bài. Lỗi400/403/404/409 giữ nguyên. Responses không cache.
+
+GET moderator/question-answers chỉ liệt kê READY có answer thực và status PENDING_REVIEW/NEEDS_ATTENTION; GET detail/review contract giữ nguyên. Xóa DTO Submitted, thêm PracticeDTOs.ProcessingError và advice riêng PracticeExceptionHandler. [Files và validation](practice-synchronous-submit-report.md).
+
+## Internal contract chuẩn bị sinh đề — 2026-11-29
+
+HTTP POST /exam/generate/{draftId} và ExamGeneratedResponseDTO {examId,errors} giữ nguyên. Chỉ DTO liên feature nội bộ ExamGeneratedDTO thêm pendingQuestions: List<NewQuestionDTO> mang các ID được chuẩn bị trước; questions chứa cả ID bank/AI nhưng chưa ghi DB trong bước prepare. Writer dùng cùng ID để lưu atomically câu/review/đề. Không gửi pendingQuestions trong response HTTP. [Bằng chứng](exam-generation-transaction-report.md).
+
+## API làm đề và duyệt đáp án — 2026-11-29
+
+Backend teacher: GET `/exam/{examId}/practice`, POST `/exam/{examId}/attempts`, GET `/exam-attempts?examId=&page=0`, GET `/exam-attempts/{attemptId}`, POST `/exam-attempts/{attemptId}/retry-answers`. Moderator: GET `/moderator/question-answers?page=0`, GET/PATCH `/moderator/question-answers/{answerId}`, POST `/{answerId}/approve` và `/{answerId}/needs-attention` dưới prefix đó. BFF dùng cùng đường dẫn sau `/api/practice/`.
+
+Prepare trả `{examId,name,version,questions,reasons}` không kèm đáp án. Submit nhận `{version,idempotencyKey,responses:[{questionId,choice,statements,text}]}`, choice bắt đầu từ 0; trả200 `AttemptDetail` đầy đủ result sau xử lý đồng bộ (retry cũng trả cùng contract);503 `{attemptId,code,message}` nếu đã lưu nhưng xử lý chưa hoàn tất. Edit nhận `{revision,answer}`, approve/needs-attention nhận `{revision}`. Page trả `{items,total,page,pageSize}` với pageSize=20. Detail/result chứa snapshot và trạng thái điểm, revision đáp án, history. Teacher mới được gọi API làm bài, PLUS kiểm tại submit/retry; prepare trả lý do không đủ PLUS. HTTP 400 payload sai, 403 quyền/PLUS, 404 owner/not-found, 409 version/idempotency/revision xung đột. [Contracts Java/TS](practice-implementation-report.md).
+
 ## Phạm vi API payment hiện hành — 2026-11-19
 
 Gỡ API refund và ADMIN lookup provider; giữ checkout/IPN/Return/verify và GET ADMIN transactions đọc local DB. GET /payment/orders của refund bị xóa nhưng POST /payment/orders tạo checkout giữ nguyên. [Báo cáo gỡ hoàn tiền và tra cứu DB](refund-removal-report.md).

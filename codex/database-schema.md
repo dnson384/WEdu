@@ -1,5 +1,27 @@
 # MongoDB schema và trạng thái dữ liệu
 
+## ExamAttempts.shortAnswerEvaluations — 2026-12-01
+
+Field embedded mới, đọc tương thích document cũ thiếu field: List<ShortAnswerEvaluation> gồm questionId, fingerprint, graderVersion, accepted:boolean, reason, model, gradedAt. Chỉ lưu đánh giá thành công; lỗi nằm trong status/message/nextProcessAt hiện có của attempt. Fingerprint ràng buộc snapshot câu hỏi (có version), response, answerId/revision/nội dung và approved; graderVersion ràng buộc prompt/model. Mỗi câu giữ đánh giá hiện hành, thay khi reference/response/grader đổi; result/history hiện có giữ snapshot điểm và đáp án tham chiếu. Lưu sau mỗi câu bằng update có _id+claimToken và nextProcessAt > now, không ghi đè khi mất claim. Không collection/index/migration mới, không backfill bài OFFICIAL cũ; worker claim lease tăng60→360s cho AI chấm, failure nextProcessAt60s thay vì15s. [Validation](short-answer-ai-grading-report.md).
+
+## Answer.content — 2026-11-29
+
+Thêm field content:{template,variables:{math:Map<String,String>,image:Map<String,String>}} trong Answer được nhúng ở QuestionAnswers.answer, ExamAttempts.result.scores[].answer và các bản history. template dùng <math_N>/<img_N>; math chứa LaTeX, image chứa S3 object key, không lưu presigned URL. explanation:String legacy vẫn đọc được khi thiếu content. Không thêm collection/index hoặc chạy backfill/migration.
+
+Đáp án mới từ AI/editor dùng content; thông tin chấm choice/statements/accepted/numericValue/tolerance/unit giữ nguyên. Khi trả DTO, content được dựng/ký URL trên bản sao cho cả điểm hiện tại và lịch sử; không sửa raw answer, revision hoặc signature lưu. Ảnh mới của moderator ở media/answers; không xóa ảnh cũ còn được lịch sử tham chiếu. [Sources/tests](answer-content-implementation-report.md).
+
+## Trạng thái submit đồng bộ — 2026-11-29
+
+Không thêm collection/field/index. ExamAttempts thêm giá trị PROCESSING trong status hiện có: lưu snapshot trước AI, claimToken/nextProcessAt là lease xử lý360s; thành công chuyển PROVISIONAL/OFFICIAL, lỗi thành WAITING_ANSWERS với result=null. Lease gián đoạn được giải phóng mà không tự gọi AI. Claim worker không lấy PROCESSING.
+
+QuestionAnswers placeholder chưa có answer thì status=null, generationStatus=QUEUED; claim RUNNING có lease60s. Chỉ finishAnswer với nội dung hợp lệ mới đặt READY/PENDING_REVIEW; thất bại FAILED/UNKNOWN có status=null. Danh sách moderator lọc READY, answer!=null và status PENDING_REVIEW/NEEDS_ATTENTION, nên placeholder cũ cũng không xuất hiện. Retry chủ động chỉ reset FAILED/UNKNOWN khi answer=null, không reset RUNNING hoặc đáp án đã có. Claim token/revision tiếp tục ngăn ghi đè kết quả đồng thời. Không chạy migration/backfill hoặc sửa DB thật. [Bằng chứng và validation](practice-synchronous-submit-report.md).
+
+## QuestionAnswers và ExamAttempts — 2026-11-29
+
+- `QuestionAnswers`: `_id = questionId:contentVersion` (unique), question snapshot, answer (choice/statements/accepted/numericValue/tolerance/unit/content và explanation legacy), status null trước khi có đáp án hoặc PENDING_REVIEW/APPROVED/NEEDS_ATTENTION, generationStatus QUEUED/RUNNING/READY/FAILED/UNKNOWN, revision, source AI/MODERATOR, model/generatedAt, reviewer/time/message và claim lease. Index generationStatus+claimExpiresAt. Không thêm đáp án vào Questions.
+- `ExamAttempts`: UUID `_id`, userId/examId lưu ObjectId (Java String), examName, submissionKey/hash, snapshot questions/responses, submittedAt, status PROCESSING/WAITING_ANSWERS/PROVISIONAL/OFFICIAL, result/history, message, nextProcessAt/claimToken. Unique userId+submissionKey; indexes userId+submittedAt và status+nextProcessAt. Không lưu bài trước lúc nộp.
+- Snapshot giữ nội dung/options/thứ tự/S3 key, phiên bản hash; result giữ answerId/revision/đáp án dùng chấm. Index tạo khi khởi tạo adapter; không backfill hoặc sửa DB thật trong lượt triển khai. [Entity/document và các lưu ý](practice-implementation-report.md).
+
 ## Persistence sau gỡ refund — 2026-11-19
 
 Source còn14 root @Document collections; RefundRequests/RefundAccounts/RefundAiReceipts không còn model/index/runtime access. Không chạy drop collection, cleanup DB thật hoặc migration trong task này. PaymentOrderEntity/Document bỏ plusStartsAt/refundedAt/plusLegacyProtected; PaymentEmailEntity/Document bỏ refundId/message. Dữ liệu legacy vẫn có thể còn các field này trong Mongo vì update payment dùng dotted paths, không replace document.

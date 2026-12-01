@@ -1,0 +1,277 @@
+package com.wedu.exam_creation.practice.infrastructure;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mongodb.client.result.UpdateResult;
+import com.wedu.exam_creation.common.dto.question.response.ContentDTO;
+import com.wedu.exam_creation.common.dto.question.response.VariablesDTO;
+import com.wedu.exam_creation.practice.PracticeFixtures;
+import com.wedu.exam_creation.practice.domain.PracticeModels.Result;
+import com.wedu.exam_creation.practice.domain.QuestionAnswerEntity;
+import com.wedu.exam_creation.practice.infrastructure.document.ExamAttemptDocument;
+import com.wedu.exam_creation.practice.infrastructure.document.QuestionAnswerDocument;
+import com.wedu.exam_creation.practice.usecase.AnswerContentService;
+import com.wedu.exam_creation.practice.usecase.PracticeRules;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import org.bson.Document;
+import org.bson.types.ObjectId;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.convert.MappingMongoConverter;
+import org.springframework.data.mongodb.core.convert.NoOpDbRefResolver;
+import org.springframework.data.mongodb.core.index.IndexOperations;
+import org.springframework.data.mongodb.core.mapping.MongoMappingContext;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
+
+class PracticeRepositoryImplTest {
+    private final MongoTemplate mongo = mock(MongoTemplate.class);
+    private PracticeRepositoryImpl repo;
+
+    @BeforeEach
+    void setup() {
+        when(mongo.indexOps(ExamAttemptDocument.class)).thenReturn(mock(IndexOperations.class));
+        when(mongo.indexOps(QuestionAnswerDocument.class)).thenReturn(mock(IndexOperations.class));
+        repo = new PracticeRepositoryImpl(mongo, "deepseek-flash");
+    }
+
+    @Test
+    @DisplayName("trả về không có lượt làm khi ID không thuộc owner và query giữ owner filter")
+    void test_findAttempt_001() {
+        assertThat(repo.findAttempt("owner", "attempt")).isNull();
+        ArgumentCaptor<Query> query = ArgumentCaptor.forClass(Query.class);
+        verify(mongo).findOne(query.capture(), eq(ExamAttemptDocument.class));
+        assertThat(query.getValue().getQueryObject())
+                .containsEntry("userId", "owner")
+                .containsEntry("_id", "attempt");
+    }
+
+    @Test
+    @DisplayName("trả về không có ngoại lệ khi đáp án dùng chung đã tồn tại")
+    void test_ensureAnswer_002() {
+        when(mongo.insert(any(QuestionAnswerDocument.class)))
+                .thenThrow(new DuplicateKeyException("exists"));
+        assertThatCode(() -> repo.ensureAnswer(PracticeFixtures.questions().get(0)))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("trả về false khi sửa đáp án bị xung đột revision và giữ điều kiện chưa duyệt")
+    void test_reviseAnswer_003() {
+        when(mongo.updateFirst(
+                        any(Query.class), any(Update.class), eq(QuestionAnswerDocument.class)))
+                .thenReturn(UpdateResult.acknowledged(0, 0L, null));
+        assertThat(repo.reviseAnswer("a", 1, null, "APPROVED", "moderator", Instant.EPOCH))
+                .isFalse();
+        ArgumentCaptor<Query> query = ArgumentCaptor.forClass(Query.class);
+        verify(mongo)
+                .updateFirst(query.capture(), any(Update.class), eq(QuestionAnswerDocument.class));
+        assertThat(query.getValue().getQueryObject()).containsEntry("revision", 1L);
+        assertThat(query.getValue().getQueryObject().toJson())
+                .contains("APPROVED", "RUNNING", "QUEUED");
+    }
+
+    @Test
+    @DisplayName("trả về query không lấy bài chính thức khi worker claim bài cần chấm")
+    void test_claimAttempt_004() {
+        repo.claimAttempt(Instant.EPOCH);
+        ArgumentCaptor<Query> q = ArgumentCaptor.forClass(Query.class);
+        verify(mongo)
+                .findAndModify(
+                        q.capture(), any(Update.class), any(), eq(ExamAttemptDocument.class));
+        assertThat(q.getValue().getQueryObject().toString())
+                .contains("PROVISIONAL", "WAITING_ANSWERS", "nextProcessAt")
+                .doesNotContain("PROCESSING");
+    }
+
+    @Test
+    @DisplayName("trả về update giữ kết quả cũ khi chấm lại thay đổi điểm")
+    void test_finishAttempt_005() {
+        ExamAttemptDocument doc = new ExamAttemptDocument();
+        Result old = new Result("PROVISIONAL", BigDecimal.ONE, List.of(), Instant.EPOCH, "old");
+        doc.setResult(old);
+        when(mongo.findOne(any(Query.class), eq(ExamAttemptDocument.class))).thenReturn(doc);
+        Result next = new Result("OFFICIAL", BigDecimal.TEN, List.of(), Instant.EPOCH, "new");
+        repo.finishAttempt("attempt", "claim", next, null, Instant.EPOCH);
+        ArgumentCaptor<Update> update = ArgumentCaptor.forClass(Update.class);
+        verify(mongo)
+                .findAndModify(
+                        any(Query.class),
+                        update.capture(),
+                        any(org.springframework.data.mongodb.core.FindAndModifyOptions.class),
+                        eq(ExamAttemptDocument.class));
+        assertThat(update.getValue().getUpdateObject().get("$push", org.bson.Document.class))
+                .containsEntry("history", old);
+    }
+
+    @Test
+    @DisplayName("trả về trạng thái unknown khi lease AI hết hạn mà không xếp hàng gọi lại")
+    void test_expireAnswerClaims_006() {
+        repo.expireAnswerClaims(Instant.EPOCH);
+        ArgumentCaptor<Update> update = ArgumentCaptor.forClass(Update.class);
+        verify(mongo)
+                .updateMulti(any(Query.class), update.capture(), eq(QuestionAnswerDocument.class));
+        assertThat(update.getValue().getUpdateObject().toJson())
+                .contains("UNKNOWN")
+                .doesNotContain("QUEUED");
+    }
+
+    @Test
+    @DisplayName(
+            "trả về snapshot và kết quả không đổi khi Mongo chuyển document sang BSON rồi đọc lại")
+    void test_insertAttempt_007() {
+        org.springframework.data.mongodb.core.convert.MongoCustomConversions conversions =
+                org.springframework.data.mongodb.core.convert.MongoCustomConversions.create(
+                        adapter -> {});
+        MongoMappingContext context = new MongoMappingContext();
+        context.setSimpleTypeHolder(conversions.getSimpleTypeHolder());
+        MappingMongoConverter converter =
+                new MappingMongoConverter(NoOpDbRefResolver.INSTANCE, context);
+        converter.setCustomConversions(conversions);
+        converter.afterPropertiesSet();
+        ExamAttemptDocument original = new ExamAttemptDocument();
+        original.setId("attempt");
+        original.setUserId("507f1f77bcf86cd799439011");
+        original.setExamId("507f1f77bcf86cd799439012");
+        original.setQuestions(PracticeFixtures.questions());
+        original.setResponses(PracticeFixtures.responses());
+        original.setSubmittedAt(Instant.EPOCH);
+        java.util.List<QuestionAnswerEntity> richAnswers = PracticeFixtures.answers(true);
+        richAnswers
+                .get(0)
+                .setAnswer(
+                        AnswerContentService.withContent(
+                                richAnswers.get(0).getAnswer(),
+                                new ContentDTO(
+                                        "<math_0> <img_0>",
+                                        new VariablesDTO(
+                                                java.util.Map.of("math_0", "F=ma"),
+                                                java.util.Map.of("img_0", "media/answer.png")))));
+        original.setResult(
+                new PracticeRules(new ObjectMapper())
+                        .grade(
+                                PracticeFixtures.withShortGrade(
+                                        PracticeFixtures.attempt(), richAnswers, true),
+                                richAnswers,
+                                Instant.EPOCH));
+        Document bson = new Document();
+        converter.write(original, bson);
+        assertThat(bson.get("userId")).isInstanceOf(ObjectId.class);
+        assertThat(converter.read(ExamAttemptDocument.class, bson)).isEqualTo(original);
+    }
+
+    @Test
+    @DisplayName(
+            "trả về query chỉ hiển thị đáp án đã có nội dung và sẵn sàng khi moderator xem hàng chờ")
+    void test_listAnswers_008() {
+        when(mongo.find(any(Query.class), eq(QuestionAnswerDocument.class))).thenReturn(List.of());
+        repo.listAnswers(0);
+        ArgumentCaptor<Query> q = ArgumentCaptor.forClass(Query.class);
+        verify(mongo).find(q.capture(), eq(QuestionAnswerDocument.class));
+        assertThat(q.getValue().getQueryObject().get("generationStatus")).isEqualTo("READY");
+        assertThat(q.getValue().getQueryObject().get("answer", org.bson.Document.class))
+                .containsEntry("$ne", null);
+    }
+
+    @Test
+    @DisplayName("trả về query claim đúng câu và phiên bản khi xử lý đáp án của bài nộp")
+    void test_claimAnswer_009() {
+        repo.claimAnswer("q:version", Instant.EPOCH);
+        ArgumentCaptor<Query> q = ArgumentCaptor.forClass(Query.class);
+        verify(mongo)
+                .findAndModify(
+                        q.capture(), any(Update.class), any(), eq(QuestionAnswerDocument.class));
+        assertThat(q.getValue().getQueryObject())
+                .containsEntry("_id", "q:version")
+                .containsEntry("generationStatus", "QUEUED");
+    }
+
+    @Test
+    @DisplayName("trả về query có owner và điều kiện khóa khi claim bài nộp để tránh xử lý trùng")
+    void test_claimSubmission_010() {
+        repo.claimSubmission("owner", "attempt", Instant.EPOCH);
+        ArgumentCaptor<Query> q = ArgumentCaptor.forClass(Query.class);
+        verify(mongo)
+                .findAndModify(
+                        q.capture(), any(Update.class), any(), eq(ExamAttemptDocument.class));
+        assertThat(q.getValue().getQueryObject().toString())
+                .contains("owner", "attempt", "claimToken", "nextProcessAt");
+    }
+
+    @Test
+    @DisplayName("trả về bản ghi chưa có trạng thái chờ duyệt khi tạo placeholder đáp án")
+    void test_ensureAnswer_011() {
+        repo.ensureAnswer(PracticeFixtures.questions().get(0));
+        ArgumentCaptor<QuestionAnswerDocument> doc =
+                ArgumentCaptor.forClass(QuestionAnswerDocument.class);
+        verify(mongo).insert(doc.capture());
+        assertThat(doc.getValue().getAnswer()).isNull();
+        assertThat(doc.getValue().getStatus()).isNull();
+        assertThat(doc.getValue().getGenerationStatus()).isEqualTo("QUEUED");
+    }
+
+    @Test
+    @DisplayName(
+            "trả về query không reset đáp án đang chạy hoặc đã có nội dung khi người dùng yêu cầu thử lại")
+    void test_retryAnswer_012() {
+        repo.retryAnswer("q:v");
+        ArgumentCaptor<Query> q = ArgumentCaptor.forClass(Query.class);
+        verify(mongo).updateFirst(q.capture(), any(Update.class), eq(QuestionAnswerDocument.class));
+        assertThat(q.getValue().getQueryObject().toString())
+                .contains("FAILED", "UNKNOWN", "answer")
+                .doesNotContain("RUNNING");
+    }
+
+    @Test
+    @DisplayName("trả về lưu thành công khi token claim còn hiệu lực và Mongo khớp bài")
+    void test_saveShortAnswerEvaluations_013() {
+        when(mongo.updateFirst(any(Query.class), any(Update.class), eq(ExamAttemptDocument.class)))
+                .thenReturn(UpdateResult.acknowledged(1, 1L, null));
+        assertThat(repo.saveShortAnswerEvaluations("attempt", "token", List.of(), Instant.EPOCH))
+                .isTrue();
+        ArgumentCaptor<Query> query = ArgumentCaptor.forClass(Query.class);
+        verify(mongo)
+                .updateFirst(query.capture(), any(Update.class), eq(ExamAttemptDocument.class));
+        assertThat(query.getValue().getQueryObject())
+                .containsEntry("_id", "attempt")
+                .containsEntry("claimToken", "token");
+        assertThat(query.getValue().getQueryObject().get("nextProcessAt", Document.class))
+                .containsKey("$gt");
+    }
+
+    @Test
+    @DisplayName("trả về không lưu khi claim đã hết hạn hoặc token không còn khớp")
+    void test_saveShortAnswerEvaluations_014() {
+        when(mongo.updateFirst(any(Query.class), any(Update.class), eq(ExamAttemptDocument.class)))
+                .thenReturn(UpdateResult.acknowledged(0, 0L, null));
+        assertThat(
+                        repo.saveShortAnswerEvaluations(
+                                "attempt", "old-token", List.of(), Instant.EPOCH))
+                .isFalse();
+    }
+
+    @Test
+    @DisplayName("trả về lease đủ thời gian chấm AI khi worker claim bài")
+    void test_claimAttempt_015() {
+        repo.claimAttempt(Instant.EPOCH);
+        ArgumentCaptor<Update> update = ArgumentCaptor.forClass(Update.class);
+        verify(mongo)
+                .findAndModify(
+                        any(Query.class), update.capture(), any(), eq(ExamAttemptDocument.class));
+        assertThat(update.getValue().getUpdateObject().get("$set", Document.class))
+                .containsEntry("nextProcessAt", Instant.EPOCH.plusSeconds(360));
+    }
+}

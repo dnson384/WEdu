@@ -1,6 +1,7 @@
 package com.wedu.exam_creation.exam.usecase;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -8,7 +9,9 @@ import com.wedu.exam_creation.chapter.usecase.ChapterService;
 import com.wedu.exam_creation.common.dto.chapter.response.ChapterResponseDTO;
 import com.wedu.exam_creation.common.dto.draft.response.*;
 import com.wedu.exam_creation.common.dto.exam.response.*;
+import com.wedu.exam_creation.common.dto.question.NewQuestionDTO;
 import com.wedu.exam_creation.common.dto.question.response.QuestionDTO;
+import com.wedu.exam_creation.common.exception.BadRequestException;
 import com.wedu.exam_creation.common.exception.InternalServerException;
 import com.wedu.exam_creation.common.exception.NotFoundException;
 import com.wedu.exam_creation.common.exception.UnprocessableEntityException;
@@ -17,7 +20,9 @@ import com.wedu.exam_creation.exam.domain.entity.*;
 import com.wedu.exam_creation.exam.domain.repository.IExamRepository;
 import com.wedu.exam_creation.exam.dto.mapper.ExamCommonDraftDTOMapper;
 import com.wedu.exam_creation.exam.dto.mapper.ExamResponseDTOMapper;
-import com.wedu.exam_creation.exam.dto.response.*;
+import com.wedu.exam_creation.exam.dto.response.ExamDTO;
+import com.wedu.exam_creation.exam.dto.response.ExamGeneratedResponseDTO;
+import com.wedu.exam_creation.practice.domain.PracticeModels;
 import com.wedu.exam_creation.question.dto.request.ExamMatrixDetailDTO;
 import com.wedu.exam_creation.question.usecase.QuestionService;
 import com.wedu.exam_creation.storage.service.S3Service;
@@ -39,8 +44,10 @@ class ExamUsecaseTest {
     private final ExamCommonDraftDTOMapper snapshots = mock(ExamCommonDraftDTOMapper.class);
     private final ChapterService chapters = mock(ChapterService.class);
     private final S3Service storage = mock(S3Service.class);
+    private final ExamPersistenceService persistence = mock(ExamPersistenceService.class);
     private final ExamUsecase usecase =
-            new ExamUsecase(repo, questions, drafts, responses, snapshots, chapters, storage);
+            new ExamUsecase(
+                    repo, questions, drafts, responses, snapshots, chapters, storage, persistence);
 
     private DraftDTO prepareGeneration() {
         LessonDraftDTO lesson =
@@ -60,8 +67,8 @@ class ExamUsecaseTest {
                         "draft",
                         "owner",
                         "Đề",
-                        2,
-                        List.of("Đúng sai"),
+                        3,
+                        PracticeModels.TYPES,
                         List.of(new ChapterDraftDTO("c", "Chương", List.of(lesson))),
                         timestamp,
                         timestamp);
@@ -95,7 +102,7 @@ class ExamUsecaseTest {
                         List.of("Thiếu câu ở ô khác"));
         when(questions.generateExamQuestions(eq(accountType), eq(context), anyList(), eq("owner")))
                 .thenReturn(generated);
-        when(repo.saveExam(any(ExamEntity.class))).thenReturn("exam");
+        when(persistence.save(any(ExamEntity.class), anyList())).thenReturn("exam");
         ExamGeneratedResponseDTO result;
         try (MockedStatic<Instant> clock = mockStatic(Instant.class)) {
             clock.when(Instant::now).thenReturn(timestamp);
@@ -103,7 +110,7 @@ class ExamUsecaseTest {
         }
         assertThat(result).isEqualTo(new ExamGeneratedResponseDTO("exam", generated.getErrors()));
         ArgumentCaptor<ExamEntity> saved = ArgumentCaptor.forClass(ExamEntity.class);
-        verify(repo).saveExam(saved.capture());
+        verify(persistence).save(saved.capture(), eq(List.of()));
         assertThat(saved.getValue())
                 .isEqualTo(
                         new ExamEntity(
@@ -184,7 +191,7 @@ class ExamUsecaseTest {
         when(questions.generateExamQuestions(eq("FREE"), anyList(), anyList(), eq("owner")))
                 .thenReturn(new ExamGeneratedDTO(List.of(), List.of()));
         IllegalStateException failure = new IllegalStateException("save failed");
-        when(repo.saveExam(any(ExamEntity.class))).thenThrow(failure);
+        when(persistence.save(any(ExamEntity.class), anyList())).thenThrow(failure);
         assertThatThrownBy(() -> usecase.generateExam("draft", "owner", "FREE")).isSameAs(failure);
     }
 
@@ -399,11 +406,11 @@ class ExamUsecaseTest {
                                         new ExamQuestionGeneratedDTO(
                                                 "Đúng sai", "Thông hiểu", List.of("q1", "q2"))),
                                 List.of()));
-        when(repo.saveExam(any(ExamEntity.class))).thenReturn("exam");
+        when(persistence.save(any(ExamEntity.class), anyList())).thenReturn("exam");
         assertThat(usecase.generateExam("draft", "owner", "FREE"))
                 .isEqualTo(new ExamGeneratedResponseDTO("exam", List.of()));
         ArgumentCaptor<ExamEntity> saved = ArgumentCaptor.forClass(ExamEntity.class);
-        verify(repo).saveExam(saved.capture());
+        verify(persistence).save(saved.capture(), eq(List.of()));
         assertThat(saved.getValue().getChapters())
                 .extracting(ChapterExamEntity::getId)
                 .containsExactly("c", "c2");
@@ -575,5 +582,148 @@ class ExamUsecaseTest {
                 .isInstanceOf(UnprocessableEntityException.class)
                 .hasMessage("Đề kiểm tra thiếu ma trận hoặc bản đặc tả ma trận đề");
         verifyNoInteractions(questions, storage);
+    }
+
+    @Test
+    @DisplayName("trả về BadRequestException khi nháp cũ không có đủ ba loại câu")
+    void test_generateExam_028() {
+        DraftDTO draft = prepareGeneration();
+        draft.setQuestionTypes(List.of("Đúng sai"));
+        assertThatThrownBy(() -> usecase.generateExam("draft", "owner", "PLUS"))
+                .isInstanceOf(BadRequestException.class);
+        verifyNoInteractions(questions);
+    }
+
+    @Test
+    @DisplayName("trả về ID gốc và nội dung cùng trạng thái khi đọc nguồn đề đúng owner")
+    void test_getPracticeSource_029() {
+        ExamEntity exam = new ExamEntity();
+        exam.setName("Đề");
+        exam.setQuestions(List.of(new QuestionExamEntity("Đúng sai", "Mức", List.of("q"))));
+        when(repo.getExamById("owner", "exam")).thenReturn(exam);
+        ExamPracticeSourceDTO.QuestionSource q =
+                new ExamPracticeSourceDTO.QuestionSource(
+                        "q", "Đúng sai", "APPROVED", null, List.of());
+        when(questions.findPracticeByIds(List.of("q"))).thenReturn(List.of(q));
+        assertThat(usecase.getPracticeSource("owner", "exam").questions()).containsExactly(q);
+    }
+
+    @Test
+    @DisplayName("trả về danh sách ID còn nguyên khi câu hỏi gốc đã bị xóa")
+    void test_getPracticeSource_030() {
+        ExamEntity exam = new ExamEntity();
+        exam.setQuestions(List.of(new QuestionExamEntity("Đúng sai", "Mức", List.of("q"))));
+        when(repo.getExamById("owner", "exam")).thenReturn(exam);
+        when(questions.findPracticeByIds(List.of("q")))
+                .thenThrow(new NotFoundException("Không có câu"));
+        assertThat(usecase.getPracticeSource("owner", "exam").questionIds()).containsExactly("q");
+        assertThat(usecase.getPracticeSource("owner", "exam").questions()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("trả về ID đề khi AI chạy ngoài transaction và Telegram chỉ gọi sau commit")
+    void test_generateExam_031() throws Exception {
+        prepareGeneration();
+        ExamTransactionTestSupport.Transactions manager =
+                new ExamTransactionTestSupport.Transactions();
+        ExamPersistenceService writer =
+                ExamTransactionTestSupport.transactional(
+                        new ExamPersistenceService(repo, questions),
+                        ExamPersistenceService.class,
+                        manager);
+        ExamUsecase coordinator =
+                ExamTransactionTestSupport.transactional(
+                        new ExamUsecase(
+                                repo, questions, drafts, responses, snapshots, chapters, storage,
+                                writer),
+                        ExamUsecase.class,
+                        manager);
+        NewQuestionDTO pending = NewQuestionDTO.builder().id("507f1f77bcf86cd799439011").build();
+        try {
+            when(questions.generateExamQuestions(eq("PLUS"), anyList(), anyList(), eq("owner")))
+                    .thenAnswer(
+                            call -> {
+                                assertThat(manager.active).isFalse();
+                                return new ExamGeneratedDTO(
+                                        List.of(
+                                                new ExamQuestionGeneratedDTO(
+                                                        "Đúng sai",
+                                                        "Thông hiểu",
+                                                        List.of(pending.getId()))),
+                                        List.of(),
+                                        List.of(pending));
+                            });
+        } catch (com.fasterxml.jackson.core.JsonProcessingException failure) {
+            throw new AssertionError(failure);
+        }
+        doAnswer(
+                        call -> {
+                            assertThat(manager.active).isTrue();
+                            return null;
+                        })
+                .when(questions)
+                .savePendingQuestions(List.of(pending));
+        when(repo.saveExam(any()))
+                .thenAnswer(
+                        call -> {
+                            assertThat(manager.active).isTrue();
+                            return "exam";
+                        });
+        doAnswer(
+                        call -> {
+                            assertThat(manager.active).isFalse();
+                            assertThat(manager.commits).isEqualTo(1);
+                            return null;
+                        })
+                .when(questions)
+                .notifyGeneratedQuestions(List.of(pending.getId()));
+        new org.springframework.transaction.support.TransactionTemplate(manager)
+                .executeWithoutResult(
+                        status -> {
+                            try {
+                                assertThat(
+                                                coordinator
+                                                        .generateExam("draft", "owner", "PLUS")
+                                                        .getExamId())
+                                        .isEqualTo("exam");
+                            } catch (com.fasterxml.jackson.core.JsonProcessingException failure) {
+                                throw new AssertionError(failure);
+                            }
+                            assertThat(manager.active).isTrue();
+                            status.setRollbackOnly();
+                        });
+        assertThat(manager.commits).isEqualTo(1);
+        assertThat(manager.rollbacks).isEqualTo(1);
+        org.mockito.InOrder order = inOrder(questions, repo);
+        order.verify(questions)
+                .generateExamQuestions(eq("PLUS"), anyList(), anyList(), eq("owner"));
+        order.verify(questions).savePendingQuestions(List.of(pending));
+        order.verify(repo).saveExam(any());
+        order.verify(questions).notifyGeneratedQuestions(List.of(pending.getId()));
+    }
+
+    @Test
+    @DisplayName("trả về lỗi AI mà không gọi writer hoặc thông báo khi chuẩn bị câu hỏi thất bại")
+    void test_generateExam_032() throws Exception {
+        prepareGeneration();
+        when(questions.generateExamQuestions(eq("PLUS"), anyList(), anyList(), eq("owner")))
+                .thenThrow(new IllegalStateException("provider failure"));
+        assertThatThrownBy(() -> usecase.generateExam("draft", "owner", "PLUS"))
+                .isInstanceOf(IllegalStateException.class);
+        verifyNoInteractions(persistence);
+        verify(questions, never()).notifyGeneratedQuestions(anyList());
+    }
+
+    @Test
+    @DisplayName("trả về lỗi persistence mà không gửi thông báo khi transaction lưu đề thất bại")
+    void test_generateExam_033() throws Exception {
+        prepareGeneration();
+        when(questions.generateExamQuestions(eq("PLUS"), anyList(), anyList(), eq("owner")))
+                .thenReturn(new ExamGeneratedDTO(List.of(), List.of()));
+        when(persistence.save(any(), anyList()))
+                .thenThrow(new IllegalStateException("database failure"));
+        assertThatThrownBy(() -> usecase.generateExam("draft", "owner", "PLUS"))
+                .isInstanceOf(IllegalStateException.class);
+        verify(questions, never()).notifyGeneratedQuestions(anyList());
     }
 }

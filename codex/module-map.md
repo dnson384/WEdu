@@ -1,5 +1,31 @@
 # Bản đồ module, symbols và API
 
+## Call chain chấm trả lời ngắn — 2026-12-01
+
+PracticeSubmissionService.process và PracticeJobs.gradeAttempts → PracticeGradingService.grade → AIShortAnswerGradingService.grade → AIAnswerGenerationService.request (provider JSON/ảnh/usage/budget dùng chung) → AIShortAnswerGradeDTO → IPracticeRepository.saveShortAnswerEvaluations → PracticeRules.grade. GradeShortAnswerRequestDTO gồm GenerateAnswerRequestDTO question, AIAnswerResponseDTO reference, official và response. PracticeRules.shortAnswerFingerprint dùng question/response/answerId/revision/approved/reference; graderVersion gồm prompt version+model. Không đổi route; claim worker360s, timeout từng AI45s và tổng tối đa300s. [Inventory](short-answer-ai-grading-report.md).
+
+## Call graph sinh đáp án qua module AI — 2026-11-30
+
+PracticeSubmissionService.generate → GenerateAnswerRequestDTO → AIAnswerGenerationService.generate → AIImageService/AiUsageService/provider → AIAnswerResponseDTO → PracticeModels.Answer → PracticeRules.validateGeneratedAnswer → IPracticeRepository.finishAnswer. Executor aiAnswerExecutor4 luồng/queue16 nằm ở AIAnswerGenerationConfig; scheduler practiceScheduler ở PracticeSchedulingConfig. Chuyển tests 1–1 theo package ai, giữ scheduler test ở practice; thêm mapping/validation regression. [Inventory](ai-answer-module-refactor-report.md).
+
+## Symbols nội dung đáp án — 2026-11-29
+
+PracticeModels.Answer.content → ContentDTO. PracticeSubmissionService → AIAnswerGenerationService; PracticeRules.validateGeneratedAnswer → AnswerContentService.validate; AnswerReviewUsecase.edit → AnswerContentService.prepareEdit → S3Service → repository CAS; PracticeUsecase.displayAnswer/displayResult → AnswerContentService.display. AnswerReviewController thêm editWithImages cùng path PATCH theo consumes multipart, giữ JSON edit.
+
+FE AnswerView → ReferencedContent; AnswerEditor → useAnswerEditor/useQuestionContentEditor + QuestionContentEditor → useAnswerReview/PracticeService.edit → multipart BFF. usePendingQuestionEdit cũng dùng hook chung, giữ payload câu hỏi trước đây. [Inventory đầy đủ](answer-content-implementation-report.md).
+
+## Module submit đồng bộ — 2026-11-29
+
+PracticeController.submit/retry → PracticeUsecase.submit/retry → PracticeSubmissionService.complete → IPracticeRepository.claimSubmission/claimAnswer/finishAnswer/finishAttempt + AIAnswerGenerationService/PracticeRules. PracticeExceptionHandler trả ProcessingError có ID bài đã lưu. AIAnswerGenerationConfig cung cấp aiAnswerExecutor; PracticeJobs.gradeAttempts giữ regrade, bỏ generateAnswers. FE usePractice/useAttemptResult → PracticeService → BFF → adapter giữ response đồng bộ; kết quả cache theo owner/attempt trước điều hướng. [Inventory từng file/symbol](practice-synchronous-submit-report.md).
+
+## Điều phối sinh đề và writer — 2026-11-29
+
+ExamController → ExamUsecase.generateExam (NOT_SUPPORTED) → QuestionService.generateExamQuestions (NOT_SUPPORTED, chỉ prepare) → ExamGeneratedDTO {questions,errors,pendingQuestions} → ExamPersistenceService.save (@Transactional) → QuestionService.savePendingQuestions (MANDATORY) → IQuestionRepository + QuestionReviewService, và IExamRepository.saveExam → commit → QuestionService.notifyGeneratedQuestions. [Inventory/validation](exam-generation-transaction-report.md).
+
+## Module làm bài — 2026-11-29
+
+`PracticeController → PracticeUsecase → IPracticeRepository/ExamService/UserService/S3Service`; `PracticeRules` kiểm payload/đáp án/hash và tính điểm. `AnswerReviewController → AnswerReviewUsecase` xử lý revision guards. `PracticeSubmissionService → AIAnswerGenerationService → AIImageService/AiUsageService/DeepSeek`, claim và lưu qua PracticeRepositoryImpl. Frontend thêm practice entry/question/editor/shell, hooks làm bài/lịch sử/kết quả/review và adapter BFF. [Inventory đầy đủ](practice-implementation-report.md).
+
 ## Chuẩn hóa test auth — 2026-11-20
 
 Test auth được gộp/đổi tên và chuyển package theo production class; tên method `test_<method>_<NNN>`, DisplayName tiếng Việt và fixtures cố định. Không đổi production symbols/routes/DTO/schema. Xem [inventory đầy đủ và validation](auth-test-rule-alignment-report.md).

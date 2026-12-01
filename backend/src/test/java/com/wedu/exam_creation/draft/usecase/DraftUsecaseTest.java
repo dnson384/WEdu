@@ -1,22 +1,32 @@
 package com.wedu.exam_creation.draft.usecase;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import com.wedu.exam_creation.chapter.usecase.ChapterService;
 import com.wedu.exam_creation.common.dto.chapter.response.ChapterResponseDTO;
 import com.wedu.exam_creation.common.dto.draft.response.*;
+import com.wedu.exam_creation.common.exception.BadRequestException;
 import com.wedu.exam_creation.common.exception.NotFoundException;
-import com.wedu.exam_creation.draft.domain.entity.*;
+import com.wedu.exam_creation.draft.domain.entity.DraftEntity;
+import com.wedu.exam_creation.draft.domain.entity.MatrixDetailItemEntity;
+import com.wedu.exam_creation.draft.domain.entity.MatrixItemEntity;
 import com.wedu.exam_creation.draft.domain.payload.*;
 import com.wedu.exam_creation.draft.domain.repository.IDraftRepository;
 import com.wedu.exam_creation.draft.dto.mapper.DraftDTOMapper;
-import com.wedu.exam_creation.draft.dto.request.*;
+import com.wedu.exam_creation.draft.dto.request.CreateDraftDTO;
+import com.wedu.exam_creation.draft.dto.request.UpdateDraftDTO;
+import com.wedu.exam_creation.draft.dto.request.UpdateParamDTO;
 import com.wedu.exam_creation.draft.usecase.util.DraftUtil;
+import com.wedu.exam_creation.practice.domain.PracticeModels;
 import java.time.Instant;
-import java.util.*;
-import org.junit.jupiter.api.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
@@ -73,7 +83,7 @@ class DraftUsecaseTest {
                                 "owner",
                                 "Đề vật lý",
                                 12,
-                                List.of("Đúng sai"),
+                                PracticeModels.TYPES,
                                 List.of(),
                                 now,
                                 now));
@@ -88,7 +98,7 @@ class DraftUsecaseTest {
         assertThatThrownBy(
                         () ->
                                 usecase.createDraft(
-                                        new CreateDraftDTO(1, "Đề", List.of("Đúng sai")), "owner"))
+                                        new CreateDraftDTO(3, "Đề", List.of("Đúng sai")), "owner"))
                 .isSameAs(failure);
     }
 
@@ -548,5 +558,17 @@ class DraftUsecaseTest {
         assertThat(first.getMatrixDetails()).containsExactly(firstDetail);
         assertThat(skipped.getMatrixDetails()).isEmpty();
         assertThat(last.getMatrixDetails()).containsExactly(lastDetail);
+    }
+
+    @Test
+    @DisplayName("trả về BadRequestException khi tạo đề ít hơn ba câu hoặc thiếu tên")
+    void test_createDraft_034() {
+        assertThatThrownBy(
+                        () -> usecase.createDraft(new CreateDraftDTO(2, "Đề", List.of()), "owner"))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(
+                        () -> usecase.createDraft(new CreateDraftDTO(3, " ", List.of()), "owner"))
+                .isInstanceOf(BadRequestException.class);
+        verifyNoInteractions(repo);
     }
 }
