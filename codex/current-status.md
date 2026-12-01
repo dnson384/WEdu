@@ -1,5 +1,9 @@
 # Trạng thái triển khai và điểm cần xác nhận
 
+## Upload nhiều DOCX — 2026-11-29
+
+Implemented theo source: chọn/kéo thả nhiều file, thêm/xóa khỏi danh sách, validation từng file 50 MiB, upload tuần tự và giữ trạng thái từng file; retry bỏ qua file success/invalid. Môn học giữ chung cho danh sách; không đổi endpoint/schema/backend. Scoped Prettier/ESLint/TypeScript, build frontend và harness giả lập queue đạt; chi tiết tại [báo cáo validation](multi-file-upload-report.md). Chưa kiểm thử browser hoặc S3 thật.
+
 ## Chấm trả lời ngắn bằng AI — 2026-12-01
 
 Implemented: AIShortAnswerGradingService nhận câu hỏi/reference/official/response bằng DTO chung, dùng provider request có usage/budget/ảnh, trả accepted/reason/model với validation boolean thực. PracticeGradingService dùng chung cho submit và worker; mọi câu ngắn không trống được AI đánh giá hoặc dùng lại đánh giá cùng fingerprint/graderVersion đã lưu. PracticeRules bỏ shortCorrect; thiếu đánh giá hợp lệ trả chưa hoàn tất, blank0. ExamAttempts thêm shortAnswerEvaluations; lưu từng câu bằng CAS claimToken và lease còn hiệu lực, worker lease360s, lỗi backoff60s, giữ result cũ khi regrade lỗi. Direct API/FE/điểm phần3-4-3 không đổi. Targeted86/86 và full1593 (1586 pass,7 Mongo integration skipped,0 failure/error) đạt; xem [báo cáo](short-answer-ai-grading-report.md) cho suite/format/inventory. Chưa gọi AI/S3/Mongo thật; bài OFFICIAL lịch sử không tự backfill.

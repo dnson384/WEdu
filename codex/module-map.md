@@ -1,5 +1,9 @@
 # Bản đồ module, symbols và API
 
+## Upload nhiều file — 2026-11-29
+
+UploadToQuestionBank → useUploadToQuestionBank → createUploadEntries/uploadQuestionBankFiles → StorageService.uploadFileToQuestionBank → BFF/backend một file như cũ. QuestionBankUploadList là component danh sách trạng thái/xóa dùng riêng cho presentation; validation và queue nằm ở presentation/utils/questionBankUpload.ts. Không thêm route/DTO/model. [Symbols/files/validation](multi-file-upload-report.md).
+
 ## Call chain chấm trả lời ngắn — 2026-12-01
 
 PracticeSubmissionService.process và PracticeJobs.gradeAttempts → PracticeGradingService.grade → AIShortAnswerGradingService.grade → AIAnswerGenerationService.request (provider JSON/ảnh/usage/budget dùng chung) → AIShortAnswerGradeDTO → IPracticeRepository.saveShortAnswerEvaluations → PracticeRules.grade. GradeShortAnswerRequestDTO gồm GenerateAnswerRequestDTO question, AIAnswerResponseDTO reference, official và response. PracticeRules.shortAnswerFingerprint dùng question/response/answerId/revision/approved/reference; graderVersion gồm prompt version+model. Không đổi route; claim worker360s, timeout từng AI45s và tổng tối đa300s. [Inventory](short-answer-ai-grading-report.md).

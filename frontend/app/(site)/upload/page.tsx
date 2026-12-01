@@ -3,7 +3,7 @@
 import NavBar from "@/presentation/components/layout/Navbar";
 import useAuth from "@/presentation/hooks/Auth/useAuth";
 import useUploadToQuestionBank from "@/presentation/hooks/QuestionBank/useUploadToQuestionBank";
-import { icons } from "@/presentation/common/icons";
+import QuestionBankUploadList from "@/presentation/components/QuestionBank/QuestionBankUploadList";
 import Loader from "@/presentation/components/layout/Loader";
 import Error from "@/presentation/components/layout/Error";
 
@@ -12,9 +12,13 @@ export default function UploadToQuestionBank() {
   const {
     hiddenFileInput,
     subject,
-    selectedFileName,
+    files,
+    succeeded,
+    failed,
+    invalid,
+    pendingCount,
+    isSubjectLocked,
     isUploading,
-    isSuccess,
     error,
     isDragging,
     setSubject,
@@ -24,6 +28,7 @@ export default function UploadToQuestionBank() {
     handleDragLeave,
     handleDrop,
     handleRemoveFile,
+    handleClearFiles,
     handleSubmitUpload,
   } = useUploadToQuestionBank();
 
@@ -37,16 +42,7 @@ export default function UploadToQuestionBank() {
 
           {/* Thông báo trạng thái */}
           <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-full max-w-md px-4 pointer-events-none">
-            {isSuccess && (
-              <div className="pointer-events-auto bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-xl shadow-lg flex items-center gap-3">
-                <span className="text-green-600 text-lg">{icons.success}</span>
-                <p className="text-sm font-medium">
-                  Tải lên câu hỏi thành công. Đang chờ kiểm duyệt.
-                </p>
-              </div>
-            )}
-
-            {(isSuccess === false || error) && (
+            {error && (
               <div className="pointer-events-auto shadow-lg flex items-center gap-3">
                 <Error message={error} />
               </div>
@@ -78,7 +74,7 @@ export default function UploadToQuestionBank() {
                   className="w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 text-sm transition"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  disabled={isUploading}
+                  disabled={isUploading || isSubjectLocked}
                 />
               </div>
 
@@ -100,6 +96,7 @@ export default function UploadToQuestionBank() {
                   }`}
                 >
                   <input
+                    multiple
                     ref={hiddenFileInput}
                     type="file"
                     id="docx-input"
@@ -133,71 +130,46 @@ export default function UploadToQuestionBank() {
                   </div>
 
                   <p className="text-sm font-semibold text-gray-700 text-center">
-                    Kéo và thả tệp Word (.docx) vào đây, hoặc{" "}
+                    Kéo và thả các tệp Word (.docx) vào đây, hoặc{" "}
                     <span className="text-blue-600 hover:underline">
-                      chọn tệp
+                      chọn nhiều tệp
                     </span>
                   </p>
                   <p className="text-xs text-gray-400 mt-1">
-                    Hỗ trợ tệp định dạng .docx dung lượng tối đa 50MB
+                    Hỗ trợ nhiều file .docx, tối đa 50 MiB/file
                   </p>
                 </div>
               </div>
 
-              {/* Hiển thị File đã chọn */}
-              {selectedFileName && (
-                <div className="flex items-center justify-between p-3.5 bg-blue-50/60 border border-blue-100 rounded-xl">
-                  <div className="flex items-center gap-3 truncate">
-                    <div className="p-2 bg-blue-100 text-blue-600 rounded-lg shrink-0">
-                      <svg
-                        className="w-5 h-5"
-                        fill="currentColor"
-                        viewBox="0 0 20 20"
-                      >
-                        <path
-                          fillRule="evenodd"
-                          d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                    </div>
-                    <span className="text-sm font-medium text-gray-800 truncate">
-                      {selectedFileName}
-                    </span>
-                  </div>
-
-                  {!isUploading && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleRemoveFile();
-                      }}
-                      className="text-gray-400 hover:text-red-500 p-1 rounded-md transition"
-                      title="Xóa tệp đã chọn"
-                    >
-                      <svg
-                        className="w-5 h-5"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M6 18L18 6M6 6l12 12"
-                        />
-                      </svg>
-                    </button>
-                  )}
-                </div>
+              {isSubjectLocked && (
+                <p className="text-sm text-gray-500">
+                  Môn học được giữ chung cho danh sách này. Xóa danh sách để đổi
+                  môn học.
+                </p>
+              )}
+              <QuestionBankUploadList
+                files={files}
+                disabled={isUploading}
+                onRemove={handleRemoveFile}
+                onClear={handleClearFiles}
+              />
+              {!!files.length && (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="text-sm text-gray-700"
+                >
+                  {succeeded} thành công · {failed} thất bại · {invalid} không
+                  hợp lệ ·{" "}
+                  {files.filter((item) => item.status === "queued").length} chờ
+                  tải
+                </p>
               )}
 
               {/* Nút Submit */}
               <button
                 type="button"
-                disabled={isUploading}
+                disabled={isUploading || pendingCount === 0}
                 onClick={handleSubmitUpload}
                 className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-4 rounded-lg shadow-sm transition active:scale-98 disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
               >
@@ -207,7 +179,11 @@ export default function UploadToQuestionBank() {
                     <span>Đang tải tệp lên...</span>
                   </>
                 ) : (
-                  <span>Tải lên ngân hàng đề</span>
+                  <span>
+                    {failed
+                      ? `Tải tiếp / thử lại (${pendingCount} file)`
+                      : `Tải lên ngân hàng đề (${pendingCount} file)`}
+                  </span>
                 )}
               </button>
             </div>

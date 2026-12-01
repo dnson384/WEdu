@@ -1,5 +1,9 @@
 # Source catalogue WEdu
 
+## Symbols upload nhiều file — 2026-11-29
+
+Thêm [questionBankUpload.ts](../frontend/presentation/utils/questionBankUpload.ts): QuestionBankUploadStatus, QuestionBankUploadEntry, createUploadEntries, uploadQuestionBankFiles. Thêm [QuestionBankUploadList](../frontend/presentation/components/QuestionBank/QuestionBankUploadList.tsx); đổi useUploadToQuestionBank sang danh sách và nối page /upload. API/service/repository/backend không đổi. [Báo cáo](multi-file-upload-report.md).
+
 ## Inventory chấm trả lời ngắn AI — 2026-12-01
 
 Thêm AIShortAnswerGradingService.grade/version, GradeShortAnswerRequestDTO, AIShortAnswerGradeDTO và PracticeGradingService.grade. Thêm PracticeModels.ShortAnswerEvaluation, ExamAttemptEntity/ExamAttemptDocument.shortAnswerEvaluations, IPracticeRepository/PracticeRepositoryImpl.saveShortAnswerEvaluations; PracticeRules.shortAnswerFingerprint thay normalized/shortCorrect cho luồng chấm ngắn. AIAnswerGenerationService.request tái sử dụng provider cho sinh đáp án/chấm; PracticeSubmissionService/PracticeJobs dùng grader chung. Tests1–1 cho services mới, cập nhật tests Rules/Submission/Jobs/Repository và fixture; xem [toàn bộ31 files](short-answer-ai-grading-report.md).

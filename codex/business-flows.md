@@ -1,5 +1,9 @@
 # Luồng nghiệp vụ và trạng thái WEdu
 
+## Upload nhiều tài liệu — 2026-11-29
+
+Teacher chọn/kéo thả nhiều file ở /upload, có thể chọn bổ sung hoặc bỏ từng file. Hook thêm vào danh sách, bỏ lựa chọn trùng name/size/lastModified/type và hiển thị lỗi riêng cho DOCX rỗng/sai đuôi/>50 MiB. Bấm tải lên: giữ chung subject, chỉ lấy queued/error, gửi lần lượt FormData file/subject qua StorageService.uploadFileToQuestionBank. File lỗi không dừng file tiếp theo, file success giữ kết quả và không được gửi lại khi retry. UI báo số thành công/thất bại/không hợp lệ/chờ tải. Trong khi tải khóa chọn/xóa/subject/submit. Danh sách chỉ trong phiên trang; xóa khỏi danh sách không xóa object đã upload. Mất phản hồi mạng vẫn có thể tạo bản mới khi người dùng retry; không bổ sung idempotency backend. [Báo cáo](multi-file-upload-report.md).
+
 ## Submit và regrade trả lời ngắn theo AI — 2026-12-01
 
 Sau lưu snapshot/claim, backend lấy hoặc tạo đủ đáp án như trước. Với câu ngắn bỏ trống:0. Với câu ngắn có nội dung: lấy evaluation đúng snapshot/response/reference revision/approved và graderVersion; nếu thiếu thì gọi AI với câu hỏi/công thức/ảnh, đáp án tham chiếu và response. APPROVED dùng chuẩn chính thức; PENDING_REVIEW dùng chuẩn dự kiến. AI đánh giá tương đương ý nghĩa, đơn vị/sai số, không đòi giống chuỗi; accepted=true đủ điểm câu, false0. Lưu thành công từng câu trước khi tính tổng để retry không gọi lại câu đã xong. Thiếu/không đọc được dữ kiện, lỗi/timeout/provider budget không được coi là sai. Worker nay được phép gọi AI để chấm câu ngắn khi cần (không sinh đáp án), dùng lease360s và retry lỗi sau60s, cache tránh gọi lại mỗi chu kỳ; revision duyệt/sửa thay đổi sẽ đánh giá lại. OFFICIAL vẫn nghĩa reference đã duyệt, không phải nhận xét AI được moderator duyệt riêng. Không tự chấm lại bài OFFICIAL cũ. [Files/validation](short-answer-ai-grading-report.md).

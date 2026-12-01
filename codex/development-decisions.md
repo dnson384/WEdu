@@ -1,5 +1,9 @@
 # WEdu Development Decisions
 
+## Upload nhiều DOCX vào ngân hàng — 2026-11-29
+
+User đã confirm: chọn/kéo thả nhiều DOCX, danh sách có xóa từng file, kiểm tra .docx/không rỗng/≤50 MiB từng file, upload tuần tự qua API một file hiện có. Kết quả độc lập theo file; retry chỉ file lỗi, không tự gửi lại file thành công. Môn học giữ chung cho danh sách sau khi bắt đầu upload; xóa hết danh sách để đổi môn. Không đổi backend/API/schema, importer/Pandoc hoặc workflow moderator. [Implementation/validation](multi-file-upload-report.md).
+
 ## AI chấm mọi câu trả lời ngắn có nội dung — 2026-12-01
 
 User confirm thay đối chiếu chuỗi/số của câu trả lời ngắn bằng AI đánh giá theo đáp án tham chiếu: APPROVED là chuẩn chính thức, chưa duyệt là chuẩn dự kiến; thiếu đáp án vẫn tạo đáp án trước. Chấp nhận diễn đạt/công thức/đơn vị tương đương khi đúng ý nghĩa và yêu cầu của chuẩn; AI chỉ kết luận accepted/reason, backend cho đủ điểm hoặc0 theo phân bổ hiện tại. Bỏ trống0 không gọi AI. Lưu đánh giá theo snapshot/response/revision/chuẩn và phiên bản grader để retry dùng lại; duyệt/sửa phải đánh giá lại. AI lỗi giữ bài, không cho điểm0 giả; chấm lại lỗi giữ kết quả cũ. AI nằm ở module ai, practice điều phối/lưu/tính điểm. [Files và validation](short-answer-ai-grading-report.md).
