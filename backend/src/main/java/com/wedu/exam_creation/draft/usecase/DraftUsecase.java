@@ -14,11 +14,10 @@ import com.wedu.exam_creation.draft.dto.mapper.DraftDTOMapper;
 import com.wedu.exam_creation.draft.dto.request.CreateDraftDTO;
 import com.wedu.exam_creation.draft.dto.request.UpdateDraftDTO;
 import com.wedu.exam_creation.draft.usecase.util.DraftUtil;
-import org.springframework.stereotype.Service;
-
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.stereotype.Service;
 
 @Service
 public class DraftUsecase {
@@ -27,7 +26,11 @@ public class DraftUsecase {
     private final DraftDTOMapper mapper;
     private final DraftUtil util;
 
-    public DraftUsecase(IDraftRepository repo, ChapterService chapterService, DraftDTOMapper mapper, DraftUtil util) {
+    public DraftUsecase(
+            IDraftRepository repo,
+            ChapterService chapterService,
+            DraftDTOMapper mapper,
+            DraftUtil util) {
         this.repo = repo;
         this.chapterService = chapterService;
         this.mapper = mapper;
@@ -35,16 +38,24 @@ public class DraftUsecase {
     }
 
     public String createDraft(CreateDraftDTO payload, String userId) {
-        DraftEntity payloadDomain = new DraftEntity(
-                null,
-                userId,
-                payload.getExamName(),
-                payload.getQuestionsCount(),
-                payload.getQuestionTypes(),
-                new ArrayList<>(),
-                Instant.now(),
-                Instant.now()
-        );
+        if (payload == null
+                || payload.getQuestionsCount() == null
+                || payload.getQuestionsCount() < 3
+                || payload.getExamName() == null
+                || payload.getExamName().isBlank()) {
+            throw new com.wedu.exam_creation.common.exception.BadRequestException(
+                    "Cần tên đề và ít nhất 3 câu hỏi");
+        }
+        DraftEntity payloadDomain =
+                new DraftEntity(
+                        null,
+                        userId,
+                        payload.getExamName(),
+                        payload.getQuestionsCount(),
+                        com.wedu.exam_creation.practice.domain.PracticeModels.TYPES,
+                        new ArrayList<>(),
+                        Instant.now(),
+                        Instant.now());
         return repo.createDraft(payloadDomain);
     }
 
@@ -54,34 +65,29 @@ public class DraftUsecase {
     }
 
     public boolean updateChapters(String draftId, UpdateDraftDTO payload, String userId) {
-        UpdateChaptersPayload payloadDomain = new UpdateChaptersPayload(
-                draftId,
-                userId,
-                payload.getAdd().stream()
-                        .map(item -> new UpdateParam(
-                                item.getId(),
-                                item.getName()
-                        ))
-                        .toList(),
-                payload.getDel()
-        );
+        UpdateChaptersPayload payloadDomain =
+                new UpdateChaptersPayload(
+                        draftId,
+                        userId,
+                        payload.getAdd().stream()
+                                .map(item -> new UpdateParam(item.getId(), item.getName()))
+                                .toList(),
+                        payload.getDel());
 
         return repo.updateChapters(payloadDomain);
     }
 
-    public boolean updateLessons(String draftId, String chapterId, UpdateDraftDTO payload, String userId) {
-        UpdateLessonsPayload payloadDomain = new UpdateLessonsPayload(
-                draftId,
-                userId,
-                chapterId,
-                payload.getAdd().stream()
-                        .map(item -> new UpdateParam(
-                                item.getId(),
-                                item.getName()
-                        ))
-                        .toList(),
-                payload.getDel()
-        );
+    public boolean updateLessons(
+            String draftId, String chapterId, UpdateDraftDTO payload, String userId) {
+        UpdateLessonsPayload payloadDomain =
+                new UpdateLessonsPayload(
+                        draftId,
+                        userId,
+                        chapterId,
+                        payload.getAdd().stream()
+                                .map(item -> new UpdateParam(item.getId(), item.getName()))
+                                .toList(),
+                        payload.getDel());
 
         return repo.updateLessons(payloadDomain);
     }
@@ -90,28 +96,25 @@ public class DraftUsecase {
         DraftDTO draft = getDraft(draftId, userId);
 
         List<ChapterDraftDTO> newDraftChapters = new ArrayList<>(draft.getChapters());
-        util.generateMatrix(
-                newDraftChapters,
-                draft.getQuestionTypes(),
-                draft.getQuestionsCount()
-        );
+        util.generateMatrix(newDraftChapters, draft.getQuestionTypes(), draft.getQuestionsCount());
 
         List<UpdateMatrixPayload> payload = new ArrayList<>();
         for (ChapterDraftDTO chapter : newDraftChapters) {
             for (LessonDraftDTO lesson : chapter.getLessons()) {
-                payload.add(new UpdateMatrixPayload(
-                        draftId,
-                        userId,
-                        chapter.getId(),
-                        lesson.getId(),
-                        lesson.getMatrix().stream()
-                                .map(m -> new MatrixItemEntity(
-                                        m.getQuestionType(),
-                                        m.getDifficultyLevel(),
-                                        m.getSelectedCount()
-                                ))
-                                .toList()
-                ));
+                payload.add(
+                        new UpdateMatrixPayload(
+                                draftId,
+                                userId,
+                                chapter.getId(),
+                                lesson.getId(),
+                                lesson.getMatrix().stream()
+                                        .map(
+                                                m ->
+                                                        new MatrixItemEntity(
+                                                                m.getQuestionType(),
+                                                                m.getDifficultyLevel(),
+                                                                m.getSelectedCount()))
+                                        .toList()));
             }
         }
 
@@ -121,19 +124,18 @@ public class DraftUsecase {
     public boolean generateMatrixDetails(String draftId, String userId) {
         DraftDTO draft = getDraft(draftId, userId);
 
-        List<String> chapterIds = draft.getChapters().stream()
-                .map(ChapterDraftDTO::getId).toList();
+        List<String> chapterIds = draft.getChapters().stream().map(ChapterDraftDTO::getId).toList();
         List<ChapterResponseDTO> categories = chapterService.getByIds(chapterIds);
 
         List<LessonDraftDTO> allDraftLessons = new ArrayList<>();
         for (ChapterDraftDTO chapter : draft.getChapters()) {
             for (LessonDraftDTO lesson : chapter.getLessons()) {
-                allDraftLessons.add(new LessonDraftDTO(
-                        lesson.getId(),
-                        lesson.getName(),
-                        lesson.getMatrix(),
-                        lesson.getMatrixDetails()
-                ));
+                allDraftLessons.add(
+                        new LessonDraftDTO(
+                                lesson.getId(),
+                                lesson.getName(),
+                                lesson.getMatrix(),
+                                lesson.getMatrixDetails()));
             }
         }
 
@@ -149,15 +151,15 @@ public class DraftUsecase {
                         .ifPresent(l -> lesson.setMatrixDetails(l.getMatrixDetails()));
 
                 if (lesson.getMatrixDetails() != null && !lesson.getMatrixDetails().isEmpty()) {
-                    payload.add(new UpdateMatrixDetailsPayload(
-                            draft.getId(),
-                            userId,
-                            chapter.getId(),
-                            lesson.getId(),
-                            lesson.getMatrixDetails().stream()
-                                    .map(mapper::detailDTOToEntity)
-                                    .toList()
-                    ));
+                    payload.add(
+                            new UpdateMatrixDetailsPayload(
+                                    draft.getId(),
+                                    userId,
+                                    chapter.getId(),
+                                    lesson.getId(),
+                                    lesson.getMatrixDetails().stream()
+                                            .map(mapper::detailDTOToEntity)
+                                            .toList()));
                 }
             }
         }

@@ -1,5 +1,39 @@
 # Trạng thái triển khai và điểm cần xác nhận
 
+## Chấm trả lời ngắn bằng AI — 2026-12-01
+
+Implemented: AIShortAnswerGradingService nhận câu hỏi/reference/official/response bằng DTO chung, dùng provider request có usage/budget/ảnh, trả accepted/reason/model với validation boolean thực. PracticeGradingService dùng chung cho submit và worker; mọi câu ngắn không trống được AI đánh giá hoặc dùng lại đánh giá cùng fingerprint/graderVersion đã lưu. PracticeRules bỏ shortCorrect; thiếu đánh giá hợp lệ trả chưa hoàn tất, blank0. ExamAttempts thêm shortAnswerEvaluations; lưu từng câu bằng CAS claimToken và lease còn hiệu lực, worker lease360s, lỗi backoff60s, giữ result cũ khi regrade lỗi. Direct API/FE/điểm phần3-4-3 không đổi. Targeted86/86 và full1593 (1586 pass,7 Mongo integration skipped,0 failure/error) đạt; xem [báo cáo](short-answer-ai-grading-report.md) cho suite/format/inventory. Chưa gọi AI/S3/Mongo thật; bài OFFICIAL lịch sử không tự backfill.
+
+## Chuyển sinh đáp án sang module AI — 2026-11-30
+
+Implemented: AIAnswerGenerationService/AIImageService/AIAnswerGenerationConfig thuộc ai; request/response dùng DTO chung, AI không import practice. PracticeSubmissionService giữ xử lý bài nộp và map kết quả, PracticeRules.validateGeneratedAnswer giữ validation nghiệp vụ/ảnh. Tests chuyển package và kiểm mapping, lỗi AI, claim/retry/timeout/transaction; backend context khởi tạo thành công sau clean.
+
+Validation targeted97/97 đạt; full1569 tests (1562 pass,7 Mongo payment integration skipped,0 failure/error); scoped Spotless apply/check đạt. Source boundary không còn AI import practice, bean/qualifier mới qua context test. Toàn bộ files và commands tại [báo cáo refactor module AI](ai-answer-module-refactor-report.md). Không đổi FE/API/schema Mongo hoặc gọi AI/S3/Atlas thật.
+
+## Đáp án template và variables — 2026-11-29
+
+Implemented: Answer.content dùng cùng cấu trúc nội dung câu hỏi, AI bắt buộc tạo content và tham chiếu ảnh có sẵn trong snapshot; renderer/editor dùng chung, moderator sửa công thức/ảnh có xem trước và lưu multipart. Backend kiểm tham chiếu, giữ metadata chấm điểm, ký URL khi trả nội dung ở đáp án/result/history. explanation cũ tiếp tục hiển thị qua fallback, không sửa DB thật. Revision guard và quyền giữ nguyên; ảnh cũ không xóa vì lịch sử.
+
+Validation: targeted104/104; full1563 tests (1556 pass,7 Mongo payment integration skipped,0 failure/error); scoped Spotless/Prettier/ESLint, TypeScript và build frontend đạt. Harness giả lập4 nhóm đạt, inventory35 files/links và diff check đạt. Chi tiết tại [báo cáo nội dung đáp án](answer-content-implementation-report.md). Chưa gọi AI/S3/Atlas thật hoặc chạy browser end-to-end; không chứng nhận chất lượng lời giải hoặc latency thật.
+
+## Submit chờ đáp án và điểm — 2026-11-29
+
+Implemented theo source: submit/retry đồng bộ trả200 đầy đủ AttemptDetail/result; FE loading đến khi hoàn tất rồi mới chuyển trang. Đáp án READY dùng chung theo phiên bản, câu thiếu được AI tạo trong request, chỉ có nội dung thật mới đưa vào moderator. Pending vẫn được dùng chấm/hiển thị dự kiến, approved là chính thức. Lưu snapshot trước AI,503 có attemptId khi xử lý lỗi, cho thử lại chủ động; không tự gọi lại AI bằng worker. Worker chấm lại/cleanup vẫn hoạt động.
+
+Validation: scoped Spotless/Prettier/ESLint và TypeScript đạt; backend targeted91/91, full1536 tests (1529 đạt,7 Mongo payment integration skipped vì không có URI),0 failure/error. Production build frontend đạt. Harness tạm giả lập BFF/adapter/service/hook đạt4 nhóm, không thêm framework/dependency. Không gọi AI/S3/Atlas thật hoặc kiểm tra browser end-to-end. [Tất cả files, commands và giới hạn](practice-synchronous-submit-report.md).
+
+## Sửa ranh giới transaction sinh đề — 2026-11-29
+
+Validation: scoped Spotless đạt; targeted 102/102 đạt; full `mvn -q test` tổng 1510 tests, 1503 đạt, 7 Mongo payment integration skipped vì chưa có URI, 0 failure/error. `git diff --check`, inventory links và số thứ tự test đạt. Không gọi AI/Telegram/Atlas thật.
+
+Implemented: tách AI khỏi transaction bằng NOT_SUPPORTED ở coordinator/prepare; ExamPersistenceService chỉ ghi câu AI + review + đề trong transaction ngắn; Telegram chạy sau commit, lỗi không làm mất đề. Lỗi 251 được user cung cấp xác nhận transaction đã abort ở insertAll, nhưng stack trace không đủ chứng minh timeout thực tế của cluster. Source trước sửa giữ transaction qua HTTP là rủi ro đã loại bỏ. [Files, regression tests và validation](exam-generation-transaction-report.md). Chưa tái hiện trên Atlas hoặc gọi AI/Telegram thật.
+
+## Làm bài và đáp án AI — 2026-11-29
+
+Validation mới nhất: backend targeted 181/181 đạt; full `mvn -q test` tổng 1494 tests, 1487 đạt, 7 Mongo payment integration skipped do chưa có URI, 0 failure/error. Frontend scoped Prettier/ESLint, TypeScript và build đạt; `git diff --check` và inventory links đạt. Context test đã bổ sung mock repository mới; không vô hiệu hóa test hoặc index production. Chưa browser end-to-end hoặc gọi dịch vụ AI/S3/DB thật.
+
+Implemented trong source: teacher PLUS làm đề đủ ba loại có tất cả câu APPROVED; nộp idempotent, snapshot/lịch sử, AI text+ảnh tạo đáp án PENDING_REVIEW, backend chấm 3/4/3 theo đáp án dự kiến/chính thức, moderator sửa/duyệt và worker tự chấm lại bài chưa OFFICIAL. Cấu hình mới cố định ba loại, tối thiểu ba câu. FREE không có tính năng làm bài, lịch sử đọc được sau hết PLUS. Chưa có lưu nháp/timer/tự luận/ảnh bài làm. [Báo cáo implementation và kết quả validation](practice-implementation-report.md). Chưa chứng nhận kết nối AI/S3/Mongo hoặc chất lượng đáp án trên môi trường thật.
+
 ## Validation on frontend/feature/generate-exam — 2026-11-24
 
 Scoped ESLint, `npm.cmd run build` and `npx.cmd --no-install tsc --noEmit --incremental false` passed on the target branch. The first TypeScript run after switching branches failed because `.next/types` still referenced routes from the previous branch; rebuilding regenerated those types and the repeated TypeScript check passed. These two documentation files contain only this fix's context because the target branch previously had no `codex/` directory. No browser interaction test was run.

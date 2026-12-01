@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.wedu.exam_creation.ai.usecase.AIQuestionGenerationService;
 import com.wedu.exam_creation.common.dto.ai.request.GenerateQuestionRequestDTO;
 import com.wedu.exam_creation.common.dto.ai.response.AIQuestionResponseDTO;
@@ -11,14 +12,12 @@ import com.wedu.exam_creation.common.dto.chapter.response.ChapterResponseDTO;
 import com.wedu.exam_creation.common.dto.chapter.response.LessonDataResponseDTO;
 import com.wedu.exam_creation.common.dto.exam.response.ExamGeneratedDTO;
 import com.wedu.exam_creation.common.dto.question.NewQuestionDTO;
-import com.wedu.exam_creation.common.dto.question.response.ContentDTO;
-import com.wedu.exam_creation.common.dto.question.response.PendingQuestionDTO;
-import com.wedu.exam_creation.common.dto.question.response.PendingQuestionPageDTO;
-import com.wedu.exam_creation.common.dto.question.response.QuestionDTO;
-import com.wedu.exam_creation.common.dto.question.response.QuestionReviewStateDTO;
+import com.wedu.exam_creation.common.dto.question.response.*;
 import com.wedu.exam_creation.common.dto.user.response.CommonUserResponseAllDTO;
 import com.wedu.exam_creation.common.exception.ConflictException;
+import com.wedu.exam_creation.common.exception.InternalServerException;
 import com.wedu.exam_creation.common.exception.NotFoundException;
+import com.wedu.exam_creation.exam.usecase.ExamTransactionTestSupport;
 import com.wedu.exam_creation.notification.telegram.TelegramNotificationService;
 import com.wedu.exam_creation.question.domain.entity.ContentEntity;
 import com.wedu.exam_creation.question.domain.entity.QuestionEntity;
@@ -47,6 +46,17 @@ class QuestionServiceTest {
     private final UserService users = mock(UserService.class);
     private final QuestionService service =
             new QuestionService(repository, mapper, ai, telegram, reviews);
+    private final List<ChapterResponseDTO> chapters =
+            List.of(
+                    new ChapterResponseDTO(
+                            "chapter",
+                            "subject",
+                            "Chapter",
+                            List.of(new LessonDataResponseDTO("lesson", "Lesson", List.of()))));
+    private final List<ExamMatrixDetailDTO> matrix =
+            List.of(
+                    new ExamMatrixDetailDTO(
+                            "chapter", "lesson", "exercise", "difficulty", "outcome", "type", 1));
 
     @BeforeEach
     void wireUserService() {
@@ -153,18 +163,6 @@ class QuestionServiceTest {
                 .isInstanceOf(ConflictException.class);
         verify(reviews, never()).saveCandidate(any(), any(), anyLong(), anyBoolean());
     }
-
-    private final List<ChapterResponseDTO> chapters =
-            List.of(
-                    new ChapterResponseDTO(
-                            "chapter",
-                            "subject",
-                            "Chapter",
-                            List.of(new LessonDataResponseDTO("lesson", "Lesson", List.of()))));
-    private final List<ExamMatrixDetailDTO> matrix =
-            List.of(
-                    new ExamMatrixDetailDTO(
-                            "chapter", "lesson", "exercise", "difficulty", "outcome", "type", 1));
 
     @ParameterizedTest
     @CsvSource({"FREE,true", "PLUS,false"})
@@ -277,7 +275,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về đề có ID câu mới khi PLUS được bù câu bằng AI và tạo review")
+    @DisplayName("trả về câu AI đã chuẩn bị cùng ID khi PLUS cần bù câu mà chưa ghi DB")
     void test_generateExamQuestions_014() throws Exception {
         givenBankWithoutMatch();
         CommonUserResponseAllDTO current = new CommonUserResponseAllDTO();
@@ -295,17 +293,16 @@ class QuestionServiceTest {
                         new ContentDTO(),
                         List.of());
         when(ai.generateQuestions(anyList())).thenReturn(List.of(generated));
-        QuestionEntity mapped = QuestionEntity.builder().build();
-        when(mapper.newQuestionDTOToEntity(any(NewQuestionDTO.class))).thenReturn(mapped);
-        when(repository.saveQuestions(List.of(mapped))).thenReturn(List.of("ai-1"));
-
         ExamGeneratedDTO result =
                 service.generateExamQuestions("PLUS", chapters, matrix, "teacher");
-
+        assertThat(result.getPendingQuestions()).hasSize(1);
+        String preparedId = result.getPendingQuestions().get(0).getId();
+        assertThat(org.bson.types.ObjectId.isValid(preparedId)).isTrue();
         assertThat(result.getQuestions())
                 .singleElement()
-                .satisfies(group -> assertThat(group.getQuestionIds()).containsExactly("ai-1"));
-        assertThat(mapped.getStatus()).isEqualTo("PENDING_REVIEW");
+                .satisfies(group -> assertThat(group.getQuestionIds()).containsExactly(preparedId));
+        verify(repository, never()).saveQuestions(anyList());
+        verifyNoInteractions(mapper, reviews, telegram);
         ArgumentCaptor<List<GenerateQuestionRequestDTO>> requests = ArgumentCaptor.captor();
         verify(ai).generateQuestions(requests.capture());
         assertThat(requests.getValue())
@@ -315,10 +312,6 @@ class QuestionServiceTest {
                             assertThat(request.getNumberOfQuestions()).isEqualTo(1);
                             assertThat(request.getLessonId()).isEqualTo("lesson");
                         });
-        InOrder order = inOrder(repository, reviews, telegram);
-        order.verify(repository).saveQuestions(List.of(mapped));
-        order.verify(reviews).createForQuestions(List.of("ai-1"));
-        order.verify(telegram).notifyPendingReview(List.of("ai-1"));
     }
 
     @Test
@@ -398,5 +391,167 @@ class QuestionServiceTest {
     private void givenBankWithoutMatch() {
         QuestionEntity irrelevant = QuestionEntity.builder().lessonId("another-lesson").build();
         when(repository.findByLessonIds(List.of("lesson"))).thenReturn(List.of(irrelevant));
+    }
+
+    @Test
+    @DisplayName("trả về nội dung cùng trạng thái câu hỏi khi lấy nguồn làm bài")
+    void test_findPracticeByIds_019() {
+        QuestionEntity entity = new QuestionEntity();
+        entity.setStatus("PENDING_REVIEW");
+        QuestionDTO dto = new QuestionDTO();
+        dto.setId("q");
+        dto.setQuestionType("Đúng sai");
+        when(repository.findByIds(List.of("q"))).thenReturn(List.of(entity));
+        when(mapper.entityToCommonDTO(entity)).thenReturn(dto);
+        assertThat(service.findPracticeByIds(List.of("q")).get(0).status())
+                .isEqualTo("PENDING_REVIEW");
+        assertThat(service.findPracticeByIds(List.of("q")).get(0).id()).isEqualTo("q");
+    }
+
+    @Test
+    @DisplayName("trả về NotFoundException khi không tìm thấy câu hỏi cho lượt làm")
+    void test_findPracticeByIds_020() {
+        when(repository.findByIds(List.of("missing")))
+                .thenThrow(new NotFoundException("Không có câu"));
+        assertThatThrownBy(() -> service.findPracticeByIds(List.of("missing")))
+                .isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("trả về không có ngoại lệ khi lưu đúng ID câu chờ duyệt và tạo review")
+    void test_savePendingQuestions_021() {
+        NewQuestionDTO input = NewQuestionDTO.builder().id("507f1f77bcf86cd799439011").build();
+        QuestionEntity entity = QuestionEntity.builder().id(input.getId()).build();
+        when(mapper.newQuestionDTOToEntity(input)).thenReturn(entity);
+        when(repository.saveQuestions(List.of(entity))).thenReturn(List.of(input.getId()));
+        service.savePendingQuestions(List.of(input));
+        assertThat(entity.getStatus()).isEqualTo("PENDING_REVIEW");
+        InOrder order = inOrder(repository, reviews);
+        order.verify(repository).saveQuestions(List.of(entity));
+        order.verify(reviews).createForQuestions(List.of(input.getId()));
+        verifyNoInteractions(ai, telegram);
+    }
+
+    @Test
+    @DisplayName("trả về lỗi persistence và không tạo review khi lưu câu AI thất bại")
+    void test_savePendingQuestions_022() {
+        NewQuestionDTO input = NewQuestionDTO.builder().id("507f1f77bcf86cd799439011").build();
+        when(mapper.newQuestionDTOToEntity(input)).thenReturn(new QuestionEntity());
+        when(repository.saveQuestions(anyList()))
+                .thenThrow(new IllegalStateException("database unavailable"));
+        assertThatThrownBy(() -> service.savePendingQuestions(List.of(input)))
+                .isInstanceOf(IllegalStateException.class);
+        verifyNoInteractions(reviews, telegram);
+    }
+
+    @Test
+    @DisplayName("trả về lỗi để transaction rollback khi tạo review thất bại")
+    void test_savePendingQuestions_023() {
+        NewQuestionDTO input = NewQuestionDTO.builder().id("507f1f77bcf86cd799439011").build();
+        when(mapper.newQuestionDTOToEntity(input)).thenReturn(new QuestionEntity());
+        when(repository.saveQuestions(anyList())).thenReturn(List.of(input.getId()));
+        doThrow(new IllegalStateException("review unavailable"))
+                .when(reviews)
+                .createForQuestions(List.of(input.getId()));
+        assertThatThrownBy(() -> service.savePendingQuestions(List.of(input)))
+                .isInstanceOf(IllegalStateException.class);
+        verifyNoInteractions(telegram);
+    }
+
+    @Test
+    @DisplayName("trả về InternalServerException khi ID được lưu không khớp ID đã chuẩn bị")
+    void test_savePendingQuestions_024() {
+        NewQuestionDTO input = NewQuestionDTO.builder().id("507f1f77bcf86cd799439011").build();
+        when(mapper.newQuestionDTOToEntity(input)).thenReturn(new QuestionEntity());
+        when(repository.saveQuestions(anyList())).thenReturn(List.of("other"));
+        assertThatThrownBy(() -> service.savePendingQuestions(List.of(input)))
+                .isInstanceOf(InternalServerException.class);
+        verifyNoInteractions(reviews, telegram);
+    }
+
+    @Test
+    @DisplayName("trả về không có ngoại lệ khi thông báo câu hỏi sau khi đề đã lưu")
+    void test_notifyGeneratedQuestions_025() {
+        service.notifyGeneratedQuestions(List.of("id"));
+        verify(telegram).notifyPendingReview(List.of("id"));
+    }
+
+    @Test
+    @DisplayName("trả về không có ngoại lệ khi Telegram thất bại sau khi đề đã lưu")
+    void test_notifyGeneratedQuestions_026() {
+        doThrow(new IllegalStateException("external failure"))
+                .when(telegram)
+                .notifyPendingReview(List.of("id"));
+        org.assertj.core.api.Assertions.assertThatCode(
+                        () -> service.notifyGeneratedQuestions(List.of("id")))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("trả về không có ngoại lệ và không gọi Telegram khi không có câu AI")
+    void test_notifyGeneratedQuestions_027() {
+        service.notifyGeneratedQuestions(List.of());
+        verifyNoInteractions(telegram);
+    }
+
+    @Test
+    @DisplayName("trả về câu AI đã chuẩn bị ngoài transaction khi caller đang có transaction")
+    void test_generateExamQuestions_028() {
+        givenBankWithoutMatch();
+        ExamTransactionTestSupport.Transactions manager =
+                new ExamTransactionTestSupport.Transactions();
+        QuestionService proxy =
+                ExamTransactionTestSupport.transactional(service, QuestionService.class, manager);
+        AIQuestionResponseDTO generated =
+                new AIQuestionResponseDTO(
+                        "chapter",
+                        "lesson",
+                        "exercise",
+                        "difficulty",
+                        "outcome",
+                        "type",
+                        new ContentDTO(),
+                        List.of());
+        try {
+            when(ai.generateQuestions(anyList()))
+                    .thenAnswer(
+                            call -> {
+                                assertThat(manager.active).isFalse();
+                                return List.of(generated);
+                            });
+        } catch (JsonProcessingException failure) {
+            throw new AssertionError(failure);
+        }
+        new org.springframework.transaction.support.TransactionTemplate(manager)
+                .executeWithoutResult(
+                        status -> {
+                            assertThat(manager.active).isTrue();
+                            try {
+                                assertThat(
+                                                proxy.generateExamQuestions(
+                                                                "PLUS", chapters, matrix)
+                                                        .getPendingQuestions())
+                                        .hasSize(1);
+                            } catch (JsonProcessingException failure) {
+                                throw new AssertionError(failure);
+                            }
+                            assertThat(manager.active).isTrue();
+                            status.setRollbackOnly();
+                        });
+        verify(repository, never()).saveQuestions(anyList());
+        verifyNoInteractions(reviews, telegram);
+    }
+
+    @Test
+    @DisplayName("trả về IllegalTransactionStateException khi ghi câu AI ngoài transaction của đề")
+    void test_savePendingQuestions_029() {
+        ExamTransactionTestSupport.Transactions manager =
+                new ExamTransactionTestSupport.Transactions();
+        QuestionService proxy =
+                ExamTransactionTestSupport.transactional(service, QuestionService.class, manager);
+        assertThatThrownBy(() -> proxy.savePendingQuestions(List.of(new NewQuestionDTO())))
+                .isInstanceOf(
+                        org.springframework.transaction.IllegalTransactionStateException.class);
+        verifyNoInteractions(repository, mapper, reviews);
     }
 }

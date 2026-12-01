@@ -1,5 +1,30 @@
 # Source catalogue WEdu
 
+## Inventory chấm trả lời ngắn AI — 2026-12-01
+
+Thêm AIShortAnswerGradingService.grade/version, GradeShortAnswerRequestDTO, AIShortAnswerGradeDTO và PracticeGradingService.grade. Thêm PracticeModels.ShortAnswerEvaluation, ExamAttemptEntity/ExamAttemptDocument.shortAnswerEvaluations, IPracticeRepository/PracticeRepositoryImpl.saveShortAnswerEvaluations; PracticeRules.shortAnswerFingerprint thay normalized/shortCorrect cho luồng chấm ngắn. AIAnswerGenerationService.request tái sử dụng provider cho sinh đáp án/chấm; PracticeSubmissionService/PracticeJobs dùng grader chung. Tests1–1 cho services mới, cập nhật tests Rules/Submission/Jobs/Repository và fixture; xem [toàn bộ31 files](short-answer-ai-grading-report.md).
+
+## Symbols module AI sinh đáp án — 2026-11-30
+
+Chuyển AnswerGenerationService → [AIAnswerGenerationService](../backend/src/main/java/com/wedu/exam_creation/ai/usecase/AIAnswerGenerationService.java), PracticeImageService → [AIImageService](../backend/src/main/java/com/wedu/exam_creation/ai/infrastructure/AIImageService.java) và tests tương ứng sang ai. Thêm [AIAnswerGenerationConfig.aiAnswerExecutor](../backend/src/main/java/com/wedu/exam_creation/ai/infrastructure/AIAnswerGenerationConfig.java), GenerateAnswerRequestDTO, AIAnswerResponseDTO trong common/dto/ai. Bỏ PracticeSchedulingConfig.practiceAnswerExecutor; PracticeSubmissionService nhận service/bean mới, map DTO và gọi PracticeRules.validateGeneratedAnswer. Không đổi HTTP route/DTO công khai hoặc model Mongo. [Toàn bộ paths trước/sau và validation](ai-answer-module-refactor-report.md).
+
+## Inventory content đáp án — 2026-11-29
+
+Thêm [AnswerContentService](../backend/src/main/java/com/wedu/exam_creation/practice/usecase/AnswerContentService.java): content/withContent/references/validate/images/display/prepareEdit/cleanup, test1–1 AnswerContentServiceTest. PracticeModels.Answer thêm content và constructor7 tham số tương thích legacy; PracticeUsecase thêm displayAnswer/displayResult và dependency contents; AnswerReviewUsecase thêm overload edit multipart; AnswerReviewController thêm editWithImages. Prompt/validation thay đổi trong AIAnswerGenerationService/PracticeRules.
+
+
+## Symbols submit đồng bộ — 2026-11-29
+
+Thêm [PracticeSubmissionService.complete](../backend/src/main/java/com/wedu/exam_creation/practice/usecase/PracticeSubmissionService.java), [PracticeProcessingException](../backend/src/main/java/com/wedu/exam_creation/practice/domain/PracticeProcessingException.java) và [PracticeExceptionHandler.processing](../backend/src/main/java/com/wedu/exam_creation/practice/controller/PracticeExceptionHandler.java). PracticeDTOs xóa Submitted, thêm ProcessingError; controller/usecase submit/retry trả AttemptDetail. IPracticeRepository/adapter: claimAnswer nhận ID, thêm claimSubmission/expireAttemptClaims, finishAttempt trả entity cập nhật nguyên tử. AIAnswerGenerationConfig cung cấp aiAnswerExecutor (đã chuyển từ PracticeSchedulingConfig); bỏ PracticeJobs.generateAnswers và dependency AI, giữ gradeAttempts. Tests mới PracticeSubmissionServiceTest/PracticeExceptionHandlerTest và cập nhật năm class test tương ứng. FE đổi response/service/hook/BFF/loading/timeout trong tám file. [Danh sách đầy đủ từng file](practice-synchronous-submit-report.md#files-thay-đổi).
+
+## Symbols transaction sinh đề — 2026-11-29
+
+Thêm ExamPersistenceService.save(ExamEntity,List<NewQuestionDTO>); thêm QuestionService.savePendingQuestions/notifyGeneratedQuestions; ExamGeneratedDTO thêm pendingQuestions và giữ constructor hai tham số tương thích call sites nội bộ. ExamUsecase constructor nhận writer. Không đổi route, DTO trả HTTP hoặc schema. Tests thêm ExamPersistenceServiceTest/ExamTransactionTestSupport, cập nhật ExamUsecaseTest/QuestionServiceTest theo behavior prepare không ghi DB. [Danh sách file](exam-generation-transaction-report.md).
+
+## Inventory làm bài và đáp án — 2026-11-29
+
+Module Java mới ở [practice](../backend/src/main/java/com/wedu/exam_creation/practice); test 1-1 theo production class có behavior ở [practice tests](../backend/src/test/java/com/wedu/exam_creation/practice). Frontend thêm các trang làm bài, kết quả, lịch sử, review; hooks/services/types/repository/usecase và BFF allowlist tương ứng. [Danh sách từng file kèm vai trò](practice-implementation-report.md#danh-sách-file).
+
 ## Bổ sung test admin — 2026-11-20
 
 Lượt rà soát lại chuẩn hóa hậu tố số test xuyên suốt từng class, không reset theo production method: AdminControllerTest001–044 và AdminUsecaseTest001–039. Không đổi production symbols hoặc assertions; targeted105/105 và scoped Spotless apply/check đạt. Full suite không chạy lại trong lượt đổi tên. [Chi tiết](admin-test-rule-alignment-report.md#rà-soát-lại-và-chuẩn-hóa-số-thứ-tự--2026-11-20).

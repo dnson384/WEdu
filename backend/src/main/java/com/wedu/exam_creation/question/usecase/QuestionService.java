@@ -20,11 +20,15 @@ import com.wedu.exam_creation.questionReview.usecase.QuestionReviewService;
 import com.wedu.exam_creation.user.usecase.UserService;
 import java.time.Instant;
 import java.util.*;
+import lombok.extern.slf4j.Slf4j;
+import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Slf4j
 public class QuestionService {
     private final IQuestionRepository repo;
     private final QuestionDTOMapper mapper;
@@ -168,7 +172,27 @@ public class QuestionService {
         return questions.stream().map(mapper::entityToCommonDTO).toList();
     }
 
-    @Transactional(rollbackFor = Exception.class)
+    public List<
+                    com.wedu.exam_creation.common.dto.exam.response.ExamPracticeSourceDTO
+                            .QuestionSource>
+            findPracticeByIds(List<String> ids) {
+        List<QuestionEntity> found = repo.findByIds(ids);
+        return found.stream()
+                .map(
+                        entity -> {
+                            QuestionDTO dto = mapper.entityToCommonDTO(entity);
+                            return new com.wedu.exam_creation.common.dto.exam.response
+                                    .ExamPracticeSourceDTO.QuestionSource(
+                                    dto.getId(),
+                                    dto.getQuestionType(),
+                                    entity.getStatus(),
+                                    dto.getQuestion(),
+                                    dto.getOptions());
+                        })
+                .toList();
+    }
+
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ExamGeneratedDTO generateExamQuestions(
             String accountType,
             List<ChapterResponseDTO> categories,
@@ -177,7 +201,7 @@ public class QuestionService {
         return generateExamQuestions(accountType, categories, matrixDetails, null);
     }
 
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ExamGeneratedDTO generateExamQuestions(
             String accountType,
             List<ChapterResponseDTO> categories,
@@ -185,6 +209,7 @@ public class QuestionService {
             String userId)
             throws JsonProcessingException {
         List<String> errors = new ArrayList<>();
+        List<NewQuestionDTO> pendingQuestions = new ArrayList<>();
 
         List<GenerateQuestionRequestDTO> aiRequests = new ArrayList<>();
 
@@ -321,10 +346,9 @@ public class QuestionService {
                     aiQuestionGenerationService.generateQuestions(aiRequests);
 
             List<NewQuestionDTO> aiQuestions = toNewQuestionDTO(generatedQuestions);
-            List<String> newQuestionIds = this.insert(aiQuestions, "PENDING_REVIEW");
-            questionReviewService.createForQuestions(newQuestionIds);
-
-            telegramNotificationService.notifyPendingReview(newQuestionIds);
+            aiQuestions.forEach(question -> question.setId(new ObjectId().toHexString()));
+            pendingQuestions.addAll(aiQuestions);
+            List<String> newQuestionIds = aiQuestions.stream().map(NewQuestionDTO::getId).toList();
 
             int cursor = 0;
             for (GenerateQuestionRequestDTO request : aiRequests) {
@@ -345,7 +369,30 @@ public class QuestionService {
             }
         }
 
-        return new ExamGeneratedDTO(new ArrayList<>(groupedResult.values()), errors);
+        return new ExamGeneratedDTO(
+                new ArrayList<>(groupedResult.values()), errors, pendingQuestions);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
+    public void savePendingQuestions(List<NewQuestionDTO> pendingQuestions) {
+        List<String> expectedIds = pendingQuestions.stream().map(NewQuestionDTO::getId).toList();
+        List<String> savedIds = insert(pendingQuestions, "PENDING_REVIEW");
+        if (!expectedIds.equals(savedIds)) {
+            throw new com.wedu.exam_creation.common.exception.InternalServerException(
+                    "Không thể lưu đúng các câu hỏi đã chuẩn bị cho đề");
+        }
+        questionReviewService.createForQuestions(savedIds);
+    }
+
+    public void notifyGeneratedQuestions(List<String> ids) {
+        if (ids.isEmpty()) return;
+        try {
+            telegramNotificationService.notifyPendingReview(ids);
+        } catch (RuntimeException failure) {
+            log.warn(
+                    "Đề đã lưu nhưng chưa gửi được thông báo câu hỏi chờ duyệt; loại lỗi: {}",
+                    failure.getClass().getSimpleName());
+        }
     }
 
     private List<NewQuestionDTO> toNewQuestionDTO(List<AIQuestionResponseDTO> aiQuestions) {

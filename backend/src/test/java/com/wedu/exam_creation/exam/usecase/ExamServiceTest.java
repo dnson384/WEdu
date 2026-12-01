@@ -51,4 +51,21 @@ class ExamServiceTest {
         when(usecase.getExamMatrixById("other", "exam")).thenThrow(failure);
         assertThatThrownBy(() -> service.getExamMatrixById("other", "exam")).isSameAs(failure);
     }
+
+    @Test
+    @DisplayName("trả về nguồn câu hỏi khi usecase đọc đúng đề thuộc owner")
+    void test_getPracticeSource_006() {
+        ExamPracticeSourceDTO source = new ExamPracticeSourceDTO("Đề", List.of(), List.of());
+        when(usecase.getPracticeSource("owner", "exam")).thenReturn(source);
+        assertThat(service.getPracticeSource("owner", "exam")).isSameAs(source);
+    }
+
+    @Test
+    @DisplayName("trả về NotFoundException khi không có nguồn đề thuộc owner")
+    void test_getPracticeSource_007() {
+        when(usecase.getPracticeSource("other", "exam"))
+                .thenThrow(new NotFoundException("Không có đề"));
+        assertThatThrownBy(() -> service.getPracticeSource("other", "exam"))
+                .isInstanceOf(NotFoundException.class);
+    }
 }

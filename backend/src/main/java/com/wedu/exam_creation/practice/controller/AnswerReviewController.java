@@ -1,0 +1,76 @@
+package com.wedu.exam_creation.practice.controller;
+
+import com.wedu.exam_creation.practice.dto.PracticeDTOs.*;
+import com.wedu.exam_creation.practice.usecase.AnswerReviewUsecase;
+import com.wedu.exam_creation.security.infrastructure.principal.CustomUserDetails;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/moderator/question-answers")
+@PreAuthorize("hasRole('MODERATOR')")
+public class AnswerReviewController {
+    private final AnswerReviewUsecase review;
+
+    public AnswerReviewController(AnswerReviewUsecase review) {
+        this.review = review;
+    }
+
+    @GetMapping
+    public ResponseEntity<Page<AnswerDetail>> list(@RequestParam(defaultValue = "0") int page) {
+        return ResponseEntity.ok()
+                .cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(review.list(page));
+    }
+
+    @GetMapping("/{answerId}")
+    public ResponseEntity<AnswerDetail> detail(@PathVariable String answerId) {
+        return ResponseEntity.ok()
+                .cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(review.detail(answerId));
+    }
+
+    @PatchMapping(value = "/{answerId}", consumes = "application/json")
+    public ResponseEntity<Void> edit(
+            @PathVariable String answerId,
+            @RequestBody Edit input,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        review.edit(answerId, input.revision(), input.answer(), principal.getUser().getId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping(value = "/{answerId}", consumes = "multipart/form-data")
+    public ResponseEntity<Void> editWithImages(
+            @PathVariable String answerId,
+            @RequestPart("payload") Edit input,
+            org.springframework.web.multipart.MultipartHttpServletRequest request,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        review.edit(
+                answerId,
+                input.revision(),
+                input.answer(),
+                principal.getUser().getId(),
+                request.getMultiFileMap());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{answerId}/approve")
+    public ResponseEntity<Void> approve(
+            @PathVariable String answerId,
+            @RequestBody Revision input,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        review.approve(answerId, input.revision(), principal.getUser().getId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{answerId}/needs-attention")
+    public ResponseEntity<Void> attention(
+            @PathVariable String answerId,
+            @RequestBody Revision input,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        review.needsAttention(answerId, input.revision(), principal.getUser().getId());
+        return ResponseEntity.noContent().build();
+    }
+}

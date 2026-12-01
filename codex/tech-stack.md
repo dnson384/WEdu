@@ -1,5 +1,25 @@
 # Tech stack và môi trường WEdu
 
+## Validation và thời gian chấm trả lời ngắn — 2026-12-01
+
+Không dependency/config mới. Dùng executor aiAnswerExecutor và provider client sẵn có: HTTP connect5s/read30s, Future chấm45s/câu, tổng tối đa300s bao gồm thời gian còn lại của submit; worker lease360s và failure backoff60s. Prompt grader short-answer-v1 cùng model làm phiên bản cache. Backend tests mock AI/HTTP/Mongo, không gọi dịch vụ thật. PracticeSubmissionServiceTest có @Timeout(10) để chặn vòng chờ giả lập chạy vô hạn. Spotless dùng spotlessFiles là regex (không glob/comma list); Windows chạy theo từng tên file khi cần scope. [Commands và giới hạn](short-answer-ai-grading-report.md).
+
+## Cấu hình executor AI sinh đáp án — 2026-11-30
+
+Không thêm dependency/config môi trường. AIAnswerGenerationConfig.aiAnswerExecutor thay bean practiceAnswerExecutor:4 luồng, queue16, prefix ai-answer-, shutdownNow khi context đóng. PracticeSchedulingConfig giữ scheduler2 luồng. Giữ HTTP connect5s/read30s, Future45s, complete300s, BFF330s/browser360s và các giới hạn ảnh. Sau chuyển/xóa package, clean Maven target để không scan hoặc chạy class/test cũ; scoped Spotless và targeted tests chạy trước full suite. [Commands/results](ai-answer-module-refactor-report.md).
+
+## Editor nội dung đáp án — 2026-11-29
+
+Không thêm dependency/formatter/config. Dùng ContentDTO/VariablesDTO, KaTeX/ReferencedContent/QuestionContentEditor và S3Service có sẵn. Multipart PATCH qua Next nodejs FormData và Axios, không tự gán boundary. Giới hạn10 ảnh JPEG/PNG ≤5 MiB mỗi lần lưu; S3Service kiểm MIME thật bằng Tika. Key mới media/answers/<uuid>.<ext>; object URL preview được revoke khi thay ảnh/unmount. AI vẫn dùng timeout/executor/usage/budget hiện có, không thêm dịch vụ sinh ảnh. [Lệnh validation và giới hạn](answer-content-implementation-report.md).
+
+## Giới hạn xử lý submit đồng bộ — 2026-11-29
+
+Không thêm dependency/config môi trường. PracticeSubmissionService giới hạn300s/request; mỗi Future tạo đáp án tối đa45s gồm chuẩn bị ảnh/gọi AI, trên ThreadPoolExecutor4 luồng + queue16 (reject khi đầy). Provider connect5s/read30s giữ nguyên. Lease đáp án60s, bài360s. BFF Axios330s chỉ submit/retry, API route nodejs/maxDuration360s; browser Axios360s. Các API khác giữ timeout20s ở adapter. Deployment proxy/hosting phải cho phép request dài tương ứng; maxDuration không tự thay cấu hình proxy hoặc giới hạn nhà cung cấp. Hủy Future không bảo đảm provider ngừng tính phí; không tự retry khi kết quả chưa rõ. Scheduling hai luồng giữ cho regrade/cleanup, không còn scheduled generation. [Validation và giới hạn](practice-synchronous-submit-report.md).
+
+## Worker và validation làm đề — 2026-11-29
+
+Không thêm dependency. Module practice bật Spring scheduling độc lập cờ payment; claim dữ liệu bền vững bằng Mongo findAndModify, scheduler hai luồng cho chấm lại/cleanup; tạo đáp án theo submit/retry đồng bộ bằng executor riêng. Lời gọi AI tạo đáp án dùng RestClient với connect timeout 5 giây, read timeout 30 giây; không thay client sinh câu hỏi hiện có. Ảnh lấy bằng S3Client, kiểm MIME bằng Tika, tối đa 5 MiB/ảnh, 12 ảnh và 24 MiB dữ liệu base64/câu. Dùng model/pricing/usage/budget DeepSeek hiện có. [Lệnh validation, kết quả và giới hạn](practice-implementation-report.md).
+
 ## Validation gỡ refund/tra cứu DB — 2026-11-19
 
 Không thêm dependency. Format Java bằng Spotless scoped; formatter frontend là Prettier đã cache và ESLint scoped. Clean backend trước test để tránh class refund cũ trong target. Sau khi xóa Next routes, regenerate typegen và bỏ generated .next/dev/types cũ trước TypeScript/build. Không sửa tsconfig/formatter config. [Báo cáo gỡ hoàn tiền và tra cứu DB](refund-removal-report.md) ghi lệnh, kết quả và giới hạn; không cần REFUND_ENABLED khi chạy app.

@@ -8,24 +8,22 @@ import com.wedu.exam_creation.common.dto.draft.response.LessonDraftDTO;
 import com.wedu.exam_creation.common.dto.draft.response.MatrixDetailItemDTO;
 import com.wedu.exam_creation.common.dto.draft.response.MatrixItemDTO;
 import com.wedu.exam_creation.draft.usecase.util.dto.RemainderItem;
-import org.springframework.stereotype.Component;
-
 import java.util.*;
+import org.springframework.stereotype.Component;
 
 @Component
 public class DraftUtil {
-    public boolean hasMatrix(
-            List<ChapterDraftDTO> chapterData,
-            Integer questionsCount
-    ) {
+    public boolean hasMatrix(List<ChapterDraftDTO> chapterData, Integer questionsCount) {
         int currentTotalQuestions = 0;
 
         for (ChapterDraftDTO chapter : chapterData) {
             for (LessonDraftDTO lesson : chapter.getLessons()) {
                 if (lesson.getMatrix() != null && !lesson.getMatrix().isEmpty()) {
                     for (MatrixItemDTO matrixItem : lesson.getMatrix()) {
-                        currentTotalQuestions += matrixItem.getSelectedCount() != null
-                                ? matrixItem.getSelectedCount() : 0;
+                        currentTotalQuestions +=
+                                matrixItem.getSelectedCount() != null
+                                        ? matrixItem.getSelectedCount()
+                                        : 0;
                     }
                 }
             }
@@ -41,8 +39,10 @@ public class DraftUtil {
             for (LessonDraftDTO lesson : chapter.getLessons()) {
                 if (lesson.getMatrixDetails() != null && !lesson.getMatrixDetails().isEmpty()) {
                     for (MatrixDetailItemDTO detailItem : lesson.getMatrixDetails()) {
-                        currentTotalQuestions += detailItem.getSelectedCount() != null ?
-                                detailItem.getSelectedCount() : 0;
+                        currentTotalQuestions +=
+                                detailItem.getSelectedCount() != null
+                                        ? detailItem.getSelectedCount()
+                                        : 0;
                     }
                 }
             }
@@ -55,14 +55,9 @@ public class DraftUtil {
             List<ChapterDraftDTO> newDraftChapters,
             List<String> questionTypes,
             Integer questionsCount) {
-        List<String> levels = new ArrayList<>(
-                Arrays.asList(
-                        "Nhận biết",
-                        "Thông hiểu",
-                        "Vận dụng",
-                        "Vận dụng cao"
-                )
-        );
+        List<String> levels =
+                new ArrayList<>(
+                        Arrays.asList("Nhận biết", "Thông hiểu", "Vận dụng", "Vận dụng cao"));
 
         // Lấy số lượng cần thiết
         Map<String, Integer> neededByType = new LinkedHashMap<>();
@@ -92,24 +87,33 @@ public class DraftUtil {
         }
 
         List<String> flatTypes = new ArrayList<>();
-        neededByType.forEach((type, count) -> {
-            for (int i = 0; i < count; i++) flatTypes.add(type);
-        });
+        neededByType.forEach(
+                (type, count) -> {
+                    for (int i = 0; i < count; i++) flatTypes.add(type);
+                });
 
         List<String> flatLevels = new ArrayList<>();
-        neededByLevel.forEach((level, count) -> {
-            for (int i = 0; i < count; i++) flatLevels.add(level);
-        });
+        neededByLevel.forEach(
+                (level, count) -> {
+                    for (int i = 0; i < count; i++) flatLevels.add(level);
+                });
 
         for (int i = 0; i < questionsCount; i++) {
             String targetType = i < flatTypes.size() ? flatTypes.get(i) : "";
-            String targetLevel = i < flatLevels.size() ? flatLevels.get(i) : flatLevels.get(flatLevels.size() - 1);
+            String targetLevel =
+                    i < flatLevels.size()
+                            ? flatLevels.get(i)
+                            : flatLevels.get(flatLevels.size() - 1);
 
             LessonDraftDTO targetLesson = allLessons.get(i % allLessons.size());
 
-            Optional<MatrixItemDTO> optItem = targetLesson.getMatrix().stream()
-                    .filter(m -> m.getQuestionType().equals(targetType) && m.getDifficultyLevel().equals(targetLevel))
-                    .findFirst();
+            Optional<MatrixItemDTO> optItem =
+                    targetLesson.getMatrix().stream()
+                            .filter(
+                                    m ->
+                                            m.getQuestionType().equals(targetType)
+                                                    && m.getDifficultyLevel().equals(targetLevel))
+                            .findFirst();
 
             if (optItem.isPresent()) {
                 MatrixItemDTO existingItem = optItem.get();
@@ -122,9 +126,7 @@ public class DraftUtil {
     }
 
     public void generateMatrixDetails(
-            List<ChapterResponseDTO> categories,
-            List<LessonDraftDTO> allDraftLessons
-    ) {
+            List<ChapterResponseDTO> categories, List<LessonDraftDTO> allDraftLessons) {
         Map<String, LessonDataResponseDTO> cateMap = new HashMap<>();
         if (categories != null) {
             for (ChapterResponseDTO cate : categories) {
@@ -164,7 +166,8 @@ public class DraftUtil {
 
             // Xử lý từng ô trong ma trận tổng
             for (MatrixItemDTO matrixItem : lessonDraft.getMatrix()) {
-                int neededCount = matrixItem.getSelectedCount() != null ? matrixItem.getSelectedCount() : 0;
+                int neededCount =
+                        matrixItem.getSelectedCount() != null ? matrixItem.getSelectedCount() : 0;
                 String targetType = matrixItem.getQuestionType();
                 String targetLevel = matrixItem.getDifficultyLevel();
 
@@ -194,15 +197,11 @@ public class DraftUtil {
                 matrixDetailItems.addAll(targetDetails);
             }
             lessonDraft.setMatrixDetails(matrixDetailItems);
-
         }
     }
 
     private void createMatrixConfig(
-            List<String> questionTypes,
-            Integer questionsCount,
-            Map<String, Integer> config
-    ) {
+            List<String> questionTypes, Integer questionsCount, Map<String, Integer> config) {
         int total = 0;
 
         for (String type : questionTypes) {
@@ -228,6 +227,20 @@ public class DraftUtil {
             String lastType = questionTypes.get(questionTypes.size() - 1);
             config.put(lastType, config.get(lastType) + remain);
         }
+        if (questionsCount >= 3
+                && questionTypes.equals(
+                        com.wedu.exam_creation.practice.domain.PracticeModels.TYPES)) {
+            for (String type : questionTypes) {
+                if (config.get(type) == 0) {
+                    String donor =
+                            questionTypes.stream()
+                                    .max(java.util.Comparator.comparingInt(config::get))
+                                    .orElseThrow();
+                    config.put(donor, config.get(donor) - 1);
+                    config.put(type, 1);
+                }
+            }
+        }
     }
 
     private Map<String, Integer> createLevelConfig(Integer totalQuestions) {
@@ -252,19 +265,12 @@ public class DraftUtil {
             result.put(level, floorValue);
             assigned += floorValue;
 
-            remainders.add(
-                    new RemainderItem(level, exact - floorValue)
-            );
+            remainders.add(new RemainderItem(level, exact - floorValue));
         }
 
         int remain = totalQuestions - assigned;
 
-        remainders.sort(
-                (a, b) -> Double.compare(
-                        b.getRemainder(),
-                        a.getRemainder()
-                )
-        );
+        remainders.sort((a, b) -> Double.compare(b.getRemainder(), a.getRemainder()));
 
         for (int i = 0; i < remain; i++) {
             String level = remainders.get(i % remainders.size()).getLevel();

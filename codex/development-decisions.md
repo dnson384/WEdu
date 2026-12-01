@@ -1,5 +1,31 @@
 # WEdu Development Decisions
 
+## AI chấm mọi câu trả lời ngắn có nội dung — 2026-12-01
+
+User confirm thay đối chiếu chuỗi/số của câu trả lời ngắn bằng AI đánh giá theo đáp án tham chiếu: APPROVED là chuẩn chính thức, chưa duyệt là chuẩn dự kiến; thiếu đáp án vẫn tạo đáp án trước. Chấp nhận diễn đạt/công thức/đơn vị tương đương khi đúng ý nghĩa và yêu cầu của chuẩn; AI chỉ kết luận accepted/reason, backend cho đủ điểm hoặc0 theo phân bổ hiện tại. Bỏ trống0 không gọi AI. Lưu đánh giá theo snapshot/response/revision/chuẩn và phiên bản grader để retry dùng lại; duyệt/sửa phải đánh giá lại. AI lỗi giữ bài, không cho điểm0 giả; chấm lại lỗi giữ kết quả cũ. AI nằm ở module ai, practice điều phối/lưu/tính điểm. [Files và validation](short-answer-ai-grading-report.md).
+
+## Sinh đáp án thuộc module AI — 2026-11-30
+
+User confirm refactor: chuyển provider/prompt/ảnh/executor sinh đáp án sang module ai, giao tiếp bằng GenerateAnswerRequestDTO/AIAnswerResponseDTO trong common/dto/ai. Practice giữ claim/idempotency/retry, kiểm nghiệp vụ đáp án/ảnh và chấm/lưu. Module AI không import practice. Giữ prompt, API/schema Mongo, timeout/usage/budget và submit đồng bộ; không mở rộng sửa client sinh câu hỏi hoặc dịch vụ khác. [Files/validation](ai-answer-module-refactor-report.md).
+
+## Nội dung đáp án theo template và variables — 2026-11-29
+
+User đã confirm thêm answer.content theo cùng ContentDTO {template,variables:{math,image}} của câu hỏi, dùng renderer/editor chung, đồng bộ AI/BE/FE và lưu trữ. Giữ metadata choice/statements/accepted/numericValue/tolerance/unit phục vụ chấm. Giữ đọc explanation chuỗi cũ để không mất lịch sử, không chạy migration DB thật. Ảnh giữ S3 key, ký URL khi trả DTO; moderator tải ảnh JPEG/PNG qua multipart cùng payload/revision. AI chỉ tái sử dụng ảnh trong snapshot câu hỏi/phương án, không sinh ảnh/key/URL mới. [Implementation, inventory và validation](answer-content-implementation-report.md).
+
+## Submit đồng bộ đáp án và điểm — 2026-11-29
+
+User đã confirm điều chỉnh đúng intent: người dùng làm bài → submit → backend lấy đáp án cùng phiên bản, gọi AI cho câu thiếu → chấm → trả đầy đủ đáp án/điểm rồi FE chuyển trang. Đáp án chưa duyệt vẫn hiển thị là dự kiến; đã duyệt là chính thức. Bỏ worker tạo đáp án ban đầu, giữ worker chấm lại. Chỉ đưa đáp án READY có nội dung vào danh sách moderator. Lưu snapshot trước AI; lỗi giữ bài, không cho điểm 0 giả, cho phép người dùng chủ động thử lại kể cả UNKNOWN; không tự retry provider. Giữ quyền/PLUS/owner/idempotency, không tạo đáp án khi xem trước. Quyết định này thay thế thiết kế submit202/worker tạo đáp án ở snapshot trước. [Implementation và validation](practice-synchronous-submit-report.md).
+
+## Transaction ngắn khi sinh đề AI — 2026-11-29
+
+User confirm sửa ranh giới transaction sau lỗi MongoDB 251/NoSuchTransaction ở saveQuestions. Chỉ cho phép prepare/chọn câu/gọi AI ngoài transaction; lưu câu AI + QuestionsReview + Exam trong một transaction ngắn, gửi Telegram sau commit và lỗi Telegram không làm mất đề. Không tăng lifetime server, không tự retry AI hoặc mở lại các edge case count/order/empty bank/index ngoài scope. Đây là ngoại lệ được duyệt cho ranh giới transaction của luồng sinh đề đang frozen/deferred. [Bằng chứng và validation](exam-generation-transaction-report.md).
+
+## Làm đề PLUS và đáp án AI — 2026-11-29
+
+Người dùng đã duyệt triển khai: giữ ROLE_TEACHER, chỉ PLUS còn hiệu lực bắt đầu/nộp bài; lịch sử đã nộp vẫn đọc được khi hết PLUS. Chỉ câu APPROVED và đề có đủ ba loại được làm. AI tạo đáp án khi nộp, không gọi khi xem trước; đáp án tách khỏi Questions, chờ moderator sửa/duyệt. Backend chấm theo đáp án dự kiến/chính thức, tự chấm lại bài chưa chính thức. Điểm ba phần là 3/4/3; đúng sai chia đều từng mệnh đề. Chỉ lưu câu trả lời lúc nộp, chưa có tự luận/ảnh bài làm/lưu nháp/timer. Bỏ chọn loại câu ở cấu hình, cố định ba loại và tối thiểu ba câu; đây là ngoại lệ đã duyệt cho phần cấu hình/allocation liên quan, không mở rộng sửa các edge case AI sinh đề cũ. Thêm timeout hữu hạn riêng cho AI tạo đáp án.
+
+[Luồng, contract và validation](practice-implementation-report.md). Source có implementation không chứng nhận production hoặc độ chính xác đáp án AI.
+
 ## Phạm vi KLTN: bỏ hoàn tiền, tra cứu DB — 2026-11-19
 
 User xác nhận gỡ toàn bộ flow hoàn tiền thay vì chỉ disable/ẩn UI, đồng thời chọn ADMIN chỉ tra cứu dữ liệu DB và bỏ Tra cứu VNPay. Quyết định này thay thế phần PLUS refund workflow ngày 2026-11-09 và scope ADMIN provider lookup liên quan. Giữ thanh toán nâng cấp PLUS, callback/IPN có xác minh chữ ký, phân quyền backend, dữ liệu giao dịch đã lưu và tra cứu nội bộ. Không coi việc bỏ hoàn tiền là sửa được lỗi99 của querydr. Không xóa dữ liệu DB thật hoặc tự khôi phục quyền lợi từ refund lịch sử. [Báo cáo gỡ hoàn tiền và tra cứu DB](refund-removal-report.md).
