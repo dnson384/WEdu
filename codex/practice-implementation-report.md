@@ -93,8 +93,32 @@ Tổng 78 file application/test/docs trong working tree của task. Không có t
 | [codex/practice-implementation-report.md](<../codex/practice-implementation-report.md>) | Đồng bộ context/contract/inventory và bằng chứng validation cho tính năng làm đề. |
 | [codex/source-catalog.md](<../codex/source-catalog.md>) | Đồng bộ context/contract/inventory và bằng chứng validation cho tính năng làm đề. |
 | [codex/tech-stack.md](<../codex/tech-stack.md>) | Đồng bộ context/contract/inventory và bằng chứng validation cho tính năng làm đề. |
+| [frontend/app/(site)/exam/[examId]/page.tsx](<../frontend/app/(site)/exam/[examId]/page.tsx>) | Nối thao tác Làm đề và eligibility vào màn xem trước. |
+| [frontend/app/(site)/exam/[examId]/practice/page.tsx](<../frontend/app/(site)/exam/[examId]/practice/page.tsx>) | Màn bắt đầu/nhập/nộp bài. |
+| [frontend/app/(site)/exam/attempts/[attemptId]/page.tsx](<../frontend/app/(site)/exam/attempts/[attemptId]/page.tsx>) | Màn điểm dự kiến/chính thức, câu trả lời, đáp án và lịch sử cập nhật. |
+| [frontend/app/(site)/exam/attempts/page.tsx](<../frontend/app/(site)/exam/attempts/page.tsx>) | Màn lịch sử có phân trang và lọc theo đề. |
+| [frontend/app/(site)/generate/[draftId]/page.tsx](<../frontend/app/(site)/generate/[draftId]/page.tsx>) | Bỏ UI chọn loại câu, dùng thông báo ba loại cố định. |
+| [frontend/app/(site)/generate/new/page.tsx](<../frontend/app/(site)/generate/new/page.tsx>) | Bỏ UI chọn loại câu, dùng thông báo ba loại cố định. |
+| [frontend/app/(site)/moderator/answers/page.tsx](<../frontend/app/(site)/moderator/answers/page.tsx>) | Màn moderator xem/sửa/duyệt đáp án. |
+| [frontend/app/api/practice/[...path]/route.ts](<../frontend/app/api/practice/[...path]/route.ts>) | BFF allowlist method/path, cookie → Bearer, giữ lỗi và no-store. |
+| [frontend/domain/entities/practice.entity.ts](<../frontend/domain/entities/practice.entity.ts>) | Types FE khớp prepare/submit/answer/attempt/result/page và nhãn trạng thái. |
+| [frontend/domain/repositories/IPracticeRepository.ts](<../frontend/domain/repositories/IPracticeRepository.ts>) | Port HTTP phía server của BFF. |
+| [frontend/infrastructure/repositories/PracticeRepositoryImpl.ts](<../frontend/infrastructure/repositories/PracticeRepositoryImpl.ts>) | Adapter gọi backend bằng Bearer token phía server. |
+| [frontend/presentation/components/Exam/AnswerEditor.tsx](<../frontend/presentation/components/Exam/AnswerEditor.tsx>) | Form moderator chỉnh đáp án/lời giải/sai số/đơn vị. |
+| [frontend/presentation/components/Exam/AnswerView.tsx](<../frontend/presentation/components/Exam/AnswerView.tsx>) | Render đáp án và lời giải. |
+| [frontend/presentation/components/Exam/PracticeEntry.tsx](<../frontend/presentation/components/Exam/PracticeEntry.tsx>) | Eligibility và nút Làm đề/lịch sử ở xem trước. |
+| [frontend/presentation/components/Exam/PracticeQuestion.tsx](<../frontend/presentation/components/Exam/PracticeQuestion.tsx>) | Render câu hỏi và input lựa chọn/đúng sai/trả lời ngắn dùng chung. |
+| [frontend/presentation/components/Exam/PracticeShell.tsx](<../frontend/presentation/components/Exam/PracticeShell.tsx>) | Layout dùng chung cho các màn mới. |
+| [frontend/presentation/components/Generate/ExamTypeNotice.tsx](<../frontend/presentation/components/Generate/ExamTypeNotice.tsx>) | Thông báo cấu hình cố định ba loại dùng chung. |
 | [frontend/presentation/components/layout/Navbar.tsx](<../frontend/presentation/components/layout/Navbar.tsx>) | Liên kết lịch sử cho teacher và duyệt đáp án cho moderator. |
+| [frontend/presentation/hooks/Exam/useAttemptHistory.ts](<../frontend/presentation/hooks/Exam/useAttemptHistory.ts>) | Query lịch sử theo user/đề/trang. |
+| [frontend/presentation/hooks/Exam/useAttemptResult.ts](<../frontend/presentation/hooks/Exam/useAttemptResult.ts>) | Query/poll kết quả và thao tác retry. |
+| [frontend/presentation/hooks/Exam/usePractice.ts](<../frontend/presentation/hooks/Exam/usePractice.ts>) | State câu trả lời trong phiên, khóa snapshot nộp trùng và cảnh báo rời trang. |
 | [frontend/presentation/hooks/Generate/Child/useAlreadyStructure.ts](<../frontend/presentation/hooks/Generate/Child/useAlreadyStructure.ts>) | Bỏ chọn loại ở nháp có sẵn, chặn nháp cũ chưa đủ loại. |
 | [frontend/presentation/hooks/Generate/Child/useExamStructure.ts](<../frontend/presentation/hooks/Generate/Child/useExamStructure.ts>) | Cấu hình mới cố định ba loại và tối thiểu ba câu. |
+| [frontend/presentation/hooks/Moderator/useAnswerEditor.ts](<../frontend/presentation/hooks/Moderator/useAnswerEditor.ts>) | State và validation form đáp án theo loại câu. |
+| [frontend/presentation/hooks/Moderator/useAnswerReview.ts](<../frontend/presentation/hooks/Moderator/useAnswerReview.ts>) | Query hàng chờ và mutation sửa/duyệt. |
 | [frontend/presentation/schemas/draft.schema.ts](<../frontend/presentation/schemas/draft.schema.ts>) | Validation số câu nguyên tối thiểu ba ở BFF tạo nháp. |
+| [frontend/presentation/services/PracticeService.ts](<../frontend/presentation/services/PracticeService.ts>) | Browser service cho thao tác làm bài và review. |
+| [frontend/usecases/exam/PracticeRequestUsecase.ts](<../frontend/usecases/exam/PracticeRequestUsecase.ts>) | Usecase BFF cho request đã qua allowlist. |
 | [backend/src/test/java/com/wedu/exam_creation/BackendApplicationTests.java](<../backend/src/test/java/com/wedu/exam_creation/BackendApplicationTests.java>) | Mock IPracticeRepository tại boundary của context test để không tạo index trên Mongo mock. |

@@ -4,9 +4,49 @@
 
 User confirm thay đối chiếu chuỗi/số của câu trả lời ngắn bằng AI đánh giá theo đáp án tham chiếu: APPROVED là chuẩn chính thức, chưa duyệt là chuẩn dự kiến; thiếu đáp án vẫn tạo đáp án trước. Chấp nhận diễn đạt/công thức/đơn vị tương đương khi đúng ý nghĩa và yêu cầu của chuẩn; AI chỉ kết luận accepted/reason, backend cho đủ điểm hoặc0 theo phân bổ hiện tại. Bỏ trống0 không gọi AI. Lưu đánh giá theo snapshot/response/revision/chuẩn và phiên bản grader để retry dùng lại; duyệt/sửa phải đánh giá lại. AI lỗi giữ bài, không cho điểm0 giả; chấm lại lỗi giữ kết quả cũ. AI nằm ở module ai, practice điều phối/lưu/tính điểm. [Files và validation](short-answer-ai-grading-report.md).
 
+## Xác nhận trên nền xem trước đề — 2026-12-01
+
+User confirm điều chỉnh vị trí xác nhận: nhấn Làm đề trên preview chỉ mở modal ở trên trang hiện tại, làm tối/mờ nền. Không/Escape đóng modal và giữ vị trí trang; Có mới chuyển practice, không hỏi lại. Direct URL practice vẫn xác nhận. Không đổi API/schema/backend. Quyết định này thay thế vị trí modal trong luồng xác nhận trước đó. [Files/validation](practice-preview-confirmation-report.md).
+
+## Xác nhận Có/Không trước khi làm bài — 2026-12-01
+
+User confirm bỏ màn Sẵn sàng làm bài và thay bằng hộp Bạn có muốn bắt đầu làm bài? chỉ có Có/Không. Có bắt đầu câu hỏi/tracking, Không hoặc Escape quay về chi tiết đề. Chỉ mở sau khi prepare thành công và đủ điều kiện; giữ lỗi/blocked/loading và submit/chấm/lưu hiện tại. [Files/validation](practice-start-confirmation-report.md).
+
+## Đồng bộ lịch sử làm đề — 2026-11-30
+
+User confirm đồng bộ lịch sử với trang kết quả: PracticeShell wide, card bài nộp có điểm/badge/ngày/nút Xem kết quả, trạng thái chính thức xanh lá/dự kiến amber, chưa có điểm hiển thị rõ; loading/error/retry/empty và pagination đồng bộ. Giữ examId filter, lịch sử, route/API/schema/backend. [Files/validation](attempt-history-ui-report.md).
+
+## Đồng bộ điểm vào làm đề tại chi tiết đề — 2026-11-30
+
+User confirm đồng bộ phần làm đề tại exam/{examId}: card riêng trong sidebar, nút xanh dương hệ thống, lịch sử dạng nút phụ có viền, loading spinner và khung lỗi/lý do chưa đủ điều kiện. Tách query sang usePracticeEntry, giữ quyền/điều kiện/cache/prepare/điều hướng và xuất/xóa đề; không đổi backend/API/schema. [Files và validation](practice-entry-ui-report.md).
+
+## Hoàn tác xanh lá và tô lựa chọn đúng/sai — 2026-11-30
+
+User confirm rollback trạng thái Đúng về xanh lá, thay thế quyết định xanh dương ngay trước đó. Trên trang kết quả, chỉ phương án đã chọn được tô đỏ nếu sai/xanh lá nếu đúng; đúng sai đối chiếu riêng mỗi mệnh đề. Phương án chưa chọn/câu chưa chấm giữ trung tính. Trang đang làm bài giữ màu chọn xanh dương. Không đổi API/điểm, trạng thái partial và nhãn dự kiến/chính thức. [Files/validation](answer-selection-feedback-report.md).
+
+## Màu Đúng theo xanh hệ thống — 2026-11-30
+
+User confirm đổi trạng thái Đúng ở kết quả từ xanh lá sang xanh dương hệ thống. resultStateStyles.correct dùng blue-600 cho ô tracking/legend và blue-50/blue-700 cho counter/badge. Quyết định này thay thế màu xanh lá trong scope kết quả trước đó; giữ sai đỏ, sai một phần vàng, chưa chấm xám và không đổi phân loại điểm. [Files/validation](current-status.md#màu-đúng-xanh-hệ-thống--2026-11-30).
+
+## Giao diện kết quả và tracking theo điểm — 2026-11-30
+
+User confirm đồng bộ trang xem điểm/đáp án với giao diện hệ thống, thêm tracker số câu:0 điểm đỏ, đạt một phần vàng, đạt tối đa xanh lá; chưa có điểm xám. Không có dấu tích trong ô tracking. Giữ điểm backend làm nguồn sự thật, phân biệt đáp án dự kiến/chính thức, Loader/retry/history/polling. Dùng chung grid/viewport navigation với trang làm đề, nhóm heading theo loại và giữ số câu/anchor. Không đổi backend/API/schema/chấm điểm. [Files/validation](attempt-result-ui-report.md).
+
+## Heading theo phần trên trang làm đề — 2026-11-30
+
+User confirm nhóm câu hỏi theo loại dưới heading Phần 1. Nhiều lựa chọn, Phần 2. Đúng sai, Phần 3. Trả lời ngắn. Card ở trang làm đề không lặp nhãn loại; giữ hướng dẫn nhập/chọn, số câu liên tục và anchor tracking. PracticeQuestion thêm tùy chọn showType mặc định true để caller kết quả/moderator giữ tương thích. Không đổi API/backend/chấm điểm. [Files/validation](practice-section-headings-report.md).
+
+## Dùng lại Loader khi chờ tạo đề và đáp án — 2026-11-30
+
+User đã confirm dùng component Loader hiện có, không tạo loading component mới. Tạo đề, submit lấy/tạo đáp án và retry hoàn tất đáp án hiển thị Loader rõ ràng trong suốt request; giữ loading khi chờ điều hướng sau thành công. Ẩn thao tác cạnh tranh, chặn gửi trùng, lỗi trả lại UI để thử lại. Thông báo phản ánh xử lý tổng thể, không giả lập phần trăm hoặc khẳng định đang gọi AI ở mọi request. Không đổi backend/API/timeout hoặc business AI. [Files/validation](ai-loading-ui-report.md).
+
 ## Sinh đáp án thuộc module AI — 2026-11-30
 
 User confirm refactor: chuyển provider/prompt/ảnh/executor sinh đáp án sang module ai, giao tiếp bằng GenerateAnswerRequestDTO/AIAnswerResponseDTO trong common/dto/ai. Practice giữ claim/idempotency/retry, kiểm nghiệp vụ đáp án/ảnh và chấm/lưu. Module AI không import practice. Giữ prompt, API/schema Mongo, timeout/usage/budget và submit đồng bộ; không mở rộng sửa client sinh câu hỏi hoặc dịch vụ khác. [Files/validation](ai-answer-module-refactor-report.md).
+
+## Giao diện làm đề và tracking câu hỏi — 2026-11-29
+
+User đã confirm: đồng bộ trang làm đề với style hệ thống, thêm tiến độ/bảng số câu và câu đang xem; nhiều lựa chọn nhấn cả nội dung để chọn, đúng/sai dùng hai ô radio thay dropdown. Tracking phân biệt chưa làm/làm một phần/hoàn thành; đúng/sai chỉ hoàn thành khi chọn đủ mệnh đề, chọn Sai vẫn được tính là đã chọn. Giữ submit đồng bộ, trạng thái khóa/retry và backend/quy tắc chấm hiện có; không thêm timer/lưu nháp. [Files và validation](practice-ui-implementation-report.md).
 
 ## Nội dung đáp án theo template và variables — 2026-11-29
 

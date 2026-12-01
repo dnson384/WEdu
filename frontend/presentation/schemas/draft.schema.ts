@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const CreateDraftPayload = z.object({
   examName: z.string({ error: "Thiếu tên bài kiểm tra" }),
-  questionsCount: z.number().min(1, "Bắt buộc có ít nhất 1 câu hỏi"),
+  questionsCount: z.number().int().min(3, "Bắt buộc có ít nhất 3 câu hỏi"),
   questionTypes: z
     .array(z.string())
     .min(3, "Bắt buộc chọn ít nhất 3 dạng câu hỏi"),

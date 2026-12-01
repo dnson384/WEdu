@@ -4,9 +4,49 @@
 
 Sau lưu snapshot/claim, backend lấy hoặc tạo đủ đáp án như trước. Với câu ngắn bỏ trống:0. Với câu ngắn có nội dung: lấy evaluation đúng snapshot/response/reference revision/approved và graderVersion; nếu thiếu thì gọi AI với câu hỏi/công thức/ảnh, đáp án tham chiếu và response. APPROVED dùng chuẩn chính thức; PENDING_REVIEW dùng chuẩn dự kiến. AI đánh giá tương đương ý nghĩa, đơn vị/sai số, không đòi giống chuỗi; accepted=true đủ điểm câu, false0. Lưu thành công từng câu trước khi tính tổng để retry không gọi lại câu đã xong. Thiếu/không đọc được dữ kiện, lỗi/timeout/provider budget không được coi là sai. Worker nay được phép gọi AI để chấm câu ngắn khi cần (không sinh đáp án), dùng lease360s và retry lỗi sau60s, cache tránh gọi lại mỗi chu kỳ; revision duyệt/sửa thay đổi sẽ đánh giá lại. OFFICIAL vẫn nghĩa reference đã duyệt, không phải nhận xét AI được moderator duyệt riêng. Không tự chấm lại bài OFFICIAL cũ. [Files/validation](short-answer-ai-grading-report.md).
 
+## Xác nhận làm bài ngay trên xem trước — 2026-12-01
+
+Preview exam/{examId}: nhấn Làm đề khi đủ điều kiện mở modal trên nội dung hiện tại, chưa đổi URL. Không/Escape đóng modal, giữ scroll. Có đặt marker tạm theo owner/exam rồi điều hướng practice; practice dùng prepared data hợp lệ và marker để mở ngay câu hỏi/tracker, chụp version và xóa marker sau mount. Thiếu marker khi mở trực tiếp/reload thì xác nhận ở practice như trước. Pending/error/blocked không được marker bỏ qua guard. Không thay quyền backend, submit/idempotency/AI/chấm/lịch sử. [Files/validation](practice-preview-confirmation-report.md).
+
+## Bắt đầu làm đề qua xác nhận — 2026-12-01
+
+Mở exam/{examId}/practice → prepare. Loading/lỗi/lý do chưa đủ điều kiện giữ UI hiện có và không mở xác nhận. Khi tải thành công, đủ điều kiện, chưa started: mở hộp Bạn có muốn bắt đầu làm bài?. Có lưu version hiện tại và chuyển sang câu hỏi/tracking; Không/Escape quay về chi tiết đề, không gọi submit hoặc lưu bài. Bỏ màn giới thiệu Sẵn sàng làm bài/bảng điểm. Beforeunload vẫn chỉ được đăng ký sau started; AI/đáp án/chấm/lịch sử không đổi. [Files/validation](practice-start-confirmation-report.md).
+
+## Tô màu câu trả lời ở trang kết quả — 2026-11-30
+
+Màu Đúng của tracker/counter/badge rollback xanh lá theo yêu cầu mới, thay đổi xanh dương trước đó đã được thay thế. Với nhiều lựa chọn, so response.choice với score.answer.choice cho phương án đã chọn; TF so từng response.statements[index] với score.answer.statements[index], không coi false là chưa chọn. Khớp xanh lá, không khớp đỏ; các phương án chưa chọn trung tính. Không có score/chưa chấm/thiếu đáp án đối chiếu giữ trung tính.
+
+Input ngắn có nội dung dùng item.state do điểm backend phân loại, đúng xanh/sai đỏ/partial vàng; bỏ trống trung tính. Việc đối chiếu chỉ tô màu hiển thị, không thay earned/maximum/total hoặc tính lại điểm. Câu đáp án dự kiến vẫn được tô theo snapshot dùng chấm và tiếp tục giữ nhãn dự kiến riêng. Trang làm bài không nhận feedback nên giữ chọn màu xanh dương. [Sources/tests](answer-selection-feedback-report.md).
+
+## Xem điểm và điều hướng theo kết quả — 2026-11-30
+
+Trang kết quả nạp AttemptDetail, dựng summary theo snapshot questions và score.questionId. earned=0 là sai/đỏ; earned>0 nhưng chưa đạt maximum là sai một phần/vàng; đạt maximum (có xử lý sai số máy) là đúng/xanh lá. Chưa có score hoặc score không hợp lệ hiển thị xám, không gán0 giả. Màu không phụ thuộc approved/provisional; nhãn dự kiến/chính thức riêng từng câu tiếp tục dựa score.official.
+
+Tracker có count từng trạng thái, ô số không dấu tích, nhấn tới câu và cập nhật viền khi cuộn. Heading theo phần, số câu liên tục. Card hiển thị response bị khóa, điểm và AnswerView. Polling5s khi chưa OFFICIAL tiếp tục cập nhật toàn bộ summary/màu, dừng khi OFFICIAL; retry dùng Loader/guard/cache như trước. History và link làm lại/lịch sử vẫn đọc từ snapshot. [Sources/tests](attempt-result-ui-report.md).
+
+## Đọc câu hỏi theo phần khi làm đề — 2026-11-30
+
+Trang làm đề gom câu cùng loại dưới heading Phần N. Loại câu hỏi thay vì lặp badge loại trong mỗi card. Helper nhóm theo thứ tự loại xuất hiện từ snapshot BE, giữ thứ tự câu trong nhóm và số toàn đề; không đánh số lại từ1 cho mỗi phần. Tracker vẫn nhảy tới anchor ID cũ và dùng cùng số câu. Card giữ hướng dẫn chọn/nhập, radio/đúng sai/text, khóa và loading/submit hiện có. Các trang kết quả/moderator không truyền showType=false giữ nhãn mặc định. [Sources/tests](practice-section-headings-report.md).
+
+## Trạng thái chờ tạo đề và đáp án — 2026-11-30
+
+Tạo đề: nhấn Tiếp tục → khóa ref chống gửi trùng → Loader thay form → response hợp lệ thì chuyển trang đề và giữ loading, lỗi/response thiếu examId/errors thì trở lại form. Handler quay lại/đổi chương bị chặn trong lúc xử lý.
+
+Nộp bài: Loader thay form trong lúc lấy/tạo đáp án/chấm; chỉ khi có id/result mới cache và chuyển trang, loading giữ qua khoảng chờ điều hướng. Lỗi giữ snapshot bị khóa và cho gửi lại cùng idempotency key; response chưa đủ kết quả cũng thoát loading để thử lại. Retry ở kết quả dùng Loader, chặn request trùng và chỉ cache response đúng attemptId/có result. Không hiển thị tiến độ AI giả và không đổi luồng backend. [Validation/files](ai-loading-ui-report.md).
+
 ## Sinh đáp án sau refactor module AI — 2026-11-30
 
 Luồng submit đồng bộ giữ nguyên. Khi claim được câu thiếu đáp án, practice gửi snapshot bằng DTO sang AIAnswerGenerationService ở module ai; service chuẩn bị prompt/ảnh, ghi usage/budget và gọi provider. DTO trả về được practice map/kiểm nghiệp vụ (bao gồm key ảnh thuộc snapshot), rồi mới lưu READY/PENDING_REVIEW và chấm. Provider không truy cập repository hoặc domain practice. Worker vẫn chỉ cleanup/regrade, không gọi AI. [Files/validation](ai-answer-module-refactor-report.md).
+
+## Tương tác làm đề và tiến độ — 2026-11-29
+
+Bắt đầu làm hiển thị toàn bộ câu và tracker. Chọn ô nhiều lựa chọn hoặc nhấn vào nội dung/công thức/ảnh trong label đều chọn cùng radio. Đúng/sai có group radio riêng cho từng mệnh đề; mặc định chưa chọn, chọn Sai là false hợp lệ, đổi một mệnh đề giữ các mệnh đề còn lại. Trả lời ngắn dùng input như trước.
+
+Tracker: nhiều lựa chọn hoàn thành khi có index hợp lệ (kể cả0); trả lời ngắn cần text sau trim; đúng/sai có một số mệnh đề được chọn là làm một phần, đủ mệnh đề là hoàn thành. Không suy diễn đúng/sai đáp án trước khi nộp. Số câu đang xem cập nhật theo cuộn; nhấn số câu cuộn/focus tới anchor, tôn trọng prefers-reduced-motion. Tracking chỉ là state frontend, không lưu bài trước submit, không gọi AI hoặc đổi điểm. Submit vẫn cho phép còn câu trống; khóa đáp án, loading và retry cùng snapshot giữ nguyên. [Files/tests](practice-ui-implementation-report.md).
+
+## Thao tác duyệt đáp án trên UI — 2026-11-29
+
+Trang /moderator/answers chỉ có Chỉnh sửa và Duyệt đáp án, đã bỏ nút Cần xử lý theo yêu cầu được confirm. Đáp án có trạng thái NEEDS_ATTENTION cũ vẫn hiển thị badge và được sửa/lưu/duyệt theo luồng hiện có; không đổi hoặc xóa dữ liệu/backend API. [Files/validation](current-status.md#bỏ-nút-cần-xử-lý-khi-duyệt-đáp-án--2026-11-29).
 
 ## Lời giải có công thức và ảnh — 2026-11-29
 

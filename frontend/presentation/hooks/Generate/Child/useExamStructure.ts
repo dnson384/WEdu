@@ -83,34 +83,18 @@ export default function useExamStructure() {
     }));
   };
 
-  const handleQuestionTypesChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const { id, checked } = e.target;
-
-    setDraft((prev) => {
-      const currentTypes = prev.questionTypes || [];
-      const updatedTypes = checked
-        ? [...new Set([...currentTypes, id])]
-        : currentTypes.filter((type) => type !== id);
-
-      return {
-        ...prev,
-        questionTypes: updatedTypes,
-      };
-    });
-  };
-
   const handleContinueClick = async () => {
     const examName = draft.examName;
     const questionsCount = draft.questionsCount;
-    const questionTypes = draft.questionTypes;
+    const questionTypes = ["Nhiều lựa chọn", "Đúng sai", "Trả lời ngắn"];
 
     if (examName.trim().length === 0) {
       setErrorMessage("Phải có tên bài kiểm tra");
       return;
     }
 
-    if (!questionsCount || questionsCount < 0) {
-      setErrorMessage("Phải có ít nhất 1 câu hỏi");
+    if (!questionsCount || questionsCount < 3) {
+      setErrorMessage("Phải có ít nhất 3 câu hỏi");
       return;
     }
 
@@ -187,7 +171,6 @@ export default function useExamStructure() {
     isDeleting,
     handleExamNameChange,
     handleQuestionsCountChange,
-    handleQuestionTypesChange,
     handleContinueClick,
     handleDeleteClick,
   };

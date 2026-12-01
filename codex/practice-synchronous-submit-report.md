@@ -50,6 +50,14 @@ Inventory dưới đây chỉ tính lượt sửa submit đồng bộ, gồm25 c
 | [backend/src/test/java/com/wedu/exam_creation/practice/usecase/PracticeUsecaseTest.java](<../backend/src/test/java/com/wedu/exam_creation/practice/usecase/PracticeUsecaseTest.java>) | Cập nhật contract đồng bộ; snapshot phải lưu trước lỗi AI; PLUS retry. |
 | [backend/src/test/java/com/wedu/exam_creation/practice/usecase/PracticeJobsTest.java](<../backend/src/test/java/com/wedu/exam_creation/practice/usecase/PracticeJobsTest.java>) | Bỏ3 test generation do requirement đổi; giữ số004–006, kiểm regrade không tạo đáp án. |
 | [backend/src/test/java/com/wedu/exam_creation/practice/usecase/PracticeSubmissionServiceTest.java](<../backend/src/test/java/com/wedu/exam_creation/practice/usecase/PracticeSubmissionServiceTest.java>) | 19 ca deterministic: reuse, missing, concurrent, failure/budget/timeout/busy, manual retry, no fake score, transaction suspension. |
+| [frontend/infrastructure/repositories/PracticeRepositoryImpl.ts](<../frontend/infrastructure/repositories/PracticeRepositoryImpl.ts>) | Timeout330s riêng submit/retry; giữ20s cho API khác. |
+| [frontend/app/api/practice/[...path]/route.ts](<../frontend/app/api/practice/[...path]/route.ts>) | Response200 full detail, chuyển tiếp lỗi có attemptId/code, nodejs/maxDuration360. |
+| [frontend/presentation/services/PracticeService.ts](<../frontend/presentation/services/PracticeService.ts>) | Submit/retry trả AttemptDetail; timeout360s. |
+| [frontend/presentation/hooks/Exam/usePractice.ts](<../frontend/presentation/hooks/Exam/usePractice.ts>) | Giữ loading/locked snapshot, không auto retry, chỉ cache/điều hướng khi có result; giữ ID bài đã lưu khi lỗi. |
+| [frontend/presentation/hooks/Exam/useAttemptResult.ts](<../frontend/presentation/hooks/Exam/useAttemptResult.ts>) | Retry đồng bộ và cache kết quả trả về; giữ polling chấm lại. |
+| [frontend/domain/entities/practice.entity.ts](<../frontend/domain/entities/practice.entity.ts>) | Nhãn PROCESSING mô tả lấy đáp án/chấm điểm. |
+| [frontend/app/(site)/exam/[examId]/practice/page.tsx](<../frontend/app/(site)/exam/[examId]/practice/page.tsx>) | Loading submit có thông báo lấy đáp án/chấm, link đến bài đã lưu khi lỗi. |
+| [frontend/app/(site)/exam/attempts/[attemptId]/page.tsx](<../frontend/app/(site)/exam/attempts/[attemptId]/page.tsx>) | Cho thử hoàn tất bài PROCESSING/WAITING_ANSWERS, hiển thị loading retry. |
 | [codex/development-decisions.md](<../codex/development-decisions.md>) | Ghi nhận intent đã duyệt và thay thế submit202/worker. |
 | [codex/architecture.md](<../codex/architecture.md>) | Ranh giới service/executor/request/transaction và regrade. |
 | [codex/business-flows.md](<../codex/business-flows.md>) | Trình tự xem trước/submit/kết quả/lỗi/retry/moderator. |
