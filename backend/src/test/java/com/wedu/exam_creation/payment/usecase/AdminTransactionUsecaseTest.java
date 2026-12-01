@@ -1,14 +1,16 @@
 package com.wedu.exam_creation.payment.usecase;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 import com.wedu.exam_creation.common.exception.BadRequestException;
 import com.wedu.exam_creation.payment.domain.entity.PaymentOrderEntity;
+import com.wedu.exam_creation.payment.domain.entity.VnpayTransactionEntity;
 import com.wedu.exam_creation.payment.domain.repository.IPaymentRepository;
 import com.wedu.exam_creation.payment.dto.AdminTransactionDTO;
 import java.time.Instant;
-import java.util.*;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,9 +25,7 @@ class AdminTransactionUsecaseTest {
     void setup() {
         order = new PaymentOrderEntity();
         order.setId(id);
-        order.setVnpayTransaction(
-                new com.wedu.exam_creation.payment.domain.entity.VnpayTransactionEntity(
-                        null, null, null, null));
+        order.setVnpayTransaction(new VnpayTransactionEntity(null, null, null, null));
         order.setStatus("PENDING");
         order.setAmount(20000);
         order.setCreatedAt(Instant.parse("2026-11-08T00:00:00Z"));

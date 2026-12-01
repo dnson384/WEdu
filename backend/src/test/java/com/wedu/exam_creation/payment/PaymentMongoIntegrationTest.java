@@ -7,6 +7,7 @@ import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import com.wedu.exam_creation.common.dto.user.response.CommonUserResponseAllDTO;
 import com.wedu.exam_creation.payment.domain.entity.PaymentOrderEntity;
+import com.wedu.exam_creation.payment.domain.entity.VnpayTransactionEntity;
 import com.wedu.exam_creation.payment.dto.PaymentDTO;
 import com.wedu.exam_creation.payment.infrastructure.PaymentSchedulingConfig;
 import com.wedu.exam_creation.payment.infrastructure.VnpayGateway;
@@ -15,8 +16,11 @@ import com.wedu.exam_creation.payment.infrastructure.document.PaymentEmailDocume
 import com.wedu.exam_creation.payment.infrastructure.document.PaymentOrderDocument;
 import com.wedu.exam_creation.payment.infrastructure.mapper.PaymentMapper;
 import com.wedu.exam_creation.payment.infrastructure.repository.PaymentRepositoryImpl;
+import com.wedu.exam_creation.payment.infrastructure.repository.PaymentStorageMigrationRepositoryImpl;
+import com.wedu.exam_creation.payment.usecase.PaymentStorageMigrationUsecase;
 import com.wedu.exam_creation.payment.usecase.PaymentUsecase;
 import com.wedu.exam_creation.user.domain.entity.PlusEntitlement;
+import com.wedu.exam_creation.user.domain.entity.UserEntity;
 import com.wedu.exam_creation.user.infrastructure.document.UserDocument;
 import com.wedu.exam_creation.user.infrastructure.mapper.UserMapper;
 import com.wedu.exam_creation.user.infrastructure.repository.UserRepositoryImpl;
@@ -41,6 +45,13 @@ import org.springframework.data.mongodb.core.query.Query;
 // Uses only a newly generated database. Requires a dedicated test replica set.
 @EnabledIfEnvironmentVariable(named = "WEDU_PAYMENT_TEST_MONGO_URI", matches = ".+")
 class PaymentMongoIntegrationTest {
+    MongoClient client;
+    MongoTemplate mongo;
+    PaymentUsecase payments;
+    VnpayGateway gateway;
+    PaymentRepositoryImpl repository;
+    Instant initialExpiry;
+
     @Test
     @DisplayName("trả về số đơn di trú và xóa bản giao dịch tách khi đã xác minh bản nhúng")
     void test_migrate_001() {
@@ -56,10 +67,9 @@ class PaymentMongoIntegrationTest {
                         new org.bson.Document("_id", id)
                                 .append("transactionNo", "789")
                                 .append("responseCode", "00"));
-        com.wedu.exam_creation.payment.usecase.PaymentStorageMigrationUsecase migration =
-                new com.wedu.exam_creation.payment.usecase.PaymentStorageMigrationUsecase(
-                        new com.wedu.exam_creation.payment.infrastructure.repository
-                                .PaymentStorageMigrationRepositoryImpl(mongo),
+        PaymentStorageMigrationUsecase migration =
+                new PaymentStorageMigrationUsecase(
+                        new PaymentStorageMigrationRepositoryImpl(mongo),
                         new MongoTransactionManager(mongo.getMongoDatabaseFactory()));
         assertThat(migration.migrate()).isEqualTo(1);
         assertThat(migration.migrate()).isZero();
@@ -95,10 +105,9 @@ class PaymentMongoIntegrationTest {
                         .append("plusLegacyProtected", true)
                         .append("revision", 1L),
                 "PaymentOrders");
-        com.wedu.exam_creation.payment.usecase.PaymentStorageMigrationUsecase migration =
-                new com.wedu.exam_creation.payment.usecase.PaymentStorageMigrationUsecase(
-                        new com.wedu.exam_creation.payment.infrastructure.repository
-                                .PaymentStorageMigrationRepositoryImpl(mongo),
+        PaymentStorageMigrationUsecase migration =
+                new PaymentStorageMigrationUsecase(
+                        new PaymentStorageMigrationRepositoryImpl(mongo),
                         new MongoTransactionManager(mongo.getMongoDatabaseFactory()));
         assertThat(migration.migrate()).isEqualTo(1);
         assertThat(migration.migrate()).isZero();
@@ -128,13 +137,6 @@ class PaymentMongoIntegrationTest {
         assertThat(mongo.collectionExists("RefundAccounts")).isFalse();
     }
 
-    MongoClient client;
-    MongoTemplate mongo;
-    PaymentUsecase payments;
-    VnpayGateway gateway;
-    PaymentRepositoryImpl repository;
-    Instant initialExpiry;
-
     @BeforeEach
     void setup() {
         client = MongoClients.create(System.getenv("WEDU_PAYMENT_TEST_MONGO_URI"));
@@ -154,8 +156,7 @@ class PaymentMongoIntegrationTest {
                 .thenAnswer(
                         invocation -> {
                             String id = invocation.getArgument(0);
-                            com.wedu.exam_creation.user.domain.entity.UserEntity user =
-                                    userRepository.findById(id);
+                            UserEntity user = userRepository.findById(id);
                             if (user == null) return null;
                             Instant expiry =
                                     PlusEntitlement.extend(
@@ -196,9 +197,7 @@ class PaymentMongoIntegrationTest {
     Map<String, String> order(String id) {
         PaymentOrderEntity order = new PaymentOrderEntity();
         order.setId(id);
-        order.setVnpayTransaction(
-                new com.wedu.exam_creation.payment.domain.entity.VnpayTransactionEntity(
-                        null, null, null, null));
+        order.setVnpayTransaction(new VnpayTransactionEntity(null, null, null, null));
         order.setUserId("507f1f77bcf86cd799439011");
         order.setEmail("test@example.com");
         order.setStatus("PENDING");

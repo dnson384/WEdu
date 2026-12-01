@@ -1,7 +1,8 @@
 package com.wedu.exam_creation.auth.infrastructure.repository;
 
-import static org.assertj.core.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 import com.mongodb.client.FindIterable;
@@ -10,6 +11,7 @@ import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.UpdateOneModel;
 import com.mongodb.client.model.WriteModel;
 import com.wedu.exam_creation.auth.domain.entity.AuthMigrationChangeEntity;
+import com.wedu.exam_creation.auth.domain.entity.AuthMigrationUserEntity;
 import com.wedu.exam_creation.user.infrastructure.document.UserDocument;
 import java.util.Collection;
 import java.util.List;
@@ -54,8 +56,7 @@ class AuthMigrationRepositoryImplTest {
                         })
                 .when(found)
                 .into(any());
-        List<com.wedu.exam_creation.auth.domain.entity.AuthMigrationUserEntity> result =
-                repository.findUsers();
+        List<AuthMigrationUserEntity> result = repository.findUsers();
         assertThat(result).hasSize(2);
         assertThat(result.get(0).getId()).isSameAs(id);
         assertThat(result.get(0).getHashedPassword()).isEqualTo("hash");

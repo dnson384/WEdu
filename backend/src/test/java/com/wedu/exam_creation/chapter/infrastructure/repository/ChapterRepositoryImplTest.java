@@ -1,11 +1,16 @@
 package com.wedu.exam_creation.chapter.infrastructure.repository;
 
-import static org.assertj.core.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import com.wedu.exam_creation.chapter.domain.entity.ChapterEntity;
-import com.wedu.exam_creation.chapter.infrastructure.document.*;
+import com.wedu.exam_creation.chapter.domain.entity.LessonDataEntity;
+import com.wedu.exam_creation.chapter.infrastructure.document.BankStatDocument;
+import com.wedu.exam_creation.chapter.infrastructure.document.ChapterDocument;
+import com.wedu.exam_creation.chapter.infrastructure.document.LessonDataDocument;
 import com.wedu.exam_creation.chapter.infrastructure.mapper.ChapterMapper;
 import com.wedu.exam_creation.common.dto.chapter.response.SavedChapterResponse;
 import com.wedu.exam_creation.common.exception.NotFoundException;
@@ -52,7 +57,7 @@ class ChapterRepositoryImplTest {
                         incoming.getSubject(),
                         incoming.getName(),
                         List.of(
-                                new com.wedu.exam_creation.chapter.domain.entity.LessonDataEntity(
+                                new LessonDataEntity(
                                         null, incoming.getLessons().get(0).getName(), List.of())),
                         null,
                         null);
