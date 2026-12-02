@@ -2,13 +2,33 @@ package com.wedu.exam_creation.exam.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 import com.wedu.exam_creation.chapter.usecase.ChapterService;
+import com.wedu.exam_creation.common.domain.entity.MatrixDetailItemEntity;
+import com.wedu.exam_creation.common.domain.entity.MatrixItemEntity;
 import com.wedu.exam_creation.common.dto.chapter.response.ChapterResponseDTO;
-import com.wedu.exam_creation.common.dto.draft.response.*;
-import com.wedu.exam_creation.common.dto.exam.response.*;
+import com.wedu.exam_creation.common.dto.draft.response.ChapterDraftDTO;
+import com.wedu.exam_creation.common.dto.draft.response.DraftDTO;
+import com.wedu.exam_creation.common.dto.draft.response.LessonDraftDTO;
+import com.wedu.exam_creation.common.dto.draft.response.MatrixDetailItemDTO;
+import com.wedu.exam_creation.common.dto.draft.response.MatrixItemDTO;
+import com.wedu.exam_creation.common.dto.exam.response.ExamDetailDTO;
+import com.wedu.exam_creation.common.dto.exam.response.ExamGeneratedDTO;
+import com.wedu.exam_creation.common.dto.exam.response.ExamMatrixDTO;
+import com.wedu.exam_creation.common.dto.exam.response.ExamPracticeSourceDTO;
+import com.wedu.exam_creation.common.dto.exam.response.ExamQuestionGeneratedDTO;
 import com.wedu.exam_creation.common.dto.question.NewQuestionDTO;
 import com.wedu.exam_creation.common.dto.question.response.QuestionDTO;
 import com.wedu.exam_creation.common.exception.BadRequestException;
@@ -16,7 +36,10 @@ import com.wedu.exam_creation.common.exception.InternalServerException;
 import com.wedu.exam_creation.common.exception.NotFoundException;
 import com.wedu.exam_creation.common.exception.UnprocessableEntityException;
 import com.wedu.exam_creation.draft.usecase.DraftService;
-import com.wedu.exam_creation.exam.domain.entity.*;
+import com.wedu.exam_creation.exam.domain.entity.ChapterExamEntity;
+import com.wedu.exam_creation.exam.domain.entity.ExamEntity;
+import com.wedu.exam_creation.exam.domain.entity.LessonExamEntity;
+import com.wedu.exam_creation.exam.domain.entity.QuestionExamEntity;
 import com.wedu.exam_creation.exam.domain.repository.IExamRepository;
 import com.wedu.exam_creation.exam.dto.mapper.ExamCommonDraftDTOMapper;
 import com.wedu.exam_creation.exam.dto.mapper.ExamResponseDTOMapper;
@@ -78,9 +101,9 @@ class ExamUsecaseTest {
                         new LessonExamEntity(
                                 "l",
                                 "Bài",
-                                List.of(new ExamMatrixItemEntity("Đúng sai", "Thông hiểu", 2)),
+                                List.of(new MatrixItemEntity("Đúng sai", "Thông hiểu", 2)),
                                 List.of(
-                                        new ExamMatrixDetailItemEntity(
+                                        new MatrixDetailItemEntity(
                                                 "Dạng", "Thông hiểu", "Yêu cầu", "Đúng sai", 2))));
         when(chapters.getByIds(List.of("c")))
                 .thenReturn(List.of(new ChapterResponseDTO("c", "Vật lý", "Chương", List.of())));
@@ -124,12 +147,12 @@ class ExamUsecaseTest {
                                                                 "l",
                                                                 "Bài",
                                                                 List.of(
-                                                                        new ExamMatrixItemEntity(
+                                                                        new MatrixItemEntity(
                                                                                 "Đúng sai",
                                                                                 "Thông hiểu",
                                                                                 2)),
                                                                 List.of(
-                                                                        new ExamMatrixDetailItemEntity(
+                                                                        new MatrixDetailItemEntity(
                                                                                 "Dạng",
                                                                                 "Thông hiểu",
                                                                                 "Yêu cầu",
@@ -350,9 +373,9 @@ class ExamUsecaseTest {
                 new LessonExamEntity(
                         "l",
                         "Bài",
-                        List.of(new ExamMatrixItemEntity("Đúng sai", "Thông hiểu", 1)),
+                        List.of(new MatrixItemEntity("Đúng sai", "Thông hiểu", 1)),
                         List.of(
-                                new ExamMatrixDetailItemEntity(
+                                new MatrixDetailItemEntity(
                                         "Dạng", "Thông hiểu", "Yêu cầu", "Đúng sai", 1)));
         ChapterExamEntity chapter = new ChapterExamEntity(List.of(lesson), "c", "Chương");
         ExamEntity exam = new ExamEntity();
@@ -436,17 +459,17 @@ class ExamUsecaseTest {
                 new LessonExamEntity(
                         "l1",
                         "Bài 1",
-                        List.of(new ExamMatrixItemEntity("Đúng sai", "Thông hiểu", 0)),
+                        List.of(new MatrixItemEntity("Đúng sai", "Thông hiểu", 0)),
                         List.of(
-                                new ExamMatrixDetailItemEntity(
+                                new MatrixDetailItemEntity(
                                         "Dạng 1", "Thông hiểu", "Yêu cầu 1", "Đúng sai", 0)));
         LessonExamEntity second =
                 new LessonExamEntity(
                         "l2",
                         "Bài 2",
-                        List.of(new ExamMatrixItemEntity("Trả lời ngắn", "Nhận biết", 2)),
+                        List.of(new MatrixItemEntity("Trả lời ngắn", "Nhận biết", 2)),
                         List.of(
-                                new ExamMatrixDetailItemEntity(
+                                new MatrixDetailItemEntity(
                                         "Dạng 2", "Nhận biết", "Yêu cầu 2", "Trả lời ngắn", 2)));
         ExamEntity exam = new ExamEntity();
         exam.setName("Đề");
@@ -497,10 +520,10 @@ class ExamUsecaseTest {
                         "l",
                         "Bài tiếng Việt",
                         List.of(
-                                new ExamMatrixItemEntity("Đúng sai", "Thông hiểu", 0),
-                                new ExamMatrixItemEntity("Nhiều lựa chọn", "Nhận biết", 3)),
+                                new MatrixItemEntity("Đúng sai", "Thông hiểu", 0),
+                                new MatrixItemEntity("Nhiều lựa chọn", "Nhận biết", 3)),
                         List.of(
-                                new ExamMatrixDetailItemEntity(
+                                new MatrixDetailItemEntity(
                                         "Dạng bài",
                                         "Thông hiểu",
                                         "Yêu cầu cần đạt",
@@ -549,7 +572,7 @@ class ExamUsecaseTest {
                 new LessonExamEntity(
                         "l",
                         "Bài",
-                        List.of(new ExamMatrixItemEntity("Đúng sai", "Thông hiểu", 1)),
+                        List.of(new MatrixItemEntity("Đúng sai", "Thông hiểu", 1)),
                         null);
         ExamEntity exam = new ExamEntity();
         exam.setChapters(List.of(new ChapterExamEntity(List.of(lesson), "c", "Chương")));
@@ -562,15 +585,14 @@ class ExamUsecaseTest {
     @DisplayName(
             "trả về UnprocessableEntityException khi bài sau thiếu đặc tả dù bài đầu đủ ma trận")
     void test_getExamMatrixById_027() {
-        List<ExamMatrixItemEntity> matrix =
-                List.of(new ExamMatrixItemEntity("Đúng sai", "Thông hiểu", 1));
+        List<MatrixItemEntity> matrix = List.of(new MatrixItemEntity("Đúng sai", "Thông hiểu", 1));
         LessonExamEntity complete =
                 new LessonExamEntity(
                         "l1",
                         "Bài 1",
                         matrix,
                         List.of(
-                                new ExamMatrixDetailItemEntity(
+                                new MatrixDetailItemEntity(
                                         "Dạng", "Thông hiểu", "Yêu cầu", "Đúng sai", 1)));
         LessonExamEntity incomplete = new LessonExamEntity("l2", "Bài 2", matrix, List.of());
         ExamEntity exam = new ExamEntity();

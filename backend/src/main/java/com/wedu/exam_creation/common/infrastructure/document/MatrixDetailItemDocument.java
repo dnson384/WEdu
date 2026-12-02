@@ -1,4 +1,4 @@
-package com.wedu.exam_creation.exam.infrastructure.document;
+package com.wedu.exam_creation.common.infrastructure.document;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class ExamMatrixDetailItemDocument {
+public class MatrixDetailItemDocument {
     private String exerciseType;
     private String difficultyLevel;
     private String learningOutcome;

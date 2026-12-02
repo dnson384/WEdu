@@ -1,11 +1,16 @@
 package com.wedu.exam_creation.exam.dto.mapper;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
-import com.wedu.exam_creation.common.dto.draft.response.*;
-import com.wedu.exam_creation.exam.domain.entity.*;
+import com.wedu.exam_creation.common.domain.entity.MatrixDetailItemEntity;
+import com.wedu.exam_creation.common.domain.entity.MatrixItemEntity;
+import com.wedu.exam_creation.common.dto.draft.response.LessonDraftDTO;
+import com.wedu.exam_creation.common.dto.draft.response.MatrixDetailItemDTO;
+import com.wedu.exam_creation.common.dto.draft.response.MatrixItemDTO;
+import com.wedu.exam_creation.exam.domain.entity.LessonExamEntity;
 import java.util.List;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 
 class ExamCommonDraftDTOMapperTest {
@@ -34,12 +39,12 @@ class ExamCommonDraftDTOMapperTest {
                                 "l",
                                 "Bài",
                                 List.of(
-                                        new ExamMatrixItemEntity("Đúng sai", "Thông hiểu", 0),
-                                        new ExamMatrixItemEntity("Nhiều lựa chọn", "Nhận biết", 3)),
+                                        new MatrixItemEntity("Đúng sai", "Thông hiểu", 0),
+                                        new MatrixItemEntity("Nhiều lựa chọn", "Nhận biết", 3)),
                                 List.of(
-                                        new ExamMatrixDetailItemEntity(
+                                        new MatrixDetailItemEntity(
                                                 "Dạng 1", "Thông hiểu", "Yêu cầu 1", "Đúng sai", 0),
-                                        new ExamMatrixDetailItemEntity(
+                                        new MatrixDetailItemEntity(
                                                 "Dạng 2",
                                                 "Nhận biết",
                                                 "Yêu cầu 2",

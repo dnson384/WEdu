@@ -1,4 +1,4 @@
-package com.wedu.exam_creation.exam.domain.entity;
+package com.wedu.exam_creation.common.domain.entity;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -7,8 +7,10 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class ExamMatrixItemEntity {
-    String questionType;
+public class MatrixDetailItemEntity {
+    String exerciseType;
     String difficultyLevel;
+    String learningOutcome;
+    String questionType;
     Integer selectedCount;
 }

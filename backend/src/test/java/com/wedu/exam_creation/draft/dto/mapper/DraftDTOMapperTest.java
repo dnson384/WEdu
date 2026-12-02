@@ -1,10 +1,14 @@
 package com.wedu.exam_creation.draft.dto.mapper;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
-import com.wedu.exam_creation.common.dto.draft.response.*;
-import com.wedu.exam_creation.draft.domain.entity.*;
-import com.wedu.exam_creation.draft.infrastructure.document.*;
+import com.wedu.exam_creation.common.domain.entity.MatrixDetailItemEntity;
+import com.wedu.exam_creation.common.domain.entity.MatrixItemEntity;
+import com.wedu.exam_creation.common.dto.draft.response.DraftDTO;
+import com.wedu.exam_creation.common.dto.draft.response.MatrixDetailItemDTO;
+import com.wedu.exam_creation.draft.domain.entity.ChapterDraftEntity;
+import com.wedu.exam_creation.draft.domain.entity.DraftEntity;
+import com.wedu.exam_creation.draft.domain.entity.LessonDraftEntity;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;

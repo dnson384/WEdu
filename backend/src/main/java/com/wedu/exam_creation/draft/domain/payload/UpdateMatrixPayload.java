@@ -1,11 +1,10 @@
 package com.wedu.exam_creation.draft.domain.payload;
 
-import com.wedu.exam_creation.draft.domain.entity.MatrixItemEntity;
+import com.wedu.exam_creation.common.domain.entity.MatrixItemEntity;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.util.List;
 
 @Data
 @NoArgsConstructor

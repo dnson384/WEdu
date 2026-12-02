@@ -1,27 +1,25 @@
 package com.wedu.exam_creation.exam.infrastructure.document;
 
+import com.wedu.exam_creation.common.infrastructure.document.MatrixDetailItemDocument;
+import com.wedu.exam_creation.common.infrastructure.document.MatrixItemDocument;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.bson.types.ObjectId;
 
-import java.util.ArrayList;
-import java.util.List;
-
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class LessonExamDocument {
-    @Builder.Default
-    private String id = (new ObjectId()).toString();
+    @Builder.Default private String id = (new ObjectId()).toString();
 
     private String name;
 
-    @Builder.Default
-    private List<ExamMatrixItemDocument> matrix = new ArrayList<>();
+    @Builder.Default private List<MatrixItemDocument> matrix = new ArrayList<>();
 
-    @Builder.Default
-    private List<ExamMatrixDetailItemDocument> matrixDetails = new ArrayList<>();
+    @Builder.Default private List<MatrixDetailItemDocument> matrixDetails = new ArrayList<>();
 }

@@ -1,5 +1,9 @@
 # API reference WEdu
 
+## Model ma trận dùng chung — 2026-12-02
+
+Không đổi route, HTTP method, JSON payload/response hoặc DTO public. DraftDTOMapper.detailDTOToEntity trả common.domain.entity.MatrixDetailItemEntity; lesson entity/document của draft và exam dùng các model common. MatrixItemDTO/MatrixDetailItemDTO giữ package common/dto/draft/response. [Mapper](../backend/src/main/java/com/wedu/exam_creation/draft/dto/mapper/DraftDTOMapper.java).
+
 ## Chuẩn hóa email đầu vào và OTP email — 2026-12-02
 
 Không đổi route, payload fields hoặc response. Email đăng ký LOCAL và đăng nhập được trim/lowercase trước validation: " ABC@gmail.com " → "abc@gmail.com". Email null/rỗng hoặc sai định dạng vẫn bị từ chối. AuthOtpRateLimits.email là field persistence, không trả ra API.

@@ -1,5 +1,9 @@
 # Bản đồ module, symbols và API
 
+## Model ma trận dùng chung — 2026-12-02
+
+LessonDraftEntity/LessonExamEntity → common/domain/entity/MatrixItemEntity, MatrixDetailItemEntity; LessonDraftDocument/LessonExamDocument → common/infrastructure/document/MatrixItemDocument, MatrixDetailItemDocument. UpdateMatrixPayload/UpdateMatrixDetailsPayload và DraftDTOMapper dùng entity common. DraftMapper/ExamMapper và ExamCommonDraftDTOMapper giữ method hiện có; MapStruct sinh mapping nested sang kiểu common. [Inventory](source-catalog.md#backend-common).
+
 ## Chuẩn hóa email đầu vào và OTP email — 2026-12-02
 
 Frontend auth.schema.ts:normalizedEmail → LoginPayload/RegisterPayload. Backend NewUserRequestDTO.setEmail/LoginUserRequestDTO.setEmail → EmailNormalizer; AuthUsecase.login → UserService.findByEmail. VerificationRepositoryImpl.reserveEmail → OtpRateLimitDocument.email. Không route mới.
