@@ -1,5 +1,9 @@
 # Bản đồ module, symbols và API
 
+## Chuẩn hóa email đầu vào và OTP email — 2026-12-02
+
+Frontend auth.schema.ts:normalizedEmail → LoginPayload/RegisterPayload. Backend NewUserRequestDTO.setEmail/LoginUserRequestDTO.setEmail → EmailNormalizer; AuthUsecase.login → UserService.findByEmail. VerificationRepositoryImpl.reserveEmail → OtpRateLimitDocument.email. Không route mới.
+
 ## Upload nhiều file — 2026-11-29
 
 UploadToQuestionBank → useUploadToQuestionBank → createUploadEntries/uploadQuestionBankFiles → StorageService.uploadFileToQuestionBank → BFF/backend một file như cũ. QuestionBankUploadList là component danh sách trạng thái/xóa dùng riêng cho presentation; validation và queue nằm ở presentation/utils/questionBankUpload.ts. Không thêm route/DTO/model. [Symbols/files/validation](multi-file-upload-report.md).

@@ -1,13 +1,22 @@
 package com.wedu.exam_creation.auth.infrastructure.repository;
 
-import static org.assertj.core.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.mongodb.MongoException;
 import com.mongodb.client.result.UpdateResult;
 import com.wedu.exam_creation.auth.domain.entity.VerificationEntity;
-import com.wedu.exam_creation.auth.infrastructure.document.*;
+import com.wedu.exam_creation.auth.infrastructure.document.OtpRateLimitDocument;
+import com.wedu.exam_creation.auth.infrastructure.document.VerificationDocument;
 import com.wedu.exam_creation.auth.infrastructure.mapper.VerificationMapper;
 import com.wedu.exam_creation.auth.usecase.VerificationException;
 import java.time.Instant;
@@ -19,7 +28,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.query.*;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 
 class VerificationRepositoryImplTest {
     private final MongoTemplate mongo = mock(MongoTemplate.class);
@@ -72,10 +82,14 @@ class VerificationRepositoryImplTest {
         verify(mongo)
                 .updateFirst(query.capture(), update.capture(), eq(OtpRateLimitDocument.class));
         assertThat(query.getValue().getQueryObject()).containsEntry("revision", 7L);
-        org.bson.Document sets =
-                update.getValue().getUpdateObject().get("$set", org.bson.Document.class);
+        Document sets = update.getValue().getUpdateObject().get("$set", Document.class);
         assertThat(sets.get("sentAt")).isEqualTo(List.of(now.minusSeconds(121), now));
         assertThat(sets.get("resendAt")).isEqualTo(now.plusSeconds(120));
+        assertThat(sets.get("email")).isEqualTo("teacher@example.com");
+        ArgumentCaptor<OtpRateLimitDocument> inserted =
+                ArgumentCaptor.forClass(OtpRateLimitDocument.class);
+        verify(mongo).insert(inserted.capture());
+        assertThat(inserted.getValue().getEmail()).isEqualTo(inserted.getValue().getId());
     }
 
     @Test
@@ -111,14 +125,14 @@ class VerificationRepositoryImplTest {
         ArgumentCaptor<Query> query = ArgumentCaptor.forClass(Query.class);
         verify(mongo)
                 .findAndModify(query.capture(), any(Update.class), eq(VerificationDocument.class));
-        org.bson.Document document = query.getValue().getQueryObject();
+        Document document = query.getValue().getQueryObject();
         assertThat(document)
                 .containsEntry("consumed", false)
                 .containsEntry("ready", true)
                 .containsEntry("otpHash", "hash");
-        assertThat(document.get("attempts", org.bson.Document.class)).containsEntry("$lt", 5);
-        assertThat(document.get("expiresAt", org.bson.Document.class)).containsEntry("$gt", now);
-        assertThat(document.get("otpExpiresAt", org.bson.Document.class)).containsEntry("$gt", now);
+        assertThat(document.get("attempts", Document.class)).containsEntry("$lt", 5);
+        assertThat(document.get("expiresAt", Document.class)).containsEntry("$gt", now);
+        assertThat(document.get("otpExpiresAt", Document.class)).containsEntry("$gt", now);
     }
 
     @Test
@@ -138,7 +152,7 @@ class VerificationRepositoryImplTest {
         assertThat(query.getValue().getQueryObject())
                 .containsEntry("revision", 2L)
                 .containsEntry("consumed", false);
-        assertThat(update.getValue().getUpdateObject().get("$set", org.bson.Document.class))
+        assertThat(update.getValue().getUpdateObject().get("$set", Document.class))
                 .containsEntry("attempts", 0)
                 .containsEntry("ready", false);
     }
@@ -172,9 +186,9 @@ class VerificationRepositoryImplTest {
                 .containsEntry("purpose", "HANDOFF")
                 .containsEntry("consumed", false)
                 .containsEntry("bindingHash", "binding");
-        assertThat(query.getValue().getQueryObject().get("expiresAt", org.bson.Document.class))
+        assertThat(query.getValue().getQueryObject().get("expiresAt", Document.class))
                 .containsEntry("$gt", now);
-        assertThat(update.getValue().getUpdateObject().get("$set", org.bson.Document.class))
+        assertThat(update.getValue().getUpdateObject().get("$set", Document.class))
                 .containsEntry("consumed", true);
     }
 

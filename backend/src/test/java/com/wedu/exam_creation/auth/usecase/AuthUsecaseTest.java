@@ -2,7 +2,17 @@ package com.wedu.exam_creation.auth.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.same;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 import com.wedu.exam_creation.auth.dto.mapper.AuthDTOMapper;
 import com.wedu.exam_creation.auth.dto.request.ChangePasswordRequestDTO;
@@ -619,5 +629,16 @@ public class AuthUsecaseTest {
         when(refreshTokenService.getUserRefreshToken("user-123")).thenReturn(List.of(current));
         assertThat(authUsecase.saveUserAndRevokeRT(activeLocalUser, PARENT_JTI)).isTrue();
         verify(refreshTokenService, never()).deleteMany(any());
+    }
+
+    @Test
+    @DisplayName("trả về NotFoundException khi email được chuẩn hóa nhưng tài khoản không tồn tại")
+    void test_login_035() {
+        LoginUserRequestDTO input =
+                new LoginUserRequestDTO("  ABC+Tag@GMAIL.COM  ", "Password123@");
+        when(userService.findByEmail("abc+tag@gmail.com")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> authUsecase.login(input)).isInstanceOf(NotFoundException.class);
+        verify(userService).findByEmail("abc+tag@gmail.com");
+        verifyNoInteractions(securityService, refreshTokenService);
     }
 }

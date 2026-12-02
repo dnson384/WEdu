@@ -1,5 +1,9 @@
 # Luồng nghiệp vụ và trạng thái WEdu
 
+## Chuẩn hóa email đầu vào và OTP email — 2026-12-02
+
+Đăng ký/đăng nhập dùng normalizedEmail trong frontend auth.schema.ts để trim/lowercase trước validation. Backend NewUserRequestDTO.setEmail/LoginUserRequestDTO.setEmail dùng EmailNormalizer trước Bean Validation; null giữ nguyên để validation từ chối. AuthUsecase.login chuẩn hóa trước lookup; VerificationUsecase.register và UserRepositoryImpl giữ bảo vệ hiện có. Không bỏ dấu chấm/+tag, không chấp nhận khoảng trắng bên trong. Đăng nhập không ghi lại email Users. OTP lưu email tường minh cùng _id; không đổi quota/cooldown.
+
 ## Upload nhiều tài liệu — 2026-11-29
 
 Teacher chọn/kéo thả nhiều file ở /upload, có thể chọn bổ sung hoặc bỏ từng file. Hook thêm vào danh sách, bỏ lựa chọn trùng name/size/lastModified/type và hiển thị lỗi riêng cho DOCX rỗng/sai đuôi/>50 MiB. Bấm tải lên: giữ chung subject, chỉ lấy queued/error, gửi lần lượt FormData file/subject qua StorageService.uploadFileToQuestionBank. File lỗi không dừng file tiếp theo, file success giữ kết quả và không được gửi lại khi retry. UI báo số thành công/thất bại/không hợp lệ/chờ tải. Trong khi tải khóa chọn/xóa/subject/submit. Danh sách chỉ trong phiên trang; xóa khỏi danh sách không xóa object đã upload. Mất phản hồi mạng vẫn có thể tạo bản mới khi người dùng retry; không bổ sung idempotency backend. [Báo cáo](multi-file-upload-report.md).

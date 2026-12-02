@@ -8,6 +8,8 @@ import com.wedu.exam_creation.auth.infrastructure.mapper.VerificationMapper;
 import com.wedu.exam_creation.auth.usecase.VerificationException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -36,6 +38,7 @@ public class VerificationRepositoryImpl implements IVerificationRepository {
     public void reserveEmail(String email, Instant now) {
         OtpRateLimitDocument fresh = new OtpRateLimitDocument();
         fresh.setId(email);
+        fresh.setEmail(email);
         fresh.setResendAt(now);
         fresh.setExpiresAt(now.plusSeconds(7200));
         try {
@@ -46,8 +49,8 @@ public class VerificationRepositoryImpl implements IVerificationRepository {
         for (int retryCount = 0; retryCount < 3; retryCount++) {
             OtpRateLimitDocument bucket = mongo.findById(email, OtpRateLimitDocument.class);
             if (bucket == null) continue;
-            var recent =
-                    new java.util.ArrayList<>(
+            List<Instant> recent =
+                    new ArrayList<>(
                             bucket.getSentAt().stream()
                                     .filter(sent -> sent.isAfter(now.minusSeconds(3600)))
                                     .toList());
@@ -68,6 +71,7 @@ public class VerificationRepositoryImpl implements IVerificationRepository {
                                                     .and("revision")
                                                     .is(bucket.getRevision())),
                                     new Update()
+                                            .set("email", email)
                                             .set("sentAt", recent)
                                             .set("resendAt", now.plusSeconds(120))
                                             .set("expiresAt", now.plusSeconds(7200))

@@ -1,5 +1,9 @@
 # WEdu Development Decisions
 
+## Chuẩn hóa email đầu vào và OTP email — 2026-12-02
+
+User duyệt chuẩn hóa email đầu vào đăng ký/đăng nhập trước validation: trim + lowercase, giữ dấu chấm/+tag. Thêm AuthOtpRateLimits.email bằng _id; giữ CAS, hạn mức OTP và TTL. Không migration DB thật.
+
 ## Upload nhiều DOCX vào ngân hàng — 2026-11-29
 
 User đã confirm: chọn/kéo thả nhiều DOCX, danh sách có xóa từng file, kiểm tra .docx/không rỗng/≤50 MiB từng file, upload tuần tự qua API một file hiện có. Kết quả độc lập theo file; retry chỉ file lỗi, không tự gửi lại file thành công. Môn học giữ chung cho danh sách sau khi bắt đầu upload; xóa hết danh sách để đổi môn. Không đổi backend/API/schema, importer/Pandoc hoặc workflow moderator. [Implementation/validation](multi-file-upload-report.md).
