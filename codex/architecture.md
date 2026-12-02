@@ -1,5 +1,9 @@
 # Kiến trúc WEdu hiện tại
 
+## Model ma trận dùng chung — 2026-12-02
+
+Draft và exam dùng chung MatrixItemEntity/MatrixDetailItemEntity trong common/domain/entity và MatrixItemDocument/MatrixDetailItemDocument trong common/infrastructure/document. LessonDraft/LessonExam vẫn thuộc feature riêng; entity và document vẫn tách biệt, mapper hiện có thực hiện copy dữ liệu. Không thêm service, dependency hoặc đổi ranh giới HTTP. [Shared entities](../backend/src/main/java/com/wedu/exam_creation/common/domain/entity/MatrixItemEntity.java), [shared documents](../backend/src/main/java/com/wedu/exam_creation/common/infrastructure/document/MatrixItemDocument.java).
+
 ## Ranh giới AI chấm và practice — 2026-12-01
 
 AIShortAnswerGradingService thuộc ai, chỉ nhận DTO common và không import practice. Prompt, strict JSON, model, provider transport/ảnh/usage/budget nằm trong ai; AIAnswerGenerationService.request dùng chung để không nhân đôi HTTP/ảnh/usage. PracticeGradingService giữ snapshot/reference selection/cache/claim persistence/điểm và được submit lẫn worker dùng chung. Gọi AI ngoài Mongo transaction, executor aiAnswerExecutor hiện có; AI không trả điểm trực tiếp mà accepted/reason/model, backend tính đủ điểm/0. Retry dùng lại completed evaluation; timeout/error giữ bài, regrade lỗi giữ điểm cũ. [Files/validation](short-answer-ai-grading-report.md).

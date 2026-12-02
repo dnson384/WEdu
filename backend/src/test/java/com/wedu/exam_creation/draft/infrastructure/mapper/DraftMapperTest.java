@@ -1,10 +1,13 @@
 package com.wedu.exam_creation.draft.infrastructure.mapper;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
-import com.wedu.exam_creation.common.dto.draft.response.*;
-import com.wedu.exam_creation.draft.domain.entity.*;
-import com.wedu.exam_creation.draft.infrastructure.document.*;
+import com.wedu.exam_creation.common.domain.entity.MatrixDetailItemEntity;
+import com.wedu.exam_creation.common.domain.entity.MatrixItemEntity;
+import com.wedu.exam_creation.draft.domain.entity.ChapterDraftEntity;
+import com.wedu.exam_creation.draft.domain.entity.DraftEntity;
+import com.wedu.exam_creation.draft.domain.entity.LessonDraftEntity;
+import com.wedu.exam_creation.draft.infrastructure.document.DraftDocument;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -51,6 +54,32 @@ class DraftMapperTest {
         DraftDocument result = mapper.toDocument(entity);
         assertThat(result).usingRecursiveComparison().isEqualTo(entity);
         assertThat(result.getChapters()).isNotSameAs(entity.getChapters());
+        entity.getChapters().get(0).getLessons().get(0).getMatrix().get(0).setSelectedCount(99);
+        entity.getChapters()
+                .get(0)
+                .getLessons()
+                .get(0)
+                .getMatrixDetails()
+                .get(0)
+                .setSelectedCount(99);
+        assertThat(
+                        result.getChapters()
+                                .get(0)
+                                .getLessons()
+                                .get(0)
+                                .getMatrix()
+                                .get(0)
+                                .getSelectedCount())
+                .isEqualTo(3);
+        assertThat(
+                        result.getChapters()
+                                .get(0)
+                                .getLessons()
+                                .get(0)
+                                .getMatrixDetails()
+                                .get(0)
+                                .getSelectedCount())
+                .isEqualTo(3);
     }
 
     @Test

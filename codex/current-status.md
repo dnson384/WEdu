@@ -1,5 +1,11 @@
 # Trạng thái triển khai và điểm cần xác nhận
 
+## Model ma trận dùng chung — 2026-12-02
+
+Implemented theo source: gộp model ma trận draft/exam thành hai entity và hai document common, bỏ bản trùng. Giữ DTO/HTTP API, fields MongoDB, thuật toán sinh ma trận và snapshot khi chuyển nháp sang đề. Không đổi frontend/exporter, quyền/owner filter hoặc manual editing. [Inventory](source-catalog.md#model-ma-trận-dùng-chung--2026-12-02).
+
+Validation: scoped `mvn -q -DspotlessFiles=<regex các file trong scope> spotless:apply` đạt; kiểm tra diff không có format ngoài scope. `mvn -q clean -Dtest=DraftDTOMapperTest,DraftMapperTest,DraftRepositoryImplTest,DraftUsecaseTest,DraftUtilTest,ExamCommonDraftDTOMapperTest,ExamMapperTest,ExamUsecaseTest,MatrixItemDocumentTest,MatrixDetailItemDocumentTest test` đạt 163 tests, 0 failures/errors. `mvn -q test` đạt 1622 tests, 0 failures/errors, 7 skipped thuộc PaymentMongoIntegrationTest do thiếu WEDU_PAYMENT_TEST_MONGO_URI. `git diff --check` và kiểm tra 25 link source mới đạt; không còn source reference tới package model cũ trong production code. Clean trước test để loại class cũ; BSON tests dùng MappingMongoConverter không kết nối MongoDB. Chưa xác nhận MongoDB thật hoặc deploy.
+
 ## Chuẩn hóa email đầu vào và OTP email — 2026-12-02
 
 Implemented trong source: email được chuẩn hóa trước validation ở DTO đăng ký/đăng nhập và schema frontend; login lookup canonical. AuthOtpRateLimits.email ghi khi insert/CAS reserve thành công, tương thích bản ghi cũ thiếu field. Không đổi OTP quota/TTL/index hoặc API response. Chưa chạy migration hay gọi Mongo/SMTP thật.

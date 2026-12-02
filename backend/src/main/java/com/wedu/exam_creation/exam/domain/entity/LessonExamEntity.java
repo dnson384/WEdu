@@ -1,10 +1,11 @@
 package com.wedu.exam_creation.exam.domain.entity;
 
+import com.wedu.exam_creation.common.domain.entity.MatrixDetailItemEntity;
+import com.wedu.exam_creation.common.domain.entity.MatrixItemEntity;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.util.List;
 
 @Data
 @NoArgsConstructor
@@ -12,6 +13,6 @@ import java.util.List;
 public class LessonExamEntity {
     String id;
     String name;
-    List<ExamMatrixItemEntity> matrix;
-    List<ExamMatrixDetailItemEntity> matrixDetails;
+    List<MatrixItemEntity> matrix;
+    List<MatrixDetailItemEntity> matrixDetails;
 }

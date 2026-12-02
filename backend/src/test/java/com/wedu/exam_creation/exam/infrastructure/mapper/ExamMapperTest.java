@@ -1,12 +1,23 @@
 package com.wedu.exam_creation.exam.infrastructure.mapper;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
-import com.wedu.exam_creation.exam.domain.entity.*;
-import com.wedu.exam_creation.exam.infrastructure.document.*;
+import com.wedu.exam_creation.common.domain.entity.MatrixDetailItemEntity;
+import com.wedu.exam_creation.common.domain.entity.MatrixItemEntity;
+import com.wedu.exam_creation.common.infrastructure.document.MatrixDetailItemDocument;
+import com.wedu.exam_creation.common.infrastructure.document.MatrixItemDocument;
+import com.wedu.exam_creation.exam.domain.entity.ChapterExamEntity;
+import com.wedu.exam_creation.exam.domain.entity.ExamEntity;
+import com.wedu.exam_creation.exam.domain.entity.LessonExamEntity;
+import com.wedu.exam_creation.exam.domain.entity.QuestionExamEntity;
+import com.wedu.exam_creation.exam.infrastructure.document.ChapterExamDocument;
+import com.wedu.exam_creation.exam.infrastructure.document.ExamDocument;
+import com.wedu.exam_creation.exam.infrastructure.document.LessonExamDocument;
+import com.wedu.exam_creation.exam.infrastructure.document.QuestionExamDocument;
 import java.time.Instant;
 import java.util.List;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 
 class ExamMapperTest {
@@ -30,16 +41,16 @@ class ExamMapperTest {
                                                         "l1",
                                                         "Bài 1",
                                                         List.of(
-                                                                new ExamMatrixItemEntity(
+                                                                new MatrixItemEntity(
                                                                         "Đúng sai",
                                                                         "Thông hiểu",
                                                                         0),
-                                                                new ExamMatrixItemEntity(
+                                                                new MatrixItemEntity(
                                                                         "Nhiều lựa chọn",
                                                                         "Nhận biết",
                                                                         3)),
                                                         List.of(
-                                                                new ExamMatrixDetailItemEntity(
+                                                                new MatrixDetailItemEntity(
                                                                         "Dạng",
                                                                         "Nhận biết",
                                                                         "Yêu cầu",
@@ -127,16 +138,16 @@ class ExamMapperTest {
                                                         "l1",
                                                         "Bài 1",
                                                         List.of(
-                                                                new ExamMatrixItemDocument(
+                                                                new MatrixItemDocument(
                                                                         "Đúng sai",
                                                                         "Thông hiểu",
                                                                         0),
-                                                                new ExamMatrixItemDocument(
+                                                                new MatrixItemDocument(
                                                                         "Nhiều lựa chọn",
                                                                         "Nhận biết",
                                                                         3)),
                                                         List.of(
-                                                                new ExamMatrixDetailItemDocument(
+                                                                new MatrixDetailItemDocument(
                                                                         "Dạng",
                                                                         "Nhận biết",
                                                                         "Yêu cầu",

@@ -1,5 +1,9 @@
 # MongoDB schema và trạng thái dữ liệu
 
+## Model ma trận dùng chung — 2026-12-02
+
+Drafts và Exams cùng dùng MatrixItemDocument/MatrixDetailItemDocument trong common/infrastructure/document cho matrix/matrixDetails. Giữ tên fields, kiểu dữ liệu và giá trị null/0; không đổi collection/index hoặc chạy migration. Tên Java trong metadata _class khi được ghi sẽ theo package common; regression test đọc các metadata draft/exam cũ và BSON không có metadata bằng MappingMongoConverter. Không giữ compatibility class ở package cũ. [MatrixItemDocument](../backend/src/main/java/com/wedu/exam_creation/common/infrastructure/document/MatrixItemDocument.java), [MatrixDetailItemDocument](../backend/src/main/java/com/wedu/exam_creation/common/infrastructure/document/MatrixDetailItemDocument.java).
+
 ## Chuẩn hóa email đầu vào và OTP email — 2026-12-02
 
 AuthOtpRateLimits thêm email:String bằng _id email canonical. VerificationRepositoryImpl.reserveEmail ghi email khi insert và trong CAS update thành công. Bản ghi cũ thiếu email vẫn tương thích; không đổi index/TTL hoặc backfill DB thật.
@@ -256,7 +260,7 @@ Source: [LessonDraftDocument](../backend/src/main/java/com/wedu/exam_creation/dr
 
 ### MatrixDetailItemDocument — embedded class
 
-Source: [MatrixDetailItemDocument](../backend/src/main/java/com/wedu/exam_creation/draft/infrastructure/document/MatrixDetailItemDocument.java).
+Source: [MatrixDetailItemDocument](../backend/src/main/java/com/wedu/exam_creation/common/infrastructure/document/MatrixDetailItemDocument.java).
 
 | Field | Java type | Mapping annotation |
 | --- | --- | --- |
@@ -268,7 +272,7 @@ Source: [MatrixDetailItemDocument](../backend/src/main/java/com/wedu/exam_creati
 
 ### MatrixItemDocument — embedded class
 
-Source: [MatrixItemDocument](../backend/src/main/java/com/wedu/exam_creation/draft/infrastructure/document/MatrixItemDocument.java).
+Source: [MatrixItemDocument](../backend/src/main/java/com/wedu/exam_creation/common/infrastructure/document/MatrixItemDocument.java).
 
 | Field | Java type | Mapping annotation |
 | --- | --- | --- |
@@ -300,28 +304,6 @@ Source: [ExamDocument](../backend/src/main/java/com/wedu/exam_creation/exam/infr
 | `createdAt` | `Instant` | `@CreatedDate` |
 | `updatedAt` | `Instant` | `@LastModifiedDate` |
 
-### ExamMatrixDetailItemDocument — embedded class
-
-Source: [ExamMatrixDetailItemDocument](../backend/src/main/java/com/wedu/exam_creation/exam/infrastructure/document/ExamMatrixDetailItemDocument.java).
-
-| Field | Java type | Mapping annotation |
-| --- | --- | --- |
-| `exerciseType` | `String` | — |
-| `difficultyLevel` | `String` | — |
-| `learningOutcome` | `String` | — |
-| `questionType` | `String` | — |
-| `selectedCount` | `Integer` | — |
-
-### ExamMatrixItemDocument — embedded class
-
-Source: [ExamMatrixItemDocument](../backend/src/main/java/com/wedu/exam_creation/exam/infrastructure/document/ExamMatrixItemDocument.java).
-
-| Field | Java type | Mapping annotation |
-| --- | --- | --- |
-| `questionType` | `String` | — |
-| `difficultyLevel` | `String` | — |
-| `selectedCount` | `Integer` | — |
-
 ### LessonExamDocument — embedded class
 
 Source: [LessonExamDocument](../backend/src/main/java/com/wedu/exam_creation/exam/infrastructure/document/LessonExamDocument.java).
@@ -330,8 +312,8 @@ Source: [LessonExamDocument](../backend/src/main/java/com/wedu/exam_creation/exa
 | --- | --- | --- |
 | `id` | `String` | `@Builder.Default` |
 | `name` | `String` | — |
-| `matrix` | `List<ExamMatrixItemDocument>` | `@Builder.Default` |
-| `matrixDetails` | `List<ExamMatrixDetailItemDocument>` | `@Builder.Default` |
+| `matrix` | `List<MatrixItemDocument>` | `@Builder.Default` |
+| `matrixDetails` | `List<MatrixDetailItemDocument>` | `@Builder.Default` |
 
 ### QuestionExamDocument — embedded class
 
