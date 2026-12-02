@@ -1,5 +1,11 @@
 # Trạng thái triển khai và điểm cần xác nhận
 
+## Chuẩn hóa email đầu vào và OTP email — 2026-12-02
+
+Implemented trong source: email được chuẩn hóa trước validation ở DTO đăng ký/đăng nhập và schema frontend; login lookup canonical. AuthOtpRateLimits.email ghi khi insert/CAS reserve thành công, tương thích bản ghi cũ thiếu field. Không đổi OTP quota/TTL/index hoặc API response. Chưa chạy migration hay gọi Mongo/SMTP thật.
+
+Validation: `mvn -q spotless:apply` đạt; đã loại bỏ format ngoài scope. Targeted `mvn -q -Dtest=LoginUserRequestDTOTest,NewUserRequestDTOTest,AuthUsecaseTest,VerificationUsecaseTest,VerificationRepositoryImplTest,EmailNormalizerTest,UserRepositoryImplTest test` đạt 129 tests, 0 failures/errors. Full `mvn -q test` đạt 1610 tests, 0 failures/errors, 7 skipped thuộc PaymentMongoIntegrationTest do thiếu WEDU_PAYMENT_TEST_MONGO_URI. Frontend `npx --yes prettier --write presentation/schemas/auth.schema.ts`, `eslint presentation/schemas/auth.schema.ts --fix`, `tsc --noEmit` và `git diff --check` đạt. Maven/Prettier/TypeScript ban đầu bị sandbox chặn cache/network, đã chạy lại thành công với quyền phù hợp. Không kiểm thử browser/SMTP/Mongo thật.
+
 ## Upload nhiều DOCX — 2026-11-29
 
 Implemented theo source: chọn/kéo thả nhiều file, thêm/xóa khỏi danh sách, validation từng file 50 MiB, upload tuần tự và giữ trạng thái từng file; retry bỏ qua file success/invalid. Môn học giữ chung cho danh sách; không đổi endpoint/schema/backend. Scoped Prettier/ESLint/TypeScript, build frontend và harness giả lập queue đạt; chi tiết tại [báo cáo validation](multi-file-upload-report.md). Chưa kiểm thử browser hoặc S3 thật.

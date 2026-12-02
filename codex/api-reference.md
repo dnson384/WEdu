@@ -1,5 +1,9 @@
 # API reference WEdu
 
+## Chuẩn hóa email đầu vào và OTP email — 2026-12-02
+
+Không đổi route, payload fields hoặc response. Email đăng ký LOCAL và đăng nhập được trim/lowercase trước validation: " ABC@gmail.com " → "abc@gmail.com". Email null/rỗng hoặc sai định dạng vẫn bị từ chối. AuthOtpRateLimits.email là field persistence, không trả ra API.
+
 ## Contract nội bộ AI chấm trả lời ngắn — 2026-12-01
 
 Không thêm/sửa HTTP endpoint hoặc DTO FE. common/dto/ai/request/GradeShortAnswerRequestDTO(question:GenerateAnswerRequestDTO, reference:AIAnswerResponseDTO, official:boolean, response:String) → AIShortAnswerGradingService.grade → AIShortAnswerGradeDTO(accepted:boolean, reason:String, model:String). JSON provider phải có accepted boolean thực và reason không trống ≤2000 ký tự; ungradable hoặc payload sai được xử lý như chưa chấm xong, không mặc định false. PracticeProcessingException code SHORT_ANSWER_GRADING_UNAVAILABLE giữ attemptId qua error contract hiện có. Reason/model lưu nội bộ, không thêm vào response UI. [Files/validation](short-answer-ai-grading-report.md).

@@ -9,7 +9,12 @@ import com.wedu.exam_creation.common.dto.refreshToken.response.RTResponseDTO;
 import com.wedu.exam_creation.common.dto.token.ATPayload;
 import com.wedu.exam_creation.common.dto.token.RTPayload;
 import com.wedu.exam_creation.common.dto.user.response.CommonUserResponseAllDTO;
-import com.wedu.exam_creation.common.exception.*;
+import com.wedu.exam_creation.common.exception.BadRequestException;
+import com.wedu.exam_creation.common.exception.ForbiddenException;
+import com.wedu.exam_creation.common.exception.InternalServerException;
+import com.wedu.exam_creation.common.exception.NotFoundException;
+import com.wedu.exam_creation.common.exception.UnAuthorizedException;
+import com.wedu.exam_creation.common.util.EmailNormalizer;
 import com.wedu.exam_creation.passwordResetToken.usecase.PasswordResetTokenService;
 import com.wedu.exam_creation.refreshToken.usecase.RefreshTokenService;
 import com.wedu.exam_creation.security.service.SecurityService;
@@ -46,7 +51,7 @@ public class AuthUsecase {
 
     public AuthorizedResponseDTO login(LoginUserRequestDTO payload) {
         Optional<CommonUserResponseAllDTO> commonUserResponseAllDTO =
-                userService.findByEmail(payload.getEmail());
+                userService.findByEmail(EmailNormalizer.normalize(payload.getEmail()));
         if (commonUserResponseAllDTO.isEmpty()) {
             throw new NotFoundException("Tài khoản chưa tồn tại");
         }

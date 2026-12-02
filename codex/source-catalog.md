@@ -1,5 +1,9 @@
 # Source catalogue WEdu
 
+## Chuẩn hóa email đầu vào và OTP email — 2026-12-02
+
+Symbols cập nhật: frontend/presentation/schemas/auth.schema.ts:normalizedEmail; backend common/dto/user/request/NewUserRequestDTO.setEmail; user/dto/request/LoginUserRequestDTO.setEmail; auth/usecase/AuthUsecase.login; auth/infrastructure/document/OtpRateLimitDocument.email; auth/infrastructure/repository/VerificationRepositoryImpl.reserveEmail. Thêm NewUserRequestDTOTest và LoginUserRequestDTOTest; cập nhật AuthUsecaseTest, VerificationRepositoryImplTest.
+
 ## Symbols upload nhiều file — 2026-11-29
 
 Thêm [questionBankUpload.ts](../frontend/presentation/utils/questionBankUpload.ts): QuestionBankUploadStatus, QuestionBankUploadEntry, createUploadEntries, uploadQuestionBankFiles. Thêm [QuestionBankUploadList](../frontend/presentation/components/QuestionBank/QuestionBankUploadList.tsx); đổi useUploadToQuestionBank sang danh sách và nối page /upload. API/service/repository/backend không đổi. [Báo cáo](multi-file-upload-report.md).

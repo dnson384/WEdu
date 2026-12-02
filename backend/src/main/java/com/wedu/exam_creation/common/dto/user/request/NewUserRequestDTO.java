@@ -1,5 +1,6 @@
 package com.wedu.exam_creation.common.dto.user.request;
 
+import com.wedu.exam_creation.common.util.EmailNormalizer;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -35,4 +36,8 @@ public class NewUserRequestDTO {
     @NotBlank
     @Pattern(regexp = "^LOCAL$", message = "Biểu mẫu đăng ký chỉ hỗ trợ LOCAL")
     private String loginMethod;
+
+    public void setEmail(String email) {
+        this.email = email == null ? null : EmailNormalizer.normalize(email);
+    }
 }

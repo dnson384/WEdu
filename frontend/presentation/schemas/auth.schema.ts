@@ -1,7 +1,13 @@
 import { z } from "zod";
 
+const normalizedEmail = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email({ error: "Email không đúng định dạng" }));
+
 export const LoginPayload = z.object({
-  email: z.email({ error: "Email không đúng định dạng" }),
+  email: normalizedEmail,
   plainPassword: z
     .string()
     .min(8, "Mật khẩu phải từ 8 ký tự")
@@ -9,7 +15,7 @@ export const LoginPayload = z.object({
 });
 
 export const RegisterPayload = z.object({
-  email: z.email({ error: "Email không đúng định dạng" }),
+  email: normalizedEmail,
   plainPassword: z
     .string()
     .min(8, "Mật khẩu phải từ 8 ký tự")

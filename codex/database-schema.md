@@ -1,5 +1,9 @@
 # MongoDB schema và trạng thái dữ liệu
 
+## Chuẩn hóa email đầu vào và OTP email — 2026-12-02
+
+AuthOtpRateLimits thêm email:String bằng _id email canonical. VerificationRepositoryImpl.reserveEmail ghi email khi insert và trong CAS update thành công. Bản ghi cũ thiếu email vẫn tương thích; không đổi index/TTL hoặc backfill DB thật.
+
 ## ExamAttempts.shortAnswerEvaluations — 2026-12-01
 
 Field embedded mới, đọc tương thích document cũ thiếu field: List<ShortAnswerEvaluation> gồm questionId, fingerprint, graderVersion, accepted:boolean, reason, model, gradedAt. Chỉ lưu đánh giá thành công; lỗi nằm trong status/message/nextProcessAt hiện có của attempt. Fingerprint ràng buộc snapshot câu hỏi (có version), response, answerId/revision/nội dung và approved; graderVersion ràng buộc prompt/model. Mỗi câu giữ đánh giá hiện hành, thay khi reference/response/grader đổi; result/history hiện có giữ snapshot điểm và đáp án tham chiếu. Lưu sau mỗi câu bằng update có _id+claimToken và nextProcessAt > now, không ghi đè khi mất claim. Không collection/index/migration mới, không backfill bài OFFICIAL cũ; worker claim lease tăng60→360s cho AI chấm, failure nextProcessAt60s thay vì15s. [Validation](short-answer-ai-grading-report.md).
