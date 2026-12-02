@@ -143,7 +143,8 @@ class PaymentMongoIntegrationTest {
         mongo =
                 new MongoTemplate(
                         client,
-                        "wedu_payment_test_" + UUID.randomUUID().toString().replace("-", ""));
+                        "wedu_payment_test_"
+                                + UUID.randomUUID().toString().replace("-", "").substring(0, 20));
         mongo.createCollection(UserDocument.class);
         mongo.createCollection(PaymentOrderDocument.class);
         mongo.createCollection(PaymentEmailDocument.class);
