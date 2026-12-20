@@ -131,11 +131,7 @@ public class PracticeGradingService {
 
     private QuestionAnswerEntity findAnswer(Question question, List<QuestionAnswerEntity> answers) {
         return answers.stream()
-                .filter(
-                        value ->
-                                value != null
-                                        && (question.id() + ":" + question.version())
-                                                .equals(value.getId()))
+                .filter(value -> value != null && question.id().equals(value.getId()))
                 .findFirst()
                 .orElse(null);
     }

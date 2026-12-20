@@ -145,7 +145,7 @@ public class PracticeRules {
                         question,
                         response,
                         answer.getId(),
-                        answer.getRevision(),
+                        answer.getUpdatedAt().toString(),
                         "APPROVED".equals(answer.getStatus()),
                         answer.getAnswer()));
     }
@@ -157,7 +157,7 @@ public class PracticeRules {
         for (Question q : attempt.getQuestions()) {
             QuestionAnswerEntity entity =
                     answers.stream()
-                            .filter(a -> a != null && a.getId().equals(q.id() + ":" + q.version()))
+                            .filter(a -> a != null && a.getId().equals(q.id()))
                             .findFirst()
                             .orElse(null);
             if (entity == null
@@ -215,22 +215,13 @@ public class PracticeRules {
                                             RoundingMode.HALF_UP);
                 }
             }
-            scores.add(
-                    new Score(
-                            q.id(),
-                            earned,
-                            maximum,
-                            entity.getId(),
-                            entity.getRevision(),
-                            approved,
-                            a));
+            scores.add(new Score(q.id(), earned, maximum, approved, a));
         }
         BigDecimal total =
                 scores.stream()
                         .map(Score::earned)
                         .reduce(BigDecimal.ZERO, BigDecimal::add)
                         .setScale(2, RoundingMode.HALF_UP);
-        return new Result(
-                official ? "OFFICIAL" : "PROVISIONAL", total, scores, now, fingerprint(scores));
+        return new Result(official ? "OFFICIAL" : "PROVISIONAL", total, scores, now);
     }
 }

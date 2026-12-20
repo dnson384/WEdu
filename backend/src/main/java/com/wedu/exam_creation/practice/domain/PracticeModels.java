@@ -45,8 +45,6 @@ public final class PracticeModels {
             String questionId,
             BigDecimal earned,
             BigDecimal maximum,
-            String answerId,
-            long answerRevision,
             boolean official,
             Answer answer) {}
 
@@ -59,10 +57,5 @@ public final class PracticeModels {
             String model,
             Instant gradedAt) {}
 
-    public record Result(
-            String status,
-            BigDecimal total,
-            List<Score> scores,
-            Instant gradedAt,
-            String signature) {}
+    public record Result(String status, BigDecimal total, List<Score> scores, Instant gradedAt) {}
 }

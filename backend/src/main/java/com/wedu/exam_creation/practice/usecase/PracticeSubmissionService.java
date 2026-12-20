@@ -150,7 +150,7 @@ public class PracticeSubmissionService {
 
     private QuestionAnswerEntity resolve(
             Question question, String attemptId, boolean retryExisting, long deadline) {
-        String id = question.id() + ":" + question.version();
+        String id = question.id();
         repo.ensureAnswer(question);
         if (retryExisting) repo.retryAnswer(id);
         while (remaining(deadline) > 0) {
@@ -169,7 +169,7 @@ public class PracticeSubmissionService {
                     || "UNKNOWN".equals(answer.getGenerationStatus()))
                 throw failure(attemptId, "ANSWER_GENERATION_FAILED", answer.getMessage());
             QuestionAnswerEntity claimed = repo.claimAnswer(id, clock.instant());
-            if (claimed != null) generate(claimed, attemptId, deadline);
+            if (claimed != null) generate(claimed, question, attemptId, deadline);
             else waitForChange(attemptId);
         }
         throw failure(
@@ -178,10 +178,10 @@ public class PracticeSubmissionService {
                 "Xử lý vượt thời gian chờ. Bài đã lưu; thử lại sẽ dùng các đáp án đã tạo thành công.");
     }
 
-    private void generate(QuestionAnswerEntity answer, String attemptId, long deadline) {
+    private void generate(
+            QuestionAnswerEntity answer, Question question, String attemptId, long deadline) {
         Future<AIAnswerResponseDTO> future;
         try {
-            Question question = answer.getQuestion();
             GenerateAnswerRequestDTO request =
                     new GenerateAnswerRequestDTO(
                             question.id(),
@@ -215,7 +215,7 @@ public class PracticeSubmissionService {
                                     response.unit(),
                                     response.explanation(),
                                     response.content());
-            rules.validateGeneratedAnswer(answer.getQuestion(), value);
+            rules.validateGeneratedAnswer(question, value);
             repo.finishAnswer(answer.getId(), answer.getClaimToken(), value, "READY", null);
         } catch (TimeoutException timeout) {
             future.cancel(true);
