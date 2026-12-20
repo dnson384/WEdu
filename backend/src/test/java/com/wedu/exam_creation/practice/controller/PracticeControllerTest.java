@@ -1,5 +1,16 @@
 package com.wedu.exam_creation.practice.controller;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.wedu.exam_creation.common.dto.token.ATPayload;
 import com.wedu.exam_creation.common.dto.user.response.CommonUserResponseAllDTO;
 import com.wedu.exam_creation.common.exception.NotFoundException;
@@ -16,6 +27,9 @@ import com.wedu.exam_creation.security.infrastructure.principal.CustomUserDetail
 import com.wedu.exam_creation.security.infrastructure.provider.JwtTokenProvider;
 import com.wedu.exam_creation.security.infrastructure.service.CustomOAuth2UserService;
 import com.wedu.exam_creation.security.infrastructure.service.CustomUserDetailsService;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,32 +40,16 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.List;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-
 @WebMvcTest(value = PracticeController.class, properties = "app.frontend.url=http://localhost:3000")
 @Import({SecurityConfig.class, JwtAuthenticationFilter.class})
 class PracticeControllerTest {
-    @Autowired
-    private MockMvc mvc;
-    @MockitoBean
-    private JwtTokenProvider tokens;
-    @MockitoBean
-    private CustomUserDetailsService users;
-    @MockitoBean
-    private CustomOAuth2UserService oidc;
-    @MockitoBean
-    private OAuth2AuthenticationSuccessHandler success;
-    @MockitoBean
-    private ClientRegistrationRepository clients;
-    @MockitoBean
-    private PracticeUsecase practice;
+    @Autowired private MockMvc mvc;
+    @MockitoBean private JwtTokenProvider tokens;
+    @MockitoBean private CustomUserDetailsService users;
+    @MockitoBean private CustomOAuth2UserService oidc;
+    @MockitoBean private OAuth2AuthenticationSuccessHandler success;
+    @MockitoBean private ClientRegistrationRepository clients;
+    @MockitoBean private PracticeUsecase practice;
 
     @Test
     @DisplayName("trả về 200 đề không có đáp án khi teacher đọc màn làm bài")
@@ -75,17 +73,12 @@ class PracticeControllerTest {
                                 "attempt",
                                 "exam",
                                 "Đề",
-                                java.time.Instant.EPOCH,
+                                Instant.EPOCH,
                                 List.of(),
                                 List.of(),
                                 "PROVISIONAL",
                                 new PracticeModels.Result(
-                                        "PROVISIONAL",
-                                        java.math.BigDecimal.TEN,
-                                        List.of(),
-                                        java.time.Instant.EPOCH,
-                                        "signature"),
-                                List.of(),
+                                        "PROVISIONAL", BigDecimal.TEN, List.of(), Instant.EPOCH),
                                 null));
         mvc.perform(
                         post("/exam/exam/attempts")
@@ -155,8 +148,7 @@ class PracticeControllerTest {
     void test_submit_008() throws Exception {
         authenticate("ROLE_TEACHER");
         when(practice.submit(eq("owner"), eq("exam"), any()))
-                .thenThrow(
-                        new PracticeProcessingException("attempt", "AI_TIMEOUT", "Bài đã lưu"));
+                .thenThrow(new PracticeProcessingException("attempt", "AI_TIMEOUT", "Bài đã lưu"));
         mvc.perform(
                         post("/exam/exam/attempts")
                                 .header("Authorization", "Bearer test-token")

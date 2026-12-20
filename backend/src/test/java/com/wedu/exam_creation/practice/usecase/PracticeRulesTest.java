@@ -170,14 +170,15 @@ class PracticeRulesTest {
     }
 
     @Test
-    @DisplayName("trả về phiên bản kết quả mới khi đáp án được duyệt hoặc sửa")
+    @DisplayName("trả về trạng thái duyệt mới khi đáp án được duyệt hoặc sửa")
     void test_grade_012() {
         List<QuestionAnswerEntity> answers = PracticeFixtures.answers(false);
-        String before = grade(PracticeFixtures.attempt(), answers, now).signature();
+        Result before = grade(PracticeFixtures.attempt(), answers, now);
         answers.get(0).setStatus("APPROVED");
-        answers.get(0).setRevision(2);
-        assertThat(grade(PracticeFixtures.attempt(), answers, now).signature())
-                .isNotEqualTo(before);
+        answers.get(0).setUpdatedAt(Instant.EPOCH.plusSeconds(1));
+        assertThat(before.scores().get(0).official()).isFalse();
+        assertThat(grade(PracticeFixtures.attempt(), answers, now).scores().get(0).official())
+                .isTrue();
     }
 
     @Test
@@ -288,12 +289,12 @@ class PracticeRulesTest {
     }
 
     @Test
-    @DisplayName("trả về chưa hoàn tất khi revision đáp án thay đổi sau đánh giá AI")
+    @DisplayName("trả về chưa hoàn tất khi updatedAt đáp án thay đổi sau đánh giá AI")
     void test_grade_020() {
         List<QuestionAnswerEntity> answers = PracticeFixtures.answers(true);
         ExamAttemptEntity attempt =
                 PracticeFixtures.withShortGrade(PracticeFixtures.attempt(), answers, true);
-        answers.get(2).setRevision(2);
+        answers.get(2).setUpdatedAt(Instant.EPOCH.plusSeconds(1));
         assertThat(rules.grade(attempt, answers, now)).isNull();
     }
 }

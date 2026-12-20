@@ -1,28 +1,56 @@
 package com.wedu.exam_creation.practice.usecase;
 
-import static org.assertj.core.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.wedu.exam_creation.common.exception.*;
+import com.wedu.exam_creation.common.dto.exam.response.ExamPracticeSourceDTO.QuestionSource;
+import com.wedu.exam_creation.common.exception.BadRequestException;
+import com.wedu.exam_creation.common.exception.ConflictException;
+import com.wedu.exam_creation.common.exception.NotFoundException;
 import com.wedu.exam_creation.practice.PracticeFixtures;
-import com.wedu.exam_creation.practice.domain.*;
-import com.wedu.exam_creation.practice.domain.PracticeModels.*;
-import org.junit.jupiter.api.*;
+import com.wedu.exam_creation.practice.domain.IPracticeRepository;
+import com.wedu.exam_creation.practice.domain.PracticeModels.Question;
+import com.wedu.exam_creation.practice.domain.QuestionAnswerEntity;
+import com.wedu.exam_creation.question.usecase.QuestionService;
+import java.time.Instant;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataAccessResourceFailureException;
 
 class AnswerReviewUsecaseTest {
     private final IPracticeRepository repo = mock(IPracticeRepository.class);
     private final PracticeUsecase practice = mock(PracticeUsecase.class);
     private final AnswerContentService contents = mock(AnswerContentService.class);
+    private final QuestionService questions = mock(QuestionService.class);
     private final AnswerReviewUsecase review =
             new AnswerReviewUsecase(
-                    repo, new PracticeRules(new ObjectMapper()), practice, contents);
+                    repo, new PracticeRules(new ObjectMapper()), practice, contents, questions);
     private final QuestionAnswerEntity answer = PracticeFixtures.answers(false).get(0);
 
     @BeforeEach
     void setup() {
         when(repo.findAnswer(answer.getId())).thenReturn(answer);
+        Question question = PracticeFixtures.questions().get(0);
+        when(questions.findPracticeByIds(List.of(answer.getId())))
+                .thenReturn(
+                        List.of(
+                                new QuestionSource(
+                                        question.id(),
+                                        question.type(),
+                                        "APPROVED",
+                                        question.question(),
+                                        question.options())));
         when(practice.display(any())).thenAnswer(call -> call.getArgument(0));
         when(practice.displayAnswer(any())).thenAnswer(call -> call.getArgument(0));
         when(contents.prepareEdit(any(), any(), any(), any()))
@@ -42,23 +70,29 @@ class AnswerReviewUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi sửa đáp án hợp lệ đúng revision")
+    @DisplayName("trả về không có ngoại lệ khi sửa đáp án hợp lệ đúng updatedAt")
     void test_edit_003() {
         when(repo.reviseAnswer(
                         eq(answer.getId()),
-                        eq(1L),
+                        eq(Instant.EPOCH),
                         any(),
                         eq("PENDING_REVIEW"),
                         eq("moderator"),
                         any()))
                 .thenReturn(true);
-        review.edit(answer.getId(), 1, answer.getAnswer(), "moderator");
+        review.edit(answer.getId(), Instant.EPOCH, answer.getAnswer(), "moderator");
     }
 
     @Test
-    @DisplayName("trả về ConflictException khi revision cũ hoặc đáp án đã duyệt")
+    @DisplayName("trả về ConflictException khi updatedAt cũ hoặc đáp án đã duyệt")
     void test_edit_004() {
-        assertThatThrownBy(() -> review.edit(answer.getId(), 0, answer.getAnswer(), "moderator"))
+        assertThatThrownBy(
+                        () ->
+                                review.edit(
+                                        answer.getId(),
+                                        Instant.EPOCH.minusSeconds(1),
+                                        answer.getAnswer(),
+                                        "moderator"))
                 .isInstanceOf(ConflictException.class);
     }
 
@@ -66,16 +100,21 @@ class AnswerReviewUsecaseTest {
     @DisplayName("trả về không có ngoại lệ khi duyệt đáp án đã lưu hợp lệ")
     void test_approve_005() {
         when(repo.reviseAnswer(
-                        eq(answer.getId()), eq(1L), any(), eq("APPROVED"), eq("moderator"), any()))
+                        eq(answer.getId()),
+                        eq(Instant.EPOCH),
+                        any(),
+                        eq("APPROVED"),
+                        eq("moderator"),
+                        any()))
                 .thenReturn(true);
-        review.approve(answer.getId(), 1, "moderator");
+        review.approve(answer.getId(), Instant.EPOCH, "moderator");
     }
 
     @Test
     @DisplayName("trả về BadRequestException khi duyệt câu chưa có đáp án")
     void test_approve_006() {
         answer.setAnswer(null);
-        assertThatThrownBy(() -> review.approve(answer.getId(), 1, "moderator"))
+        assertThatThrownBy(() -> review.approve(answer.getId(), Instant.EPOCH, "moderator"))
                 .isInstanceOf(BadRequestException.class);
     }
 
@@ -84,44 +123,56 @@ class AnswerReviewUsecaseTest {
     void test_needsAttention_007() {
         when(repo.reviseAnswer(
                         eq(answer.getId()),
-                        eq(1L),
+                        eq(Instant.EPOCH),
                         any(),
                         eq("NEEDS_ATTENTION"),
                         eq("moderator"),
                         any()))
                 .thenReturn(true);
-        review.needsAttention(answer.getId(), 1, "moderator");
+        review.needsAttention(answer.getId(), Instant.EPOCH, "moderator");
     }
 
     @Test
     @DisplayName("trả về danh sách đáp án có phân trang khi moderator đọc hàng chờ")
     void test_list_008() {
-        when(repo.listAnswers(0)).thenReturn(java.util.List.of(answer));
+        when(repo.listAnswers(0)).thenReturn(List.of(answer));
         when(repo.countAnswers()).thenReturn(1L);
         assertThat(review.list(0).total()).isEqualTo(1);
     }
 
     @Test
-    @DisplayName("trả về ConflictException và dọn ảnh mới khi revision thay đổi sau lúc tải ảnh")
+    @DisplayName("trả về ConflictException và dọn ảnh mới khi updatedAt thay đổi sau lúc tải ảnh")
     void test_edit_009() {
         doAnswer(
                         call -> {
-                            java.util.List<String> created = call.getArgument(3);
+                            List<String> created = call.getArgument(3);
                             created.add("media/answers/new.png");
                             return call.getArgument(0);
                         })
                 .when(contents)
                 .prepareEdit(any(), any(), any(), any());
-        assertThatThrownBy(() -> review.edit(answer.getId(), 1, answer.getAnswer(), "moderator"))
+        assertThatThrownBy(
+                        () ->
+                                review.edit(
+                                        answer.getId(),
+                                        Instant.EPOCH,
+                                        answer.getAnswer(),
+                                        "moderator"))
                 .isInstanceOf(ConflictException.class);
-        verify(contents).cleanup(java.util.List.of("media/answers/new.png"));
+        verify(contents).cleanup(List.of("media/answers/new.png"));
     }
 
     @Test
     @DisplayName("trả về ConflictException trước tải ảnh khi đáp án đã duyệt")
     void test_edit_010() {
         answer.setStatus("APPROVED");
-        assertThatThrownBy(() -> review.edit(answer.getId(), 1, answer.getAnswer(), "moderator"))
+        assertThatThrownBy(
+                        () ->
+                                review.edit(
+                                        answer.getId(),
+                                        Instant.EPOCH,
+                                        answer.getAnswer(),
+                                        "moderator"))
                 .isInstanceOf(ConflictException.class);
         verifyNoInteractions(contents);
     }
@@ -131,16 +182,20 @@ class AnswerReviewUsecaseTest {
     void test_edit_011() {
         when(repo.reviseAnswer(
                         eq(answer.getId()),
-                        eq(1L),
+                        eq(Instant.EPOCH),
                         any(),
                         eq("PENDING_REVIEW"),
                         eq("moderator"),
                         any()))
-                .thenThrow(
-                        new org.springframework.dao.DataAccessResourceFailureException(
-                                "unknown write"));
-        assertThatThrownBy(() -> review.edit(answer.getId(), 1, answer.getAnswer(), "moderator"))
-                .isInstanceOf(org.springframework.dao.DataAccessResourceFailureException.class);
+                .thenThrow(new DataAccessResourceFailureException("unknown write"));
+        assertThatThrownBy(
+                        () ->
+                                review.edit(
+                                        answer.getId(),
+                                        Instant.EPOCH,
+                                        answer.getAnswer(),
+                                        "moderator"))
+                .isInstanceOf(DataAccessResourceFailureException.class);
         verify(contents, never()).cleanup(any());
     }
 }
