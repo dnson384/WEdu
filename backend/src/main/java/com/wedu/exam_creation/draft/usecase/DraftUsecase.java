@@ -6,6 +6,7 @@ import com.wedu.exam_creation.common.dto.chapter.response.ChapterResponseDTO;
 import com.wedu.exam_creation.common.dto.draft.response.ChapterDraftDTO;
 import com.wedu.exam_creation.common.dto.draft.response.DraftDTO;
 import com.wedu.exam_creation.common.dto.draft.response.LessonDraftDTO;
+import com.wedu.exam_creation.common.exception.BadRequestException;
 import com.wedu.exam_creation.common.exception.NotFoundException;
 import com.wedu.exam_creation.draft.domain.entity.DraftEntity;
 import com.wedu.exam_creation.draft.domain.payload.UpdateChaptersPayload;
@@ -18,6 +19,7 @@ import com.wedu.exam_creation.draft.dto.mapper.DraftDTOMapper;
 import com.wedu.exam_creation.draft.dto.request.CreateDraftDTO;
 import com.wedu.exam_creation.draft.dto.request.UpdateDraftDTO;
 import com.wedu.exam_creation.draft.usecase.util.DraftUtil;
+import com.wedu.exam_creation.practice.domain.PracticeModels;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,8 +49,7 @@ public class DraftUsecase {
                 || payload.getQuestionsCount() < 3
                 || payload.getExamName() == null
                 || payload.getExamName().isBlank()) {
-            throw new com.wedu.exam_creation.common.exception.BadRequestException(
-                    "Cần tên đề và ít nhất 3 câu hỏi");
+            throw new BadRequestException("Cần tên đề và ít nhất 3 lệnh hỏi");
         }
         DraftEntity payloadDomain =
                 new DraftEntity(
@@ -56,7 +57,7 @@ public class DraftUsecase {
                         userId,
                         payload.getExamName(),
                         payload.getQuestionsCount(),
-                        com.wedu.exam_creation.practice.domain.PracticeModels.TYPES,
+                        PracticeModels.TYPES,
                         new ArrayList<>(),
                         Instant.now(),
                         Instant.now());
@@ -130,6 +131,7 @@ public class DraftUsecase {
 
         List<String> chapterIds = draft.getChapters().stream().map(ChapterDraftDTO::getId).toList();
         List<ChapterResponseDTO> categories = chapterService.getByIds(chapterIds);
+        util.validateMatrix(draft, false);
 
         List<LessonDraftDTO> allDraftLessons = new ArrayList<>();
         for (ChapterDraftDTO chapter : draft.getChapters()) {
@@ -167,6 +169,7 @@ public class DraftUsecase {
                 }
             }
         }
+        util.validateMatrix(draft, true);
         return repo.updateMatrixDetails(payload);
     }
 

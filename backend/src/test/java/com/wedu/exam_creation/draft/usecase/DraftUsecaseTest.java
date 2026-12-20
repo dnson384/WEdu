@@ -589,4 +589,16 @@ class DraftUsecaseTest {
                 .isInstanceOf(BadRequestException.class);
         verifyNoInteractions(repo);
     }
+
+    @Test
+    @DisplayName("trả về BadRequestException khi ma trận cũ không hợp lệ trước khi sinh đặc tả")
+    void test_generateMatrixDetails_035() {
+        DraftDTO dto = draft();
+        when(chapters.getByIds(List.of("chapter"))).thenReturn(List.of());
+        doThrow(new BadRequestException("Ma trận cũ")).when(util).validateMatrix(dto, false);
+        assertThatThrownBy(() -> usecase.generateMatrixDetails("draft", "owner"))
+                .isInstanceOf(BadRequestException.class);
+        verify(util, never()).generateMatrixDetails(anyList(), anyList());
+        verify(repo, never()).updateMatrixDetails(anyList());
+    }
 }

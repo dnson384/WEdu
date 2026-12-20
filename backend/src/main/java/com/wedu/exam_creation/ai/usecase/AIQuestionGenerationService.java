@@ -3,20 +3,20 @@ package com.wedu.exam_creation.ai.usecase;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.wedu.exam_creation.ai.domain.entity.AiUsageEntity;
 import com.wedu.exam_creation.ai.properties.DeepSeekProperties;
 import com.wedu.exam_creation.common.dto.ai.request.GenerateQuestionRequestDTO;
 import com.wedu.exam_creation.common.dto.ai.response.AIListQuestionsResponseDTO;
 import com.wedu.exam_creation.common.dto.ai.response.AIQuestionResponseDTO;
 import com.wedu.exam_creation.common.exception.AIGenerationException;
+import java.util.List;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
-
-import java.util.List;
-import java.util.Map;
 
 @Slf4j
 @Service
@@ -27,26 +27,38 @@ public class AIQuestionGenerationService {
     private final AiUsageService usageService;
 
     @Autowired
-    public AIQuestionGenerationService(DeepSeekProperties properties, ObjectMapper objectMapper, AiUsageService usageService) {
-        this(properties, objectMapper, usageService, RestClient.builder()
-                .baseUrl(properties.getBaseUrl())
-                .defaultHeader("Authorization", "Bearer " + properties.getApiKey())
-                .defaultHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)
-                .build());
+    public AIQuestionGenerationService(
+            DeepSeekProperties properties, ObjectMapper objectMapper, AiUsageService usageService) {
+        this(
+                properties,
+                objectMapper,
+                usageService,
+                RestClient.builder()
+                        .baseUrl(properties.getBaseUrl())
+                        .defaultHeader("Authorization", "Bearer " + properties.getApiKey())
+                        .defaultHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)
+                        .build());
     }
 
-    AIQuestionGenerationService(DeepSeekProperties properties, ObjectMapper objectMapper, AiUsageService usageService, RestClient restClient) {
+    AIQuestionGenerationService(
+            DeepSeekProperties properties,
+            ObjectMapper objectMapper,
+            AiUsageService usageService,
+            RestClient restClient) {
         this.usageService = usageService;
         this.properties = properties;
         this.objectMapper = objectMapper;
         this.restClient = restClient;
     }
 
-    private static @NonNull StringBuilder getStringBuilder(List<GenerateQuestionRequestDTO> requests) {
+    private static @NonNull StringBuilder getStringBuilder(
+            List<GenerateQuestionRequestDTO> requests) {
         StringBuilder specsBuilder = new StringBuilder();
         for (int i = 0; i < requests.size(); i++) {
             GenerateQuestionRequestDTO req = requests.get(i);
-            specsBuilder.append(String.format("""
+            specsBuilder.append(
+                    String.format(
+                            """
                             Yêu cầu %d:
                             - Số lượng câu hỏi cần tạo: %d câu
                             - Chương: "%s" với id: "%s"
@@ -56,45 +68,45 @@ public class AIQuestionGenerationService {
                             - Yêu cầu cần đạt: "%s"
                             - Loại câu hỏi: "%s"
                             """,
-                    i + 1,
-                    req.getNumberOfQuestions(),
-                    req.getChapter(),
-                    req.getChapterId(),
-                    req.getLesson(),
-                    req.getLessonId(),
-                    req.getExerciseType(),
-                    req.getDifficultyLevel(),
-                    req.getLearningOutcome(),
-                    req.getQuestionType()
-            ));
+                            i + 1,
+                            req.getNumberOfQuestions(),
+                            req.getChapter(),
+                            req.getChapterId(),
+                            req.getLesson(),
+                            req.getLessonId(),
+                            req.getExerciseType(),
+                            req.getDifficultyLevel(),
+                            req.getLearningOutcome(),
+                            req.getQuestionType()));
         }
         return specsBuilder;
     }
 
-    public List<AIQuestionResponseDTO> generateQuestions(List<GenerateQuestionRequestDTO> requests) throws JsonProcessingException {
+    public List<AIQuestionResponseDTO> generateQuestions(List<GenerateQuestionRequestDTO> requests)
+            throws JsonProcessingException {
         if (requests == null || requests.isEmpty()) {
             return null;
         }
 
         String prompt = buildPrompt(requests);
 
-        Map<String, Object> requestBody = Map.of(
-                "model", properties.getModel(),
-                "messages", List.of(
-                        Map.of("role", "user", "content", prompt)
-                ),
-                "response_format", Map.of("type", "json_object"),
-                "temperature", 0.7
-        );
+        Map<String, Object> requestBody =
+                Map.of(
+                        "model", properties.getModel(),
+                        "messages", List.of(Map.of("role", "user", "content", prompt)),
+                        "response_format", Map.of("type", "json_object"),
+                        "temperature", 0.7);
 
-        var usage = usageService.begin(properties.getModel());
+        AiUsageEntity usage = usageService.begin(properties.getModel());
         String rawResponse;
         try {
-            rawResponse = restClient.post()
-                    .uri("/chat/completions")
-                    .body(requestBody)
-                    .retrieve()
-                    .body(String.class);
+            rawResponse =
+                    restClient
+                            .post()
+                            .uri("/chat/completions")
+                            .body(requestBody)
+                            .retrieve()
+                            .body(String.class);
         } catch (Exception e) {
             usageService.complete(usage, null);
             log.warn("Không thể gọi DeepSeek API; loại lỗi: {}", e.getClass().getSimpleName());
@@ -109,7 +121,8 @@ public class AIQuestionGenerationService {
         }
         usageService.complete(usage, root);
         String json = extractGeneratedText(rawResponse);
-        AIListQuestionsResponseDTO aiListQuestionsResponseDTO = objectMapper.readValue(json, AIListQuestionsResponseDTO.class);
+        AIListQuestionsResponseDTO aiListQuestionsResponseDTO =
+                objectMapper.readValue(json, AIListQuestionsResponseDTO.class);
 
         return aiListQuestionsResponseDTO.getQuestions();
     }
@@ -117,11 +130,7 @@ public class AIQuestionGenerationService {
     private String extractGeneratedText(String rawResponse) {
         try {
             JsonNode root = objectMapper.readTree(rawResponse);
-            return root.path("choices")
-                    .get(0)
-                    .path("message")
-                    .path("content")
-                    .asText();
+            return root.path("choices").get(0).path("message").path("content").asText();
         } catch (Exception e) {
             log.warn("Không thể đọc phản hồi AI; loại lỗi: {}", e.getClass().getSimpleName());
             throw new AIGenerationException("Không thể trích xuất nội dung từ phản hồi DeepSeek");
@@ -129,9 +138,14 @@ public class AIQuestionGenerationService {
     }
 
     private String buildPrompt(List<GenerateQuestionRequestDTO> requests) {
-        int totalQuestions = requests.stream()
-                .mapToInt(req -> req.getNumberOfQuestions() != null ? req.getNumberOfQuestions() : 0)
-                .sum();
+        int totalQuestions =
+                requests.stream()
+                        .mapToInt(
+                                req ->
+                                        req.getNumberOfQuestions() != null
+                                                ? req.getNumberOfQuestions()
+                                                : 0)
+                        .sum();
 
         StringBuilder specsBuilder = getStringBuilder(requests);
 
@@ -140,6 +154,7 @@ public class AIQuestionGenerationService {
                 1. THÔNG TIN ĐẦU VÀO
                 - DANH SÁCH YÊU CẦU CẦN TẠO CÂU HỎI: %s
                 - SỐ LƯỢNG CÂU HỎI CẦN TẠO: %d
+                - Sinh đủ số câu hỏi thực tế cho từng yêu cầu, giữ nguyên thứ tự các yêu cầu và metadata tương ứng trong mảng questions.
                 2. QUY TẮC NỘI DUNG CHUNG
                 - Chính xác: Thông tin, số liệu, công thức phải đúng tuyệt đối với kiến thức khoa học/giáo khoa.
                 - Phân hóa:
@@ -156,7 +171,7 @@ public class AIQuestionGenerationService {
                     + Tập trung vào tính toán định lượng hoặc xác định một đại lượng/khái niệm cụ thể.
                     + Kết quả phải ngắn gọn, duy nhất và xác định. Trường options phải là mảng rỗng [].
                 - Đúng sai (questionType: "Đúng sai"):
-                    + Mỗi câu hỏi gồm ít nhất 4 mệnh đề (mỗi mệnh đề là một phần tử trong options).
+                    + Mỗi câu hỏi gồm đúng 4 mệnh đề (mỗi mệnh đề là một phần tử trong options).
                     + Mỗi mệnh đề phải là một khẳng định độc lập, có thể xác định rõ ràng Đúng hoặc Sai.
                 4. HỆ THỐNG PLACEHOLDER
                 - Công thức toán học: Mọi ký hiệu, số liệu, công thức toán/lý/hóa BẮT BUỘC phải dùng placeholder <math_n>.
@@ -200,12 +215,12 @@ public class AIQuestionGenerationService {
                                     }
                                 }
                             }
-                            // ... (tối thiểu 4 options cho loại "Nhiều lựa chọn" và "Đúng sai")
+                            // ... (đúng 4 options cho loại "Nhiều lựa chọn" và "Đúng sai")
                         ]
                     }
                   ]
                 }
-                """.formatted(specsBuilder.toString(), totalQuestions
-        );
+                """
+                .formatted(specsBuilder.toString(), totalQuestions);
     }
 }

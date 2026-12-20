@@ -7,10 +7,18 @@ import com.wedu.exam_creation.common.dto.ai.response.AIQuestionResponseDTO;
 import com.wedu.exam_creation.common.dto.chapter.response.ChapterResponseDTO;
 import com.wedu.exam_creation.common.dto.chapter.response.LessonDataResponseDTO;
 import com.wedu.exam_creation.common.dto.exam.response.ExamGeneratedDTO;
+import com.wedu.exam_creation.common.dto.exam.response.ExamPracticeSourceDTO;
 import com.wedu.exam_creation.common.dto.exam.response.ExamQuestionGeneratedDTO;
 import com.wedu.exam_creation.common.dto.question.NewQuestionDTO;
-import com.wedu.exam_creation.common.dto.question.response.*;
+import com.wedu.exam_creation.common.dto.question.response.ContentDTO;
+import com.wedu.exam_creation.common.dto.question.response.PendingQuestionDTO;
+import com.wedu.exam_creation.common.dto.question.response.PendingQuestionPageDTO;
+import com.wedu.exam_creation.common.dto.question.response.QuestionDTO;
+import com.wedu.exam_creation.common.dto.question.response.QuestionReviewStateDTO;
+import com.wedu.exam_creation.common.dto.user.response.CommonUserResponseAllDTO;
+import com.wedu.exam_creation.common.exception.AIGenerationException;
 import com.wedu.exam_creation.common.exception.ConflictException;
+import com.wedu.exam_creation.common.exception.InternalServerException;
 import com.wedu.exam_creation.notification.telegram.TelegramNotificationService;
 import com.wedu.exam_creation.question.domain.entity.QuestionEntity;
 import com.wedu.exam_creation.question.domain.repository.IQuestionRepository;
@@ -19,7 +27,12 @@ import com.wedu.exam_creation.question.dto.request.ExamMatrixDetailDTO;
 import com.wedu.exam_creation.questionReview.usecase.QuestionReviewService;
 import com.wedu.exam_creation.user.usecase.UserService;
 import java.time.Instant;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -172,17 +185,13 @@ public class QuestionService {
         return questions.stream().map(mapper::entityToCommonDTO).toList();
     }
 
-    public List<
-                    com.wedu.exam_creation.common.dto.exam.response.ExamPracticeSourceDTO
-                            .QuestionSource>
-            findPracticeByIds(List<String> ids) {
+    public List<ExamPracticeSourceDTO.QuestionSource> findPracticeByIds(List<String> ids) {
         List<QuestionEntity> found = repo.findByIds(ids);
         return found.stream()
                 .map(
                         entity -> {
                             QuestionDTO dto = mapper.entityToCommonDTO(entity);
-                            return new com.wedu.exam_creation.common.dto.exam.response
-                                    .ExamPracticeSourceDTO.QuestionSource(
+                            return new ExamPracticeSourceDTO.QuestionSource(
                                     dto.getId(),
                                     dto.getQuestionType(),
                                     entity.getStatus(),
@@ -240,6 +249,8 @@ public class QuestionService {
                             .filter(
                                     q ->
                                             q.getLessonId().equals(detail.getLessonId())
+                                                    && Objects.equals(
+                                                            q.getChapterId(), detail.getChapterId())
                                                     && q.getExerciseType()
                                                             .equals(detail.getExerciseType())
                                                     && q.getDifficultyLevel()
@@ -333,8 +344,7 @@ public class QuestionService {
         // Gọi AI Generate câu hỏi nếu là tài khoản plus
         if (accountType.equals("PLUS") && !aiRequests.isEmpty()) {
             if (userId != null) {
-                com.wedu.exam_creation.common.dto.user.response.CommonUserResponseAllDTO user =
-                        users.findById(userId);
+                CommonUserResponseAllDTO user = users.findById(userId);
                 if (user == null
                         || !"PLUS".equals(user.getAccountType())
                         || !Boolean.TRUE.equals(user.getIsActive())) {
@@ -344,6 +354,7 @@ public class QuestionService {
             }
             List<AIQuestionResponseDTO> generatedQuestions =
                     aiQuestionGenerationService.generateQuestions(aiRequests);
+            validateGeneratedQuestions(aiRequests, generatedQuestions);
 
             List<NewQuestionDTO> aiQuestions = toNewQuestionDTO(generatedQuestions);
             aiQuestions.forEach(question -> question.setId(new ObjectId().toHexString()));
@@ -373,13 +384,38 @@ public class QuestionService {
                 new ArrayList<>(groupedResult.values()), errors, pendingQuestions);
     }
 
+    private void validateGeneratedQuestions(
+            List<GenerateQuestionRequestDTO> requests, List<AIQuestionResponseDTO> questions) {
+        int expectedCount =
+                requests.stream().mapToInt(GenerateQuestionRequestDTO::getNumberOfQuestions).sum();
+        if (questions == null || questions.size() != expectedCount) {
+            throw new AIGenerationException("AI trả về số lượng câu hỏi không khớp yêu cầu");
+        }
+        int cursor = 0;
+        for (GenerateQuestionRequestDTO request : requests) {
+            for (int i = 0; i < request.getNumberOfQuestions(); i++) {
+                AIQuestionResponseDTO question = questions.get(cursor++);
+                if (question == null
+                        || !Objects.equals(request.getChapterId(), question.getChapterId())
+                        || !Objects.equals(request.getLessonId(), question.getLessonId())
+                        || !Objects.equals(request.getExerciseType(), question.getExerciseType())
+                        || !Objects.equals(request.getQuestionType(), question.getQuestionType())
+                        || !Objects.equals(
+                                request.getDifficultyLevel(), question.getDifficultyLevel())
+                        || !Objects.equals(
+                                request.getLearningOutcome(), question.getLearningOutcome())) {
+                    throw new AIGenerationException("AI trả về câu hỏi không khớp bản đặc tả");
+                }
+            }
+        }
+    }
+
     @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
     public void savePendingQuestions(List<NewQuestionDTO> pendingQuestions) {
         List<String> expectedIds = pendingQuestions.stream().map(NewQuestionDTO::getId).toList();
         List<String> savedIds = insert(pendingQuestions, "PENDING_REVIEW");
         if (!expectedIds.equals(savedIds)) {
-            throw new com.wedu.exam_creation.common.exception.InternalServerException(
-                    "Không thể lưu đúng các câu hỏi đã chuẩn bị cho đề");
+            throw new InternalServerException("Không thể lưu đúng các câu hỏi đã chuẩn bị cho đề");
         }
         questionReviewService.createForQuestions(savedIds);
     }

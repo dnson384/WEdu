@@ -1,10 +1,19 @@
 package com.wedu.exam_creation.draft.usecase.util;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
-import com.wedu.exam_creation.common.dto.chapter.response.*;
-import com.wedu.exam_creation.common.dto.draft.response.*;
-import java.util.*;
+import com.wedu.exam_creation.common.dto.chapter.response.BankStatResponseDTO;
+import com.wedu.exam_creation.common.dto.chapter.response.ChapterResponseDTO;
+import com.wedu.exam_creation.common.dto.chapter.response.LessonDataResponseDTO;
+import com.wedu.exam_creation.common.dto.draft.response.ChapterDraftDTO;
+import com.wedu.exam_creation.common.dto.draft.response.LessonDraftDTO;
+import com.wedu.exam_creation.common.dto.draft.response.MatrixDetailItemDTO;
+import com.wedu.exam_creation.common.dto.draft.response.MatrixItemDTO;
+import com.wedu.exam_creation.common.util.MatrixAllocation;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -103,7 +112,7 @@ class DraftUtilTest {
     }
 
     @Test
-    @DisplayName("trả về ma trận giữ tổng và tỷ lệ loại câu cùng mức độ khi sinh mười câu")
+    @DisplayName("trả về ma trận giữ tổng và tỷ lệ loại câu cùng mức độ khi sinh mười lệnh hỏi")
     void test_generateMatrix_007() {
 
         LessonDraftDTO first = lesson("one", 99);
@@ -113,12 +122,12 @@ class DraftUtilTest {
         items.addAll(second.getMatrix());
         assertThat(items).hasSize(24);
         assertThat(first.getMatrix().stream().mapToInt(MatrixItemDTO::getSelectedCount).sum())
-                .isEqualTo(5);
+                .isEqualTo(4);
         assertThat(second.getMatrix().stream().mapToInt(MatrixItemDTO::getSelectedCount).sum())
-                .isEqualTo(5);
-        assertThat(total(items, "Nhiều lựa chọn", true)).isEqualTo(3);
-        assertThat(total(items, "Đúng sai", true)).isEqualTo(4);
-        assertThat(total(items, "Trả lời ngắn", true)).isEqualTo(3);
+                .isEqualTo(3);
+        assertThat(total(items, "Nhiều lựa chọn", true)).isEqualTo(5);
+        assertThat(total(items, "Đúng sai", true)).isEqualTo(1);
+        assertThat(total(items, "Trả lời ngắn", true)).isEqualTo(1);
         assertThat(total(items, "Nhận biết", false)).isEqualTo(4);
         assertThat(total(items, "Thông hiểu", false)).isEqualTo(3);
         assertThat(total(items, "Vận dụng", false)).isEqualTo(2);
@@ -126,23 +135,22 @@ class DraftUtilTest {
     }
 
     @Test
-    @DisplayName(
-            "trả về phần dư vào loại cuối và các mức có phần thập phân lớn nhất khi sinh bảy câu")
+    @DisplayName("trả về phân bổ khả thi gần nhất khi bảy lệnh hỏi cần làm tròn")
     void test_generateMatrix_008() {
 
         LessonDraftDTO lesson = lesson("one", 0);
         util.generateMatrix(chapters(lesson), TYPES, 7);
-        assertThat(total(lesson.getMatrix(), "Nhiều lựa chọn", true)).isEqualTo(2);
-        assertThat(total(lesson.getMatrix(), "Đúng sai", true)).isEqualTo(2);
-        assertThat(total(lesson.getMatrix(), "Trả lời ngắn", true)).isEqualTo(3);
-        assertThat(total(lesson.getMatrix(), "Nhận biết", false)).isEqualTo(3);
+        assertThat(total(lesson.getMatrix(), "Nhiều lựa chọn", true)).isEqualTo(3);
+        assertThat(total(lesson.getMatrix(), "Đúng sai", true)).isEqualTo(1);
+        assertThat(total(lesson.getMatrix(), "Trả lời ngắn", true)).isZero();
+        assertThat(total(lesson.getMatrix(), "Nhận biết", false)).isEqualTo(4);
         assertThat(total(lesson.getMatrix(), "Thông hiểu", false)).isEqualTo(2);
         assertThat(total(lesson.getMatrix(), "Vận dụng", false)).isEqualTo(1);
-        assertThat(total(lesson.getMatrix(), "Vận dụng cao", false)).isEqualTo(1);
+        assertThat(total(lesson.getMatrix(), "Vận dụng cao", false)).isZero();
     }
 
     @Test
-    @DisplayName("trả về ma trận toàn số không khi yêu cầu không câu hoặc số âm")
+    @DisplayName("trả về ma trận toàn số không khi yêu cầu không lệnh hỏi hoặc số âm")
     void test_generateMatrix_009() {
 
         for (Integer count : List.of(0, -1)) {
@@ -284,23 +292,45 @@ class DraftUtilTest {
                                         byType
                                                 ? item.getQuestionType()
                                                 : item.getDifficultyLevel()))
-                .mapToInt(MatrixItemDTO::getSelectedCount)
+                .mapToInt(
+                        item ->
+                                item.getSelectedCount()
+                                        * (byType
+                                                ? 1
+                                                : MatrixAllocation.weight(item.getQuestionType())))
                 .sum();
     }
 
     @Test
-    @DisplayName("trả về đủ ba loại và đúng tổng số câu khi tạo ma trận cho đề ba câu")
+    @DisplayName("trả về ba lệnh hỏi gần tỷ lệ mục tiêu khi không thể có đủ ba định dạng")
     void test_generateMatrix_015() {
         LessonDraftDTO lesson = lesson("one", 0);
         util.generateMatrix(chapters(lesson), TYPES, 3);
-        assertThat(lesson.getMatrix().stream().mapToInt(MatrixItemDTO::getSelectedCount).sum())
-                .isEqualTo(3);
-        for (String type : TYPES)
-            assertThat(
-                            lesson.getMatrix().stream()
-                                    .filter(m -> type.equals(m.getQuestionType()))
-                                    .mapToInt(MatrixItemDTO::getSelectedCount)
-                                    .sum())
-                    .isEqualTo(1);
+        assertThat(total(lesson.getMatrix(), TYPES.get(0), true)).isEqualTo(2);
+        assertThat(total(lesson.getMatrix(), TYPES.get(1), true)).isZero();
+        assertThat(total(lesson.getMatrix(), TYPES.get(2), true)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("trả về 28 câu và 40 lệnh hỏi theo hai tỷ lệ mục tiêu khi tạo ma trận nhiều bài")
+    void test_generateMatrix_016() {
+        LessonDraftDTO first = lesson("one", 0);
+        LessonDraftDTO second = lesson("two", 0);
+        List<ChapterDraftDTO> chapters = chapters(first, second);
+        util.generateMatrix(chapters, TYPES, 40);
+        List<MatrixItemDTO> items = new ArrayList<>(first.getMatrix());
+        items.addAll(second.getMatrix());
+        assertThat(total(items, TYPES.get(0), true)).isEqualTo(18);
+        assertThat(total(items, TYPES.get(1), true)).isEqualTo(4);
+        assertThat(total(items, TYPES.get(2), true)).isEqualTo(6);
+        assertThat(
+                        MatrixAllocation.LEVELS.stream()
+                                .map(level -> total(items, level, false))
+                                .toList())
+                .containsExactly(16, 12, 9, 3);
+        util.generateMatrixDetails(List.of(), List.of(first, second));
+        MatrixAllocation.validateMatrix(chapters, TYPES, 40, true);
+        assertThat(util.hasMatrix(chapters, 40)).isTrue();
+        assertThat(util.hasMatrixDetail(chapters, 40)).isTrue();
     }
 }

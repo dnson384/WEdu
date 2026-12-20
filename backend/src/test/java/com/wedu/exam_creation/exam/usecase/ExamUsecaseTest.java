@@ -36,6 +36,7 @@ import com.wedu.exam_creation.common.exception.InternalServerException;
 import com.wedu.exam_creation.common.exception.NotFoundException;
 import com.wedu.exam_creation.common.exception.UnprocessableEntityException;
 import com.wedu.exam_creation.draft.usecase.DraftService;
+import com.wedu.exam_creation.draft.usecase.util.DraftUtil;
 import com.wedu.exam_creation.exam.domain.entity.ChapterExamEntity;
 import com.wedu.exam_creation.exam.domain.entity.ExamEntity;
 import com.wedu.exam_creation.exam.domain.entity.LessonExamEntity;
@@ -51,6 +52,7 @@ import com.wedu.exam_creation.question.usecase.QuestionService;
 import com.wedu.exam_creation.storage.service.S3Service;
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -77,52 +79,85 @@ class ExamUsecaseTest {
                 new LessonDraftDTO(
                         "l",
                         "Bài",
-                        List.of(new MatrixItemDTO("Đúng sai", "Thông hiểu", 2)),
+                        List.of(
+                                new MatrixItemDTO("Đúng sai", "Nhận biết", 1),
+                                new MatrixItemDTO("Nhiều lựa chọn", "Thông hiểu", 1),
+                                new MatrixItemDTO("Nhiều lựa chọn", "Vận dụng", 1)),
                         List.of(
                                 new MatrixDetailItemDTO(
-                                        "Dạng", "Thông hiểu", "Yêu cầu", "Đúng sai", 2),
+                                        "Dạng", "Nhận biết", "Yêu cầu", "Đúng sai", 1),
                                 new MatrixDetailItemDTO(
-                                        "Bỏ qua", "Nhận biết", "Yêu cầu", "Đúng sai", 0),
+                                        "Dạng", "Thông hiểu", "Yêu cầu", "Nhiều lựa chọn", 1),
                                 new MatrixDetailItemDTO(
-                                        "Bỏ qua", "Nhận biết", "Yêu cầu", "Đúng sai", -1)));
+                                        "Dạng", "Vận dụng", "Yêu cầu", "Nhiều lựa chọn", 1),
+                                new MatrixDetailItemDTO(
+                                        "Bỏ qua", "Nhận biết", "Yêu cầu", "Đúng sai", 0)));
         DraftDTO draft =
                 new DraftDTO(
                         "draft",
                         "owner",
                         "Đề",
-                        3,
+                        6,
                         PracticeModels.TYPES,
                         List.of(new ChapterDraftDTO("c", "Chương", List.of(lesson))),
                         timestamp,
                         timestamp);
         when(drafts.getDraft("draft", "owner")).thenReturn(draft);
-        when(snapshots.lessonDraftDTOToLessonExamEntity(lesson))
-                .thenReturn(
-                        new LessonExamEntity(
-                                "l",
-                                "Bài",
-                                List.of(new MatrixItemEntity("Đúng sai", "Thông hiểu", 2)),
-                                List.of(
-                                        new MatrixDetailItemEntity(
-                                                "Dạng", "Thông hiểu", "Yêu cầu", "Đúng sai", 2))));
+        when(snapshots.lessonDraftDTOToLessonExamEntity(lesson)).thenReturn(snapshot(lesson));
         when(chapters.getByIds(List.of("c")))
                 .thenReturn(List.of(new ChapterResponseDTO("c", "Vật lý", "Chương", List.of())));
         return draft;
+    }
+
+    private LessonExamEntity snapshot(LessonDraftDTO lesson) {
+        return new LessonExamEntity(
+                lesson.getId(),
+                lesson.getName(),
+                lesson.getMatrix().stream()
+                        .map(
+                                row ->
+                                        new MatrixItemEntity(
+                                                row.getQuestionType(),
+                                                row.getDifficultyLevel(),
+                                                row.getSelectedCount()))
+                        .toList(),
+                lesson.getMatrixDetails().stream()
+                        .map(
+                                row ->
+                                        new MatrixDetailItemEntity(
+                                                row.getExerciseType(),
+                                                row.getDifficultyLevel(),
+                                                row.getLearningOutcome(),
+                                                row.getQuestionType(),
+                                                row.getSelectedCount()))
+                        .toList());
+    }
+
+    private List<ExamQuestionGeneratedDTO> completeQuestions(String trueFalseId) {
+        return List.of(
+                new ExamQuestionGeneratedDTO("Đúng sai", "Nhận biết", List.of(trueFalseId)),
+                new ExamQuestionGeneratedDTO("Nhiều lựa chọn", "Thông hiểu", List.of("q2")),
+                new ExamQuestionGeneratedDTO("Nhiều lựa chọn", "Vận dụng", List.of("q3")));
+    }
+
+    private List<ExamMatrixDetailDTO> expectedDetails() {
+        return List.of(
+                new ExamMatrixDetailDTO("c", "l", "Dạng", "Nhận biết", "Yêu cầu", "Đúng sai", 1),
+                new ExamMatrixDetailDTO(
+                        "c", "l", "Dạng", "Thông hiểu", "Yêu cầu", "Nhiều lựa chọn", 1),
+                new ExamMatrixDetailDTO(
+                        "c", "l", "Dạng", "Vận dụng", "Yêu cầu", "Nhiều lựa chọn", 1));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"FREE", "PLUS"})
     @DisplayName("trả về ID và errors cùng snapshot đã lưu khi sinh đề có các ô được chọn")
     void test_generateExam_001(String accountType) throws Exception {
-        prepareGeneration();
+        DraftDTO draft = prepareGeneration();
         List<ChapterResponseDTO> context =
                 List.of(new ChapterResponseDTO("c", "Vật lý", "Chương", List.of()));
         ExamGeneratedDTO generated =
-                new ExamGeneratedDTO(
-                        List.of(
-                                new ExamQuestionGeneratedDTO(
-                                        "Đúng sai", "Thông hiểu", List.of("q1", "q2"))),
-                        List.of("Thiếu câu ở ô khác"));
+                new ExamGeneratedDTO(completeQuestions("q1"), List.of("Thiếu câu ở ô khác"));
         when(questions.generateExamQuestions(eq(accountType), eq(context), anyList(), eq("owner")))
                 .thenReturn(generated);
         when(persistence.save(any(ExamEntity.class), anyList())).thenReturn("exam");
@@ -143,36 +178,24 @@ class ExamUsecaseTest {
                                 List.of(
                                         new ChapterExamEntity(
                                                 List.of(
-                                                        new LessonExamEntity(
-                                                                "l",
-                                                                "Bài",
-                                                                List.of(
-                                                                        new MatrixItemEntity(
-                                                                                "Đúng sai",
-                                                                                "Thông hiểu",
-                                                                                2)),
-                                                                List.of(
-                                                                        new MatrixDetailItemEntity(
-                                                                                "Dạng",
-                                                                                "Thông hiểu",
-                                                                                "Yêu cầu",
-                                                                                "Đúng sai",
-                                                                                2)))),
+                                                        snapshot(
+                                                                draft.getChapters()
+                                                                        .get(0)
+                                                                        .getLessons()
+                                                                        .get(0))),
                                                 "c",
                                                 "Chương")),
-                                List.of(
-                                        new QuestionExamEntity(
-                                                "Đúng sai", "Thông hiểu", List.of("q1", "q2"))),
+                                completeQuestions("q1").stream()
+                                        .map(
+                                                group ->
+                                                        new QuestionExamEntity(
+                                                                group.getQuestionType(),
+                                                                group.getDifficultyLevel(),
+                                                                group.getQuestionIds()))
+                                        .toList(),
                                 timestamp,
                                 timestamp));
-        verify(questions)
-                .generateExamQuestions(
-                        accountType,
-                        context,
-                        List.of(
-                                new ExamMatrixDetailDTO(
-                                        "c", "l", "Dạng", "Thông hiểu", "Yêu cầu", "Đúng sai", 2)),
-                        "owner");
+        verify(questions).generateExamQuestions(accountType, context, expectedDetails(), "owner");
         verifyNoInteractions(storage);
     }
 
@@ -212,7 +235,7 @@ class ExamUsecaseTest {
     void test_generateExam_005() throws Exception {
         prepareGeneration();
         when(questions.generateExamQuestions(eq("FREE"), anyList(), anyList(), eq("owner")))
-                .thenReturn(new ExamGeneratedDTO(List.of(), List.of()));
+                .thenReturn(new ExamGeneratedDTO(completeQuestions("q1"), List.of()));
         IllegalStateException failure = new IllegalStateException("save failed");
         when(persistence.save(any(ExamEntity.class), anyList())).thenThrow(failure);
         assertThatThrownBy(() -> usecase.generateExam("draft", "owner", "FREE")).isSameAs(failure);
@@ -407,10 +430,18 @@ class ExamUsecaseTest {
     @DisplayName("trả về đề không có errors và giữ đủ snapshot khi nháp có nhiều chương và bài")
     void test_generateExam_021() throws Exception {
         DraftDTO draft = prepareGeneration();
-        LessonDraftDTO second = new LessonDraftDTO("l2", "Bài 2", List.of(), List.of());
-        LessonDraftDTO third = new LessonDraftDTO("l3", "Bài 3", List.of(), List.of());
-        LessonExamEntity secondSnapshot = new LessonExamEntity("l2", "Bài 2", List.of(), List.of());
-        LessonExamEntity thirdSnapshot = new LessonExamEntity("l3", "Bài 3", List.of(), List.of());
+        LessonDraftDTO second =
+                new LessonDraftDTO(
+                        "l2",
+                        "Bài 2",
+                        List.of(new MatrixItemDTO("Đúng sai", "Nhận biết", 0)),
+                        List.of(
+                                new MatrixDetailItemDTO(
+                                        "Dạng", "Nhận biết", "Yêu cầu", "Đúng sai", 0)));
+        LessonDraftDTO third =
+                new LessonDraftDTO("l3", "Bài 3", second.getMatrix(), second.getMatrixDetails());
+        LessonExamEntity secondSnapshot = snapshot(second);
+        LessonExamEntity thirdSnapshot = snapshot(third);
         draft.setChapters(
                 List.of(
                         draft.getChapters().get(0),
@@ -423,12 +454,7 @@ class ExamUsecaseTest {
                         new ChapterResponseDTO("c2", "Vật lý", "Chương 2", List.of()));
         when(chapters.getByIds(List.of("c", "c2"))).thenReturn(context);
         when(questions.generateExamQuestions(eq("FREE"), eq(context), anyList(), eq("owner")))
-                .thenReturn(
-                        new ExamGeneratedDTO(
-                                List.of(
-                                        new ExamQuestionGeneratedDTO(
-                                                "Đúng sai", "Thông hiểu", List.of("q1", "q2"))),
-                                List.of()));
+                .thenReturn(new ExamGeneratedDTO(completeQuestions("q1"), List.of()));
         when(persistence.save(any(ExamEntity.class), anyList())).thenReturn("exam");
         assertThat(usecase.generateExam("draft", "owner", "FREE"))
                 .isEqualTo(new ExamGeneratedResponseDTO("exam", List.of()));
@@ -441,14 +467,7 @@ class ExamUsecaseTest {
                 .isEqualTo(
                         new ChapterExamEntity(
                                 List.of(secondSnapshot, thirdSnapshot), "c2", "Chương 2"));
-        verify(questions)
-                .generateExamQuestions(
-                        "FREE",
-                        context,
-                        List.of(
-                                new ExamMatrixDetailDTO(
-                                        "c", "l", "Dạng", "Thông hiểu", "Yêu cầu", "Đúng sai", 2)),
-                        "owner");
+        verify(questions).generateExamQuestions("FREE", context, expectedDetails(), "owner");
     }
 
     @Test
@@ -667,11 +686,7 @@ class ExamUsecaseTest {
                             call -> {
                                 assertThat(manager.active).isFalse();
                                 return new ExamGeneratedDTO(
-                                        List.of(
-                                                new ExamQuestionGeneratedDTO(
-                                                        "Đúng sai",
-                                                        "Thông hiểu",
-                                                        List.of(pending.getId()))),
+                                        completeQuestions(pending.getId()),
                                         List.of(),
                                         List.of(pending));
                             });
@@ -741,11 +756,124 @@ class ExamUsecaseTest {
     void test_generateExam_033() throws Exception {
         prepareGeneration();
         when(questions.generateExamQuestions(eq("PLUS"), anyList(), anyList(), eq("owner")))
-                .thenReturn(new ExamGeneratedDTO(List.of(), List.of()));
+                .thenReturn(new ExamGeneratedDTO(completeQuestions("q1"), List.of()));
         when(persistence.save(any(), anyList()))
                 .thenThrow(new IllegalStateException("database failure"));
         assertThatThrownBy(() -> usecase.generateExam("draft", "owner", "PLUS"))
                 .isInstanceOf(IllegalStateException.class);
         verify(questions, never()).notifyGeneratedQuestions(anyList());
+    }
+
+    @Test
+    @DisplayName("trả về BadRequestException khi nháp chứa ma trận cũ vượt tổng lệnh hỏi")
+    void test_generateExam_034() {
+        DraftDTO draft = prepareGeneration();
+        draft.getChapters().get(0).getLessons().get(0).getMatrix().get(0).setSelectedCount(2);
+        assertThatThrownBy(() -> usecase.generateExam("draft", "owner", "FREE"))
+                .isInstanceOf(BadRequestException.class);
+        verifyNoInteractions(questions, persistence);
+    }
+
+    @Test
+    @DisplayName("trả về ID đề và cảnh báo khi FREE còn thiếu câu hỏi")
+    void test_generateExam_035() throws Exception {
+        prepareGeneration();
+        List<String> errors = List.of("Thiếu 1 câu hỏi");
+        when(questions.generateExamQuestions(eq("FREE"), anyList(), anyList(), eq("owner")))
+                .thenReturn(new ExamGeneratedDTO(List.of(completeQuestions("q1").get(0)), errors));
+        when(persistence.save(any(), anyList())).thenReturn("exam");
+        assertThat(usecase.generateExam("draft", "owner", "FREE"))
+                .isEqualTo(new ExamGeneratedResponseDTO("exam", errors));
+    }
+
+    @Test
+    @DisplayName("trả về InternalServerException khi kết quả PLUS thiếu câu so với ma trận")
+    void test_generateExam_036() throws Exception {
+        prepareGeneration();
+        when(questions.generateExamQuestions(eq("PLUS"), anyList(), anyList(), eq("owner")))
+                .thenReturn(
+                        new ExamGeneratedDTO(
+                                List.of(completeQuestions("q1").get(0)), List.of("Thiếu câu")));
+        assertThatThrownBy(() -> usecase.generateExam("draft", "owner", "PLUS"))
+                .isInstanceOf(InternalServerException.class);
+        verifyNoInteractions(persistence);
+    }
+
+    @Test
+    @DisplayName("trả về đề chứa 28 câu thực tế và giới hạn truy xuất đúng khi nháp có 40 lệnh hỏi")
+    void test_generateExam_037() throws Exception {
+        LessonDraftDTO lesson = new LessonDraftDTO("l", "Bài", List.of(), List.of());
+        List<ChapterDraftDTO> selected =
+                List.of(new ChapterDraftDTO("c", "Chương", List.of(lesson)));
+        DraftUtil util = new DraftUtil();
+        util.generateMatrix(selected, PracticeModels.TYPES, 40);
+        util.generateMatrixDetails(List.of(), List.of(lesson));
+        DraftDTO draft =
+                new DraftDTO(
+                        "draft",
+                        "owner",
+                        "Đề",
+                        40,
+                        PracticeModels.TYPES,
+                        selected,
+                        timestamp,
+                        timestamp);
+        when(drafts.getDraft("draft", "owner")).thenReturn(draft);
+        when(snapshots.lessonDraftDTOToLessonExamEntity(lesson)).thenReturn(snapshot(lesson));
+        when(chapters.getByIds(List.of("c")))
+                .thenReturn(List.of(new ChapterResponseDTO("c", "Vật lý", "Chương", List.of())));
+        when(questions.generateExamQuestions(eq("FREE"), anyList(), anyList(), eq("owner")))
+                .thenAnswer(
+                        call -> {
+                            List<ExamMatrixDetailDTO> requests = call.getArgument(2);
+                            List<ExamQuestionGeneratedDTO> groups =
+                                    requests.stream()
+                                            .map(
+                                                    request ->
+                                                            new ExamQuestionGeneratedDTO(
+                                                                    request.getQuestionType(),
+                                                                    request.getDifficultyLevel(),
+                                                                    IntStream.range(
+                                                                                    0,
+                                                                                    request
+                                                                                            .getLimit())
+                                                                            .mapToObj(
+                                                                                    i ->
+                                                                                            request
+                                                                                                            .getQuestionType()
+                                                                                                    + request
+                                                                                                            .getDifficultyLevel()
+                                                                                                    + i)
+                                                                            .toList()))
+                                            .toList();
+                            return new ExamGeneratedDTO(groups, List.of());
+                        });
+        when(persistence.save(any(), anyList())).thenReturn("exam");
+        assertThat(usecase.generateExam("draft", "owner", "FREE"))
+                .isEqualTo(new ExamGeneratedResponseDTO("exam", List.of()));
+        ArgumentCaptor<ExamEntity> saved = ArgumentCaptor.forClass(ExamEntity.class);
+        verify(persistence).save(saved.capture(), eq(List.of()));
+        List<QuestionExamEntity> groups = saved.getValue().getQuestions();
+        assertThat(
+                        PracticeModels.TYPES.stream()
+                                .map(
+                                        type ->
+                                                groups.stream()
+                                                        .filter(
+                                                                group ->
+                                                                        type.equals(
+                                                                                group
+                                                                                        .getQuestionType()))
+                                                        .mapToInt(
+                                                                group ->
+                                                                        group.getQuestionIds()
+                                                                                .size())
+                                                        .sum())
+                                .toList())
+                .containsExactly(18, 4, 6);
+        assertThat(groups.stream().mapToInt(group -> group.getQuestionIds().size()).sum())
+                .isEqualTo(28);
+        assertThat(saved.getValue().getChapters().get(0).getLessons().get(0))
+                .isEqualTo(snapshot(lesson));
     }
 }

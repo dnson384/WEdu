@@ -2,7 +2,19 @@ package com.wedu.exam_creation.question.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyBoolean;
+import static org.mockito.Mockito.anyList;
+import static org.mockito.Mockito.anyLong;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.wedu.exam_creation.ai.usecase.AIQuestionGenerationService;
@@ -12,8 +24,13 @@ import com.wedu.exam_creation.common.dto.chapter.response.ChapterResponseDTO;
 import com.wedu.exam_creation.common.dto.chapter.response.LessonDataResponseDTO;
 import com.wedu.exam_creation.common.dto.exam.response.ExamGeneratedDTO;
 import com.wedu.exam_creation.common.dto.question.NewQuestionDTO;
-import com.wedu.exam_creation.common.dto.question.response.*;
+import com.wedu.exam_creation.common.dto.question.response.ContentDTO;
+import com.wedu.exam_creation.common.dto.question.response.PendingQuestionDTO;
+import com.wedu.exam_creation.common.dto.question.response.PendingQuestionPageDTO;
+import com.wedu.exam_creation.common.dto.question.response.QuestionDTO;
+import com.wedu.exam_creation.common.dto.question.response.QuestionReviewStateDTO;
 import com.wedu.exam_creation.common.dto.user.response.CommonUserResponseAllDTO;
+import com.wedu.exam_creation.common.exception.AIGenerationException;
 import com.wedu.exam_creation.common.exception.ConflictException;
 import com.wedu.exam_creation.common.exception.InternalServerException;
 import com.wedu.exam_creation.common.exception.NotFoundException;
@@ -28,6 +45,7 @@ import com.wedu.exam_creation.questionReview.usecase.QuestionReviewService;
 import com.wedu.exam_creation.user.usecase.UserService;
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -339,6 +357,7 @@ class QuestionServiceTest {
         QuestionEntity matching =
                 QuestionEntity.builder()
                         .id("bank-1")
+                        .chapterId("chapter")
                         .lessonId("lesson")
                         .exerciseType("exercise")
                         .difficultyLevel("difficulty")
@@ -553,5 +572,107 @@ class QuestionServiceTest {
                 .isInstanceOf(
                         org.springframework.transaction.IllegalTransactionStateException.class);
         verifyNoInteractions(repository, mapper, reviews);
+    }
+
+    @Test
+    @DisplayName("trả về bốn câu đúng sai khi ngân hàng có ba câu và AI bổ sung một câu")
+    void test_generateExamQuestions_030() throws Exception {
+        List<ExamMatrixDetailDTO> trueFalseMatrix =
+                List.of(
+                        new ExamMatrixDetailDTO(
+                                "chapter",
+                                "lesson",
+                                "exercise",
+                                "difficulty",
+                                "outcome",
+                                "Đúng sai",
+                                4));
+        List<QuestionEntity> bank =
+                IntStream.range(0, 3)
+                        .mapToObj(
+                                i ->
+                                        QuestionEntity.builder()
+                                                .id("bank-" + i)
+                                                .chapterId("chapter")
+                                                .lessonId("lesson")
+                                                .exerciseType("exercise")
+                                                .difficultyLevel("difficulty")
+                                                .questionType("Đúng sai")
+                                                .learningOutcomes(List.of("outcome"))
+                                                .build())
+                        .toList();
+        when(repository.findByLessonIds(List.of("lesson"))).thenReturn(bank);
+        AIQuestionResponseDTO generated =
+                new AIQuestionResponseDTO(
+                        "chapter",
+                        "lesson",
+                        "exercise",
+                        "difficulty",
+                        "outcome",
+                        "Đúng sai",
+                        new ContentDTO(),
+                        List.of());
+        when(ai.generateQuestions(anyList())).thenReturn(List.of(generated));
+        ExamGeneratedDTO result = service.generateExamQuestions("PLUS", chapters, trueFalseMatrix);
+        assertThat(result.getQuestions())
+                .singleElement()
+                .satisfies(
+                        group -> {
+                            assertThat(group.getQuestionIds())
+                                    .hasSize(4)
+                                    .contains("bank-0", "bank-1", "bank-2");
+                        });
+        assertThat(result.getPendingQuestions()).hasSize(1);
+        ArgumentCaptor<List<GenerateQuestionRequestDTO>> requests = ArgumentCaptor.captor();
+        verify(ai).generateQuestions(requests.capture());
+        assertThat(requests.getValue())
+                .singleElement()
+                .satisfies(
+                        request -> {
+                            assertThat(request.getNumberOfQuestions()).isEqualTo(1);
+                            assertThat(request.getQuestionType()).isEqualTo("Đúng sai");
+                        });
+    }
+
+    @Test
+    @DisplayName("trả về AIGenerationException khi AI sinh thiếu hoặc thừa câu yêu cầu")
+    void test_generateExamQuestions_031() throws Exception {
+        givenBankWithoutMatch();
+        AIQuestionResponseDTO generated =
+                new AIQuestionResponseDTO(
+                        "chapter",
+                        "lesson",
+                        "exercise",
+                        "difficulty",
+                        "outcome",
+                        "type",
+                        new ContentDTO(),
+                        List.of());
+        when(ai.generateQuestions(anyList())).thenReturn(List.of(), List.of(generated, generated));
+        for (int i = 0; i < 2; i++) {
+            assertThatThrownBy(() -> service.generateExamQuestions("PLUS", chapters, matrix))
+                    .isInstanceOf(AIGenerationException.class);
+        }
+        verify(repository, never()).saveQuestions(anyList());
+    }
+
+    @Test
+    @DisplayName("trả về AIGenerationException khi AI trả câu hỏi sai loại")
+    void test_generateExamQuestions_032() throws Exception {
+        givenBankWithoutMatch();
+        AIQuestionResponseDTO generated =
+                new AIQuestionResponseDTO(
+                        "chapter",
+                        "lesson",
+                        "exercise",
+                        "difficulty",
+                        "outcome",
+                        "Đúng sai",
+                        new ContentDTO(),
+                        List.of());
+        when(ai.generateQuestions(anyList())).thenReturn(List.of(generated));
+        assertThatThrownBy(() -> service.generateExamQuestions("PLUS", chapters, matrix))
+                .isInstanceOf(AIGenerationException.class);
+        verify(repository, never()).saveQuestions(anyList());
     }
 }

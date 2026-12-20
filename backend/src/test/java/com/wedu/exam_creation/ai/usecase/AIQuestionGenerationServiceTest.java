@@ -2,7 +2,17 @@ package com.wedu.exam_creation.ai.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.*;
+import static org.hamcrest.Matchers.containsString;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyString;
+import static org.mockito.Mockito.argThat;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
@@ -103,6 +113,14 @@ class AIQuestionGenerationServiceTest {
     @DisplayName("trả về câu hỏi đã giải mã và ghi nhận usage khi DeepSeek trả phản hồi hợp lệ")
     void test_generateQuestions_005() throws JsonProcessingException {
         server.expect(requestTo("https://provider.invalid/chat/completions"))
+                .andExpect(
+                        jsonPath(
+                                "$.messages[0].content",
+                                containsString("Mỗi câu hỏi gồm đúng 4 mệnh đề")))
+                .andExpect(
+                        jsonPath(
+                                "$.messages[0].content",
+                                containsString("giữ nguyên thứ tự các yêu cầu")))
                 .andRespond(
                         withSuccess(
                                 """

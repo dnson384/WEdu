@@ -7,12 +7,18 @@ import com.wedu.exam_creation.common.dto.draft.response.ChapterDraftDTO;
 import com.wedu.exam_creation.common.dto.draft.response.DraftDTO;
 import com.wedu.exam_creation.common.dto.draft.response.LessonDraftDTO;
 import com.wedu.exam_creation.common.dto.draft.response.MatrixDetailItemDTO;
-import com.wedu.exam_creation.common.dto.exam.response.*;
+import com.wedu.exam_creation.common.dto.exam.response.ExamDetailDTO;
+import com.wedu.exam_creation.common.dto.exam.response.ExamGeneratedDTO;
+import com.wedu.exam_creation.common.dto.exam.response.ExamMatrixDTO;
+import com.wedu.exam_creation.common.dto.exam.response.ExamPracticeSourceDTO;
+import com.wedu.exam_creation.common.dto.exam.response.ExamQuestionGeneratedDTO;
 import com.wedu.exam_creation.common.dto.question.NewQuestionDTO;
 import com.wedu.exam_creation.common.dto.question.response.QuestionDTO;
+import com.wedu.exam_creation.common.exception.BadRequestException;
 import com.wedu.exam_creation.common.exception.InternalServerException;
 import com.wedu.exam_creation.common.exception.NotFoundException;
 import com.wedu.exam_creation.common.exception.UnprocessableEntityException;
+import com.wedu.exam_creation.common.util.MatrixAllocation;
 import com.wedu.exam_creation.draft.usecase.DraftService;
 import com.wedu.exam_creation.exam.domain.entity.ChapterExamEntity;
 import com.wedu.exam_creation.exam.domain.entity.ExamEntity;
@@ -29,7 +35,11 @@ import com.wedu.exam_creation.question.usecase.QuestionService;
 import com.wedu.exam_creation.storage.service.S3Service;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -71,9 +81,12 @@ public class ExamUsecase {
         if (draft.getQuestionsCount() == null
                 || draft.getQuestionsCount() < 3
                 || !PracticeModels.TYPES.equals(draft.getQuestionTypes())) {
-            throw new com.wedu.exam_creation.common.exception.BadRequestException(
+            throw new BadRequestException(
                     "Nháp cũ chưa đủ ba loại câu. Vui lòng tạo lại cấu hình đề");
         }
+
+        MatrixAllocation.validateMatrix(
+                draft.getChapters(), draft.getQuestionTypes(), draft.getQuestionsCount(), true);
 
         List<ChapterExamEntity> chaptersExam = new ArrayList<>();
 
@@ -117,6 +130,7 @@ public class ExamUsecase {
         }
 
         List<ExamQuestionGeneratedDTO> questions = examGeneratedResult.getQuestions();
+        validateGeneratedQuestions(examMatrixDetailDTOS, examGeneratedResult, accountType);
 
         ExamEntity payload =
                 new ExamEntity(
@@ -143,6 +157,38 @@ public class ExamUsecase {
         List<String> errors = examGeneratedResult.getErrors();
 
         return new ExamGeneratedResponseDTO(examId, errors);
+    }
+
+    private record QuestionGroup(String type, String level) {}
+
+    private void validateGeneratedQuestions(
+            List<ExamMatrixDetailDTO> details, ExamGeneratedDTO result, String accountType) {
+        Map<QuestionGroup, Integer> expected = new HashMap<>();
+        for (ExamMatrixDetailDTO detail : details) {
+            expected.merge(
+                    new QuestionGroup(detail.getQuestionType(), detail.getDifficultyLevel()),
+                    detail.getLimit(),
+                    Integer::sum);
+        }
+        Map<QuestionGroup, Integer> actual = new HashMap<>();
+        Set<String> ids = new HashSet<>();
+        for (ExamQuestionGeneratedDTO group : result.getQuestions()) {
+            QuestionGroup key =
+                    new QuestionGroup(group.getQuestionType(), group.getDifficultyLevel());
+            int count = actual.merge(key, group.getQuestionIds().size(), Integer::sum);
+            if (count > expected.getOrDefault(key, 0)) throw invalidGeneration();
+            for (String id : group.getQuestionIds()) {
+                if (id == null || !ids.add(id)) throw invalidGeneration();
+            }
+        }
+        if (!expected.equals(actual)
+                && ("PLUS".equals(accountType) || result.getErrors().isEmpty()))
+            throw invalidGeneration();
+    }
+
+    private InternalServerException invalidGeneration() {
+        return new InternalServerException(
+                "Kết quả sinh đề không khớp với phân bổ câu hỏi trong ma trận");
     }
 
     public List<ExamDTO> getAllUserExams(String userId) {
