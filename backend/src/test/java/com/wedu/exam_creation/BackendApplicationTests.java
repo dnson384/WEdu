@@ -10,6 +10,9 @@ import com.wedu.exam_creation.payment.infrastructure.AdminTransactionIndexConfig
 import com.wedu.exam_creation.payment.infrastructure.VnpayProperties;
 import com.wedu.exam_creation.payment.usecase.PaymentStorageMigrationUsecase;
 import com.wedu.exam_creation.practice.domain.IPracticeRepository;
+import com.wedu.exam_creation.user.infrastructure.UserIndexConfig;
+import com.wedu.exam_creation.user.infrastructure.repository.UserRepositoryImpl;
+import com.wedu.exam_creation.user.usecase.UserJobs;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -43,9 +46,15 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class BackendApplicationTests {
     @Autowired private VnpayProperties vnpayProperties;
 
+    @Autowired private UserJobs userJobs;
+
     @MockitoBean private MongoClient mongoClient;
 
     @MockitoBean private IPracticeRepository practiceRepository;
+
+    @MockitoBean private UserRepositoryImpl userRepository;
+
+    @MockitoBean private UserIndexConfig userIndexConfig;
 
     @MockitoBean private AuthIndexConfig authIndexConfig;
 
@@ -61,5 +70,6 @@ class BackendApplicationTests {
     void contextLoads() {
         assertThat(vnpayProperties.isEnabled()).isFalse();
         assertThat(vnpayProperties.available()).isFalse();
+        assertThat(userJobs).isNotNull();
     }
 }

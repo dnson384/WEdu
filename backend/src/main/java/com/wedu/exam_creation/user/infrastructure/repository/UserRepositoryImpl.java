@@ -93,6 +93,19 @@ public class UserRepositoryImpl implements IUserRepository {
                 id, new Update().set("accountType", "PLUS").set("plusExpiresAt", expiresAt));
     }
 
+    @Override
+    public long expirePlusAccounts(Instant now) {
+        Query expired =
+                Query.query(
+                        Criteria.where("accountType")
+                                .is("PLUS")
+                                .and("plusExpiresAt")
+                                .ne(null)
+                                .lte(now));
+        Update downgrade = new Update().set("accountType", "FREE").set("updatedAt", now);
+        return mongoTemplate.updateMulti(expired, downgrade, UserDocument.class).getModifiedCount();
+    }
+
     private UserEntity updateOnly(String id, Update update) {
         return mapper.toEntity(
                 mongoTemplate.findAndModify(
