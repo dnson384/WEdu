@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.wedu.exam_creation.common.exception.BadRequestException;
+import com.wedu.exam_creation.common.util.MatrixAllocation;
 import com.wedu.exam_creation.practice.domain.ExamAttemptEntity;
 import com.wedu.exam_creation.practice.domain.PracticeModels.Answer;
 import com.wedu.exam_creation.practice.domain.PracticeModels.Question;
@@ -173,7 +174,7 @@ public class PracticeRules {
                             .filter(item -> item.type().equals(q.type()))
                             .count();
             BigDecimal maximum =
-                    BigDecimal.valueOf("Đúng sai".equals(q.type()) ? 4 : 3)
+                    MatrixAllocation.pointsForType(q.type())
                             .divide(BigDecimal.valueOf(count), 16, RoundingMode.HALF_UP);
             Response response =
                     attempt.getResponses().stream()

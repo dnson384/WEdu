@@ -1,5 +1,13 @@
 # Kiến trúc WEdu hiện tại
 
+## Chấm điểm theo tỷ lệ định dạng 45/40/15 — 2026-12-21
+
+PracticeRules dùng cấu hình tỷ lệ định dạng chung trong [MatrixAllocation.pointsForType](../backend/src/main/java/com/wedu/exam_creation/common/util/MatrixAllocation.java). Backend vẫn là nơi tính điểm, frontend đọc Score.earned/maximum và total từ result. Transaction, claim, cache đánh giá AI và persistence vẫn theo luồng practice hiện tại.
+
+## Phân bổ lệnh hỏi khi tạo đề — 2026-12-21
+
+Backend dùng [MatrixAllocation](../backend/src/main/java/com/wedu/exam_creation/common/util/MatrixAllocation.java) chung cho thuật toán draft và đối soát exam, giữ ranh giới DTO/service, selectedCount và limit theo số câu thực tế. [QuestionService](../backend/src/main/java/com/wedu/exam_creation/question/usecase/QuestionService.java) kiểm tra AI theo thứ tự request trước khi ExamPersistenceService ghi transaction câu chờ duyệt/review/Exam. Frontend hai hàm transform matrix dùng [questionCommandCount](../frontend/presentation/utils/questionCommandCount.ts). Exporter [MatrixExportData](../exporter-service/src/routes/exporter/usecase/util/MatrixExportData.ts) quy đổi tại bước chuẩn bị dữ liệu cả hai bảng. Không thêm dependency, route hoặc persistence.
+
 ## Worker hết hạn PLUS — 2026-12-20
 
 UserJobs thuộc user/usecase, sử dụng Clock UTC từ AppConfig và IUserRepository.expirePlusAccounts; UserRepositoryImpl thực hiện partial conditional updateMulti. Spring scheduling được bật độc lập cờ payment, dùng scheduler hiện có. UserIndexConfig tạo index compound trên Users khi ApplicationReadyEvent. Giữ mapper kiểm tra quyền hiệu lực và transaction cấp PLUS từ payment hiện hành. [Job](../backend/src/main/java/com/wedu/exam_creation/user/usecase/UserJobs.java).

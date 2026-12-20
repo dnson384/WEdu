@@ -40,7 +40,7 @@ function headerRows(data: MatrixExportData, detailed: boolean): TableRow[] {
   return [
     row([
       ...fixed.map((text) => heading(text, 1, 4)),
-      heading(detailed ? "Số câu hỏi ở các mức độ đánh giá" : "Mức độ đánh giá", count),
+      heading(detailed ? "Số lệnh hỏi ở các mức độ đánh giá" : "Mức độ đánh giá", count),
       ...(!detailed ? [heading("Tổng", data.levels.length, 3), heading("Tỷ lệ % điểm", 1, 4)] : []),
     ], true),
     row([heading(data.questionTypes.length === 3 ? "TNKQ" : "Loại câu hỏi", count)], true),
@@ -88,7 +88,7 @@ function bodyRows(data: MatrixExportData, detailed: boolean): TableRow[] {
     cells.push(...item.counts.map((count) => cell(String(count))));
     if (!detailed) {
       cells.push(...levelTotals(item.counts, data.levels.length).map((count) => cell(String(count))),
-        cell(formatMatrixNumber(percentageForCount(sumCounts(item.counts), data.totalQuestions))));
+        cell(formatMatrixNumber(percentageForCount(sumCounts(item.counts), data.totalCommands))));
     }
     return row(cells);
   });
@@ -105,16 +105,16 @@ function summaryRows(data: MatrixExportData, detailed: boolean): TableRow[] {
   const typeTotals = data.questionTypes.map((_, index) =>
     sumCounts(counts.slice(index * data.levels.length, (index + 1) * data.levels.length)));
   return [
-    row([label("Tổng số câu"), ...counts.map((count) => cell(String(count), { bold: true })),
+    row([label("Tổng số lệnh hỏi"), ...counts.map((count) => cell(String(count), { bold: true })),
       ...(!detailed ? [...totals.map((count) => cell(String(count), { bold: true })),
-        cell(formatMatrixNumber(percentageForCount(totalCount, data.totalQuestions)), { bold: true })] : [])]),
+        cell(formatMatrixNumber(percentageForCount(totalCount, data.totalCommands)), { bold: true })] : [])]),
     row([label("Tổng số điểm"), ...typeTotals.map((count) => cell(
-      formatMatrixNumber(pointsForCount(count, data.totalQuestions)), { span: data.levels.length, bold: true })),
-      ...(!detailed ? [...totals.map((count) => cell(formatMatrixNumber(pointsForCount(count, data.totalQuestions)), { bold: true })), cell("")] : [])]),
+      formatMatrixNumber(pointsForCount(count, data.totalCommands)), { span: data.levels.length, bold: true })),
+      ...(!detailed ? [...totals.map((count) => cell(formatMatrixNumber(pointsForCount(count, data.totalCommands)), { bold: true })), cell("")] : [])]),
     row([label("Tỷ lệ %"), ...typeTotals.map((count) => cell(
-      formatMatrixNumber(percentageForCount(count, data.totalQuestions)), { span: data.levels.length, bold: true })),
-      ...(!detailed ? [...totals.map((count) => cell(formatMatrixNumber(percentageForCount(count, data.totalQuestions)), { bold: true })),
-        cell(formatMatrixNumber(percentageForCount(totalCount, data.totalQuestions)), { bold: true })] : [])]),
+      formatMatrixNumber(percentageForCount(count, data.totalCommands)), { span: data.levels.length, bold: true })),
+      ...(!detailed ? [...totals.map((count) => cell(formatMatrixNumber(percentageForCount(count, data.totalCommands)), { bold: true })),
+        cell(formatMatrixNumber(percentageForCount(totalCount, data.totalCommands)), { bold: true })] : [])]),
   ];
 }
 

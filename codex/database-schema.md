@@ -1,5 +1,9 @@
 # MongoDB schema và trạng thái dữ liệu
 
+## Phân bổ lệnh hỏi khi tạo đề — 2026-12-21
+
+Giữ nguyên collections/fields và kiểu Integer của questionsCount, matrix.selectedCount, matrixDetails.selectedCount. Với cấu hình tạo đề mới, Drafts.questionsCount biểu thị N lệnh hỏi. selectedCount luôn lưu số câu thực tế cả Drafts lẫn Exams. Trọng số đúng/sai 4 được quy đổi khi tính quota và khi hiển thị/xuất ma trận, options và questionIds lưu như cũ. Không backfill đề hay nháp cũ. Nháp cũ được sinh lại qua luồng tạo đề khi cần. [MatrixAllocation](../backend/src/main/java/com/wedu/exam_creation/common/util/MatrixAllocation.java).
+
 ## Users.accountType hết hạn PLUS — 2026-12-20
 
 UserRepositoryImpl.expirePlusAccounts(now) dùng updateMulti với accountType=PLUS, plusExpiresAt khác null và <= now; cập nhật accountType=FREE, updatedAt=now. Giữ plusExpiresAt cũ và các field khác. UserIndexConfig tạo index non-unique {accountType:1,plusExpiresAt:1} cho collection Users khi ứng dụng sẵn sàng. Giá trị FREE được lưu tự động khi worker chạy, không yêu cầu chạy migration riêng. PLUS/null legacy tiếp tục có hiệu lực. [Repository](../backend/src/main/java/com/wedu/exam_creation/user/infrastructure/repository/UserRepositoryImpl.java), [index](../backend/src/main/java/com/wedu/exam_creation/user/infrastructure/UserIndexConfig.java).

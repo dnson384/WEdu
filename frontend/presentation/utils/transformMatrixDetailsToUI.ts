@@ -1,3 +1,4 @@
+import { questionCommandCount } from "./questionCommandCount";
 import { MatrixDetailsItems } from "@/domain/entities/draft.entity";
 
 export type GroupedMatrixDetails = {
@@ -28,7 +29,10 @@ export const transformMatrixDetailsToUI = (
     if (!acc[difficultyLevel][learningOutcome][questionType]) {
       acc[difficultyLevel][learningOutcome][questionType] = 0;
     }
-    acc[difficultyLevel][learningOutcome][questionType] += selectedCount;
+    acc[difficultyLevel][learningOutcome][questionType] += questionCommandCount(
+      questionType,
+      selectedCount,
+    );
 
     return acc;
   }, {} as GroupedMatrixDetails);

@@ -71,7 +71,7 @@ export default function useAlreadyStructure() {
     }
 
     if (!Number.isInteger(questionsCount) || questionsCount < 3) {
-      setErrorMessage("Phải có ít nhất 3 câu hỏi");
+      setErrorMessage("Phải có ít nhất 3 lệnh hỏi");
       return;
     }
 

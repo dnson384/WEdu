@@ -141,7 +141,8 @@ export default function useSelectLessonPage(chapters: ChapterEntity[]) {
       del: prevLessonIds.filter((id) => !selectedLessonIds.includes(id)),
     };
 
-    if (payload.add.length === 0 && payload.del.length === 0) {
+    const hasChanges = payload.add.length > 0 || payload.del.length > 0;
+    if (!hasChanges && !isLastChapter) {
       startNavigation(() => router.push(nextUrl));
       return;
     }
@@ -150,11 +151,9 @@ export default function useSelectLessonPage(chapters: ChapterEntity[]) {
     setIsSubmitting(true);
 
     try {
-      const updateLessonsResult = await draftService.updateLessons(
-        draftId,
-        chapterId,
-        payload,
-      );
+      const updateLessonsResult =
+        !hasChanges ||
+        (await draftService.updateLessons(draftId, chapterId, payload));
       if (updateLessonsResult) {
         const generateMatrixResult = await draftService.generateMatrix(draftId);
         if (generateMatrixResult) {

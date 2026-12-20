@@ -1,5 +1,13 @@
 # Source catalogue WEdu
 
+## Chấm điểm theo tỷ lệ định dạng 45/40/15 — 2026-12-21
+
+[MatrixAllocation.pointsForType](../backend/src/main/java/com/wedu/exam_creation/common/util/MatrixAllocation.java) là symbol dùng chung cho điểm phần theo cấu hình tỷ lệ định dạng. [PracticeRules.grade](../backend/src/main/java/com/wedu/exam_creation/practice/usecase/PracticeRules.java) gọi symbol này trong luồng chấm. [MatrixAllocationTest](../backend/src/test/java/com/wedu/exam_creation/common/util/MatrixAllocationTest.java), [PracticeRulesTest](../backend/src/test/java/com/wedu/exam_creation/practice/usecase/PracticeRulesTest.java) và [PracticeGradingServiceTest](../backend/src/test/java/com/wedu/exam_creation/practice/usecase/PracticeGradingServiceTest.java) bao phủ điểm mới, số lượng động và chấm lại.
+
+## Phân bổ lệnh hỏi khi tạo đề — 2026-12-21
+
+Thêm [MatrixAllocation](../backend/src/main/java/com/wedu/exam_creation/common/util/MatrixAllocation.java) (weight, allocate, validateMatrix, Allocation), [MatrixAllocationTest](../backend/src/test/java/com/wedu/exam_creation/common/util/MatrixAllocationTest.java), [questionCommandCount](../frontend/presentation/utils/questionCommandCount.ts). DraftUtil thêm validateMatrix, thay createMatrixConfig/createLevelConfig bằng utility chung. MatrixExportData.totalQuestions đổi thành totalCommands trong exporter nội bộ. Wire DTO giữ nguyên.
+
 ## Gộp result vào ExamAttempts — 2026-12-20
 
 - [ExamAttemptDocument](../backend/src/main/java/com/wedu/exam_creation/practice/infrastructure/document/ExamAttemptDocument.java): thêm result nhúng, bỏ resultId/scores cấp ngoài.
@@ -592,6 +600,7 @@ Bằng chứng: [QuestionService](../backend/src/main/java/com/wedu/exam_creatio
 
 | Layer / thư mục | Symbols / source |
 | --- | --- |
+| `util` | [MatrixAllocation](../backend/src/main/java/com/wedu/exam_creation/common/util/MatrixAllocation.java) |
 | `domain/entity` | [MatrixItemEntity](../backend/src/main/java/com/wedu/exam_creation/common/domain/entity/MatrixItemEntity.java), [MatrixDetailItemEntity](../backend/src/main/java/com/wedu/exam_creation/common/domain/entity/MatrixDetailItemEntity.java) |
 | `infrastructure/document` | [MatrixItemDocument](../backend/src/main/java/com/wedu/exam_creation/common/infrastructure/document/MatrixItemDocument.java), [MatrixDetailItemDocument](../backend/src/main/java/com/wedu/exam_creation/common/infrastructure/document/MatrixDetailItemDocument.java) |
 | `dto/ai/request` | [GenerateQuestionRequestDTO](../backend/src/main/java/com/wedu/exam_creation/common/dto/ai/request/GenerateQuestionRequestDTO.java) |
@@ -863,7 +872,7 @@ Hook mới [useQuestionFiles](../frontend/presentation/hooks/Moderator/useQuesti
 | `hooks/QuestionBank` | [useUploadToQuestionBank](../frontend/presentation/hooks/QuestionBank/useUploadToQuestionBank.ts) |
 | `schemas` | [auth.schema](../frontend/presentation/schemas/auth.schema.ts), [draft.schema](../frontend/presentation/schemas/draft.schema.ts), [export.schema](../frontend/presentation/schemas/export.schema.ts), [generate.schema](../frontend/presentation/schemas/generate.schema.ts) |
 | `services` | [AdminService](../frontend/presentation/services/AdminService.ts), [AuthService](../frontend/presentation/services/AuthService.ts), [ChapterService](../frontend/presentation/services/ChapterService.ts), [DraftService](../frontend/presentation/services/DraftService.ts), [ExamService](../frontend/presentation/services/ExamService.ts), [ExportService](../frontend/presentation/services/ExportService.ts), [ModeratorService](../frontend/presentation/services/ModeratorService.ts), [StorageService](../frontend/presentation/services/StorageService.ts), [UserService](../frontend/presentation/services/UserService.ts) |
-| `utils` | [transformExamResToUI](../frontend/presentation/utils/transformExamResToUI.ts), [transformMatrixDetailsToUI](../frontend/presentation/utils/transformMatrixDetailsToUI.ts), [transformMatrixToUI](../frontend/presentation/utils/transformMatrixToUI.ts) |
+| `utils` | [questionCommandCount](../frontend/presentation/utils/questionCommandCount.ts), [transformExamResToUI](../frontend/presentation/utils/transformExamResToUI.ts), [transformMatrixDetailsToUI](../frontend/presentation/utils/transformMatrixDetailsToUI.ts), [transformMatrixToUI](../frontend/presentation/utils/transformMatrixToUI.ts) |
 
 ### Frontend `services`
 
@@ -935,7 +944,7 @@ Test tồn tại không đồng nghĩa pass. Snapshot cũ ghi nhận ModeratorQu
 | `com/wedu/exam_creation/importer/infrastructure/pandoc` | [PandocConverterTest](../backend/src/test/java/com/wedu/exam_creation/importer/infrastructure/pandoc/PandocConverterTest.java) |
 | `com/wedu/exam_creation/importer/infrastructure/pandoc/helper` | [BulletListExtractorTest](../backend/src/test/java/com/wedu/exam_creation/importer/infrastructure/pandoc/helper/BulletListExtractorTest.java), [HeaderExtractorTest](../backend/src/test/java/com/wedu/exam_creation/importer/infrastructure/pandoc/helper/HeaderExtractorTest.java), [IsArrayEqualTest](../backend/src/test/java/com/wedu/exam_creation/importer/infrastructure/pandoc/helper/IsArrayEqualTest.java), [ParaExtractorTest](../backend/src/test/java/com/wedu/exam_creation/importer/infrastructure/pandoc/helper/ParaExtractorTest.java), [TitleExtractorTest](../backend/src/test/java/com/wedu/exam_creation/importer/infrastructure/pandoc/helper/TitleExtractorTest.java) |
 | `com/wedu/exam_creation/common/exception` | [GlobalExceptionHandlerTest](../backend/src/test/java/com/wedu/exam_creation/common/exception/GlobalExceptionHandlerTest.java) |
-| `com/wedu/exam_creation/common/util` | [EmailNormalizerTest](../backend/src/test/java/com/wedu/exam_creation/common/util/EmailNormalizerTest.java) |
+| `com/wedu/exam_creation/common/util` | [MatrixAllocationTest](../backend/src/test/java/com/wedu/exam_creation/common/util/MatrixAllocationTest.java), [EmailNormalizerTest](../backend/src/test/java/com/wedu/exam_creation/common/util/EmailNormalizerTest.java) |
 | `com/wedu/exam_creation/common/dto/user/mapper` | [UserCommonDTOMapperTest](../backend/src/test/java/com/wedu/exam_creation/common/dto/user/mapper/UserCommonDTOMapperTest.java) |
 | `com/wedu/exam_creation/draft/controller` | [DraftControllerTest](../backend/src/test/java/com/wedu/exam_creation/draft/controller/DraftControllerTest.java) |
 | `com/wedu/exam_creation/draft/usecase` | [DraftUsecaseTest](../backend/src/test/java/com/wedu/exam_creation/draft/usecase/DraftUsecaseTest.java), [DraftServiceTest](../backend/src/test/java/com/wedu/exam_creation/draft/usecase/DraftServiceTest.java) |

@@ -1,5 +1,13 @@
 # API reference WEdu
 
+## Chấm điểm theo tỷ lệ định dạng 45/40/15 — 2026-12-21
+
+Contract AttemptDetail.result và Score giữ các trường đã có. Score.maximum tính từ điểm cố định phần 4,5/4/1,5 chia số câu thuộc định dạng trong snapshot lần làm. Score.earned tính theo quy tắc hiện hành, result.total làm tròn hai chữ số trên thang 10. Lịch sử trả các giá trị đã lưu; công thức mới áp dụng khi chấm hoặc chấm lại. [PracticeRules.grade](../backend/src/main/java/com/wedu/exam_creation/practice/usecase/PracticeRules.java).
+
+## Phân bổ lệnh hỏi khi tạo đề — 2026-12-21
+
+Giữ route và kiểu HTTP hiện tại. CreateDraftDTO.questionsCount là N lệnh hỏi động. DraftDTO/ExamMatrixDTO matrix và matrixDetails.selectedCount vẫn là số câu thực tế. ExamMatrixDetailDTO.limit và GenerateQuestionRequestDTO.numberOfQuestions cũng là số câu thực tế. PUT generate-matrix-details và POST /exam/generate/{draftId} trả 400 khi ma trận không phù hợp phân bổ mới hoặc đặc tả không khớp (ở bước tạo đề). AI sai số lượng/metadata trả lỗi sinh AI 500 trước ghi. Kết quả đề sai nhóm hoặc vượt quota trả 500, FREE thiếu có errors vẫn trả examId. Express POST /exporter/matrix giữ payload cũ, tính count theo lệnh hỏi. N là tổng selectedCount có trọng số 1/4/1. [MatrixAllocation](../backend/src/main/java/com/wedu/exam_creation/common/util/MatrixAllocation.java).
+
 ## Kết quả practice nhúng — 2026-12-20
 
 Gộp ExamResults vào ExamAttempts.result chỉ thay đổi cách lưu dữ liệu. AttemptDetail.result vẫn gồm status, total, scores, gradedAt; API, DTO và frontend giữ nguyên contract đã triển khai.
@@ -105,7 +113,7 @@ Next: POST /api/auth/register202; GET /api/auth/verification; POST /api/auth/ver
 
 Java common [ExamMatrixDTO](../backend/src/main/java/com/wedu/exam_creation/common/dto/exam/response/ExamMatrixDTO.java) dùng cùng wire shape. Không thay endpoint `/exam` hoặc database schema. [Inventory/validation](matrix-export-implementation-report.md).
 
-Output style cập nhật theo docs/format_file_ma_tran_de.docx, wire shape giữ nguyên. Exporter nhóm số câu vào header loại câu × Biết/Hiểu/Vận dụng và gộp Vận dụng cao vào Vận dụng; bổ sung tổng số câu/điểm/tỷ lệ. Điểm từng nhóm=count×10/N, tỷ lệ=count×100/N, N=tổng matrix.selectedCount; N=0 trả 0; hiển thị tối đa 2 chữ số thập phân. Không thêm điểm vào payload/API hoặc cập nhật dữ liệu lưu.
+Output style cập nhật theo docs/format_file_ma_tran_de.docx, wire shape giữ nguyên. Exporter nhóm lệnh hỏi vào header loại câu × Biết/Hiểu/Vận dụng và gộp Vận dụng cao vào Vận dụng; bổ sung tổng số lệnh hỏi/điểm/tỷ lệ. Điểm từng nhóm=count×10/N, tỷ lệ=count×100/N, N=tổng matrix.selectedCount có trọng số theo định dạng; N=0 trả 0; hiển thị tối đa 2 chữ số thập phân. Không thêm điểm vào payload/API hoặc cập nhật dữ liệu lưu.
 
 ## Refund APIs — 2026-11-09
 

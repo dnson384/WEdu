@@ -1,5 +1,13 @@
 # Bản đồ module, symbols và API
 
+## Chấm điểm theo tỷ lệ định dạng 45/40/15 — 2026-12-21
+
+PracticeSubmissionService và PracticeJobs → PracticeGradingService.grade → [PracticeRules.grade](../backend/src/main/java/com/wedu/exam_creation/practice/usecase/PracticeRules.java) → [MatrixAllocation.pointsForType](../backend/src/main/java/com/wedu/exam_creation/common/util/MatrixAllocation.java). Cùng tỷ lệ TYPE_RATIOS được thuật toán phân bổ đề và điểm tối đa từng định dạng sử dụng. Score.maximum và Score.earned tiếp tục lấy từ kết quả backend.
+
+## Phân bổ lệnh hỏi khi tạo đề — 2026-12-21
+
+DraftUsecase.generateMatrix → [DraftUtil](../backend/src/main/java/com/wedu/exam_creation/draft/usecase/util/DraftUtil.java).generateMatrix → [MatrixAllocation](../backend/src/main/java/com/wedu/exam_creation/common/util/MatrixAllocation.java).allocate. DraftUsecase.generateMatrixDetails kiểm tra quota trước, tổng ô đặc tả sau. [ExamUsecase](../backend/src/main/java/com/wedu/exam_creation/exam/usecase/ExamUsecase.java).generateExam → MatrixAllocation.validateMatrix → QuestionService.generateExamQuestions (limit và missingCount là số câu) → đối soát ID/nhóm → ExamPersistenceService.save. [questionCommandCount](../frontend/presentation/utils/questionCommandCount.ts) dùng chung ở transformMatrixToUI/transformMatrixDetailsToUI. Hook useSelectLessonPage sinh lại khi tiếp tục từ chương cuối để nháp cũ có đường chuyển sang phân bổ mới. [MatrixExportData](../exporter-service/src/routes/exporter/usecase/util/MatrixExportData.ts).prepareMatrixExport tính totalCommands và nhóm số lệnh hỏi.
+
 ## Đồng bộ hết hạn PLUS — 2026-12-20
 
 UserJobs.expirePlusAccounts → IUserRepository.expirePlusAccounts(Instant) → UserRepositoryImpl.expirePlusAccounts → MongoTemplate.updateMulti(Users). UserIndexConfig.indexes → compound index accountType/plusExpiresAt. Job dùng Clock hiện có; PlusEntitlement.effectiveType vẫn bảo vệ quyền ở ranh giới đọc DTO. [Schema](database-schema.md#usersaccounttype-hết-hạn-plus--2026-12-20).
@@ -140,7 +148,7 @@ Exam page → `useExam.handleExportMatrix` → `ExportService.exportMatrix` → 
 
 `ExportMatrixRequestDTO` và frontend `ExportMatrixPayload` kiểm tra đầu vào; `UnprocessableEntityException`/GlobalExceptionHandler trả 422 khi thiếu snapshot. `isMatrixWordPayload` kiểm tra payload Express. Frontend `downloadBlob` dùng chung cho xuất đề và ma trận; hook quản lý khóa thao tác/lỗi Blob JSON. [Danh sách file/symbol](matrix-export-implementation-report.md), [contract](api-reference.md#xuất-ma-trận-đề--2026-11-12).
 
-Style theo mẫu: `GenerateMatrixWordFileUsecase` → [prepareMatrixExport](../exporter-service/src/routes/exporter/usecase/util/MatrixExportData.ts) chuẩn bị `MatrixExportData/MatrixExportRow`, nhóm snapshot và ánh xạ mức độ → builders render header/body/summary dùng chung. Utility có `sumCounts`, `levelTotals`, `pointsForCount`, `percentageForCount`, `formatMatrixNumber`; N từ matrix dùng chung cho hai bảng, không tính điểm trong Java/FE. `buildMatrixTable/buildMatrixDetailsTable` nay nhận MatrixExportData thay raw payload; wire DTO không đổi.
+Style theo mẫu: `GenerateMatrixWordFileUsecase` → [prepareMatrixExport](../exporter-service/src/routes/exporter/usecase/util/MatrixExportData.ts) chuẩn bị `MatrixExportData/MatrixExportRow`, nhóm snapshot và ánh xạ mức độ → builders render header/body/summary dùng chung. Utility có `sumCounts`, `levelTotals`, `pointsForCount`, `percentageForCount`, `formatMatrixNumber`; N từ matrix dùng chung cho hai bảng, không tính điểm trong Java/FE; từ 2026-12-21 N là tổng lệnh hỏi quy đổi từ số câu lưu trong snapshot. `buildMatrixTable/buildMatrixDetailsTable` nay nhận MatrixExportData thay raw payload; wire DTO không đổi.
 
 ## Refund module — 2026-11-09
 

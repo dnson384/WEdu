@@ -1,5 +1,13 @@
 # Luồng nghiệp vụ và trạng thái WEdu
 
+## Chấm điểm theo tỷ lệ định dạng 45/40/15 — 2026-12-21
+
+[PracticeRules.grade](../backend/src/main/java/com/wedu/exam_creation/practice/usecase/PracticeRules.java) lấy tổng điểm tối đa của loại từ [MatrixAllocation.pointsForType](../backend/src/main/java/com/wedu/exam_creation/common/util/MatrixAllocation.java) rồi chia đều cho các câu trong loại đó. Điểm tối đa của Nhiều lựa chọn/Đúng sai/Trả lời ngắn là 4,5/4/1,5. Câu đúng/sai tính theo số mệnh đề đúng, câu ngắn dùng đánh giá AI đã có và câu trống bằng 0. Tổng dùng BigDecimal, làm tròn hai chữ số. Submit/retry/worker chấm lại dùng chung công thức. Kết quả lịch sử đọc snapshot đã lưu, không tự lên lịch chấm lại do đổi tỷ lệ.
+
+## Phân bổ lệnh hỏi khi tạo đề — 2026-12-21
+
+N là tổng lệnh hỏi từ cấu hình nháp, các ô lưu số câu thực tế. Backend phân bổ theo [MatrixAllocation](../backend/src/main/java/com/wedu/exam_creation/common/util/MatrixAllocation.java), rồi [DraftUtil](../backend/src/main/java/com/wedu/exam_creation/draft/usecase/util/DraftUtil.java) đặt nguyên câu đúng/sai theo mức độ còn đủ 4 lệnh hỏi và chia vòng tròn theo bài. Đặc tả chia số câu thực tế theo outcome/dạng bài. Khi sinh đặc tả và đề, kiểm tra tổng theo định dạng/mức độ và tổng đặc tả từng ô khớp ma trận. Khi lấy từ ngân hàng hoặc AI, limit và missingCount tính theo số câu. AI prompt yêu cầu đúng 4 mệnh đề và nhóm theo thứ tự request. Nếu sai số lượng/metadata thì dừng trước khi lưu. Đề FREE thiếu vẫn có errors và snapshot kế hoạch. Lệnh hỏi dùng cho ma trận UI/Word và điểm quy đổi 10/N. Xem trước, xuất đề và chấm bài giữ cách xử lý câu thực tế. [ExamUsecase](../backend/src/main/java/com/wedu/exam_creation/exam/usecase/ExamUsecase.java) · [QuestionService](../backend/src/main/java/com/wedu/exam_creation/question/usecase/QuestionService.java) · [MatrixExportData](../exporter-service/src/routes/exporter/usecase/util/MatrixExportData.ts).
+
 ## Hết hạn PLUS — 2026-12-20
 
 UserJobs.expirePlusAccounts chạy từ khi scheduler khởi động và lặp với fixedDelay 60s, cả khi VNPay bị tắt. Lấy thời điểm hiện tại UTC từ Clock, chuyển mọi Users.accountType PLUS có plusExpiresAt khác null và <= now thành FREE bằng một updateMulti. Lỗi MongoDB được ghi log và thử lại vào lần chạy tiếp theo. Thanh toán gia hạn vẫn ghi PLUS và hạn mới cùng lúc; điều kiện trong update hết hạn ngăn worker ghi đè hạn tương lai. DTO/backend và frontend vẫn tính quyền hiệu lực ngay tại thời điểm hết hạn, kể cả trước lần đồng bộ DB kế tiếp. [Job](../backend/src/main/java/com/wedu/exam_creation/user/usecase/UserJobs.java).
@@ -138,7 +146,7 @@ Tại trang xem trước, giáo viên chọn “Xuất ma trận đề”. Hook 
 
 Java gửi hai danh sách dòng sang Express `/exporter/matrix`. DOCX gồm tiêu đề đánh số, bảng ma trận, ngắt trang, bảng đặc tả theo mẫu trong docs/format_file_ma_tran_de.docx; tên bài kiểm tra không xuất hiện trong nội dung file. Exporter nhóm các dòng theo chương/bài (bản đặc tả thêm dạng bài/yêu cầu cần đạt), đưa số câu vào cột loại câu × mức độ; gộp Vận dụng cao vào Vận dụng ở presentation. Dạng bài và learningOutcome cùng xuất trong cột Yêu cầu cần đạt. Chương/bài số lượng 0 vẫn xuất. Loại câu hoặc nhãn mức độ bổ sung được thêm cột để tránh mất dữ liệu.
 
-Điểm mỗi câu bằng 10/N, N là tổng số câu của matrix snapshot; cả hai bảng dùng chung N. Điểm/tỷ lệ nhóm tính theo số câu, chỉ làm tròn khi hiển thị tối đa 2 số thập phân; N=0 thì điểm/tỷ lệ=0. Tổng của từng bảng phản ánh dữ liệu riêng của bảng đó, không tự sửa khi matrix/matrixDetails lệch nhau. Binary trả qua Java/Next và browser tự tải `<tên đề>_ma trận đề.docx`. Khi lỗi, UI thông báo và mở lại thao tác, không tải JSON thành file. Không ghi DB/S3 hoặc cập nhật đề. [Source và kiểm tra](matrix-export-implementation-report.md).
+Điểm mỗi lệnh hỏi bằng 10/N, N là tổng lệnh hỏi quy đổi từ matrix snapshot; cả hai bảng dùng chung N. Điểm/tỷ lệ nhóm tính theo lệnh hỏi, chỉ làm tròn khi hiển thị tối đa 2 số thập phân; N=0 thì điểm/tỷ lệ=0. Tổng của từng bảng phản ánh dữ liệu riêng của bảng đó, không tự sửa khi matrix/matrixDetails lệch nhau. Binary trả qua Java/Next và browser tự tải `<tên đề>_ma trận đề.docx`. Khi lỗi, UI thông báo và mở lại thao tác, không tải JSON thành file. Không ghi DB/S3 hoặc cập nhật đề. [Source và kiểm tra](matrix-export-implementation-report.md).
 
 ## Refund processing — 2026-11-09
 
@@ -303,9 +311,9 @@ Bằng chứng: [ImporterService](../backend/src/main/java/com/wedu/exam_creatio
 
 ## 7. Draft → matrix → matrixDetails
 
-Tạo nháp với tên, tổng số câu, questionTypes; ban đầu chapters rỗng. UI chọn chương/bài, gửi `{add:[{id,name}],del:[id]}`. Owner filter đi từ authenticated principal xuống repository.
+Tạo nháp với tên, tổng số lệnh hỏi, questionTypes; ban đầu chapters rỗng. UI chọn chương/bài, gửi `{add:[{id,name}],del:[id]}`. Owner filter đi từ authenticated principal xuống repository.
 
-`DraftUtil.generateMatrix`: loại câu dùng trọng số Nhiều lựa chọn 30%, Đúng sai 40%, Trả lời ngắn 30%; phần dư dồn loại cuối trong input; difficulty 40/30/20/10 cho Nhận biết/Thông hiểu/Vận dụng/Vận dụng cao, chia dư theo phần thập phân; phân đều vòng tròn theo lessons. Không giả định đây là chính sách giáo dục đã được xác nhận. `generateMatrixDetails` lấy các outcome/dạng bài từ bankStats, tạo tích tổ hợp cho từng ô matrix rồi phân vòng; fallback “Kiến thức tổng hợp”/“Chưa phân loại”. Không giới hạn allocation theo tồn kho câu thực.
+`DraftUtil.generateMatrix`: dùng tỷ lệ định dạng 45/40/15, nhận thức 40/30/22,5/7,5 và số lệnh hỏi động; đặt từng câu đúng/sai nguyên vẹn, phân vòng theo bài học. `generateMatrixDetails` lấy các outcome/dạng bài từ bankStats, tạo tích tổ hợp cho từng ô matrix rồi phân vòng; fallback “Kiến thức tổng hợp”/“Chưa phân loại”. Không giới hạn allocation theo tồn kho câu thực.
 
 Frontend có state/input handler thay count, nhưng handler tiếp tục chỉ gọi generate endpoint, không gửi counts sửa để persist; chưa thấy API lưu matrix chỉnh tay. Bằng chứng: [DraftUsecase](../backend/src/main/java/com/wedu/exam_creation/draft/usecase/DraftUsecase.java), [DraftUtil](../backend/src/main/java/com/wedu/exam_creation/draft/usecase/util/DraftUtil.java), [DraftRepositoryImpl](../backend/src/main/java/com/wedu/exam_creation/draft/infrastructure/repository/DraftRepositoryImpl.java), [useMatrix](../frontend/presentation/hooks/Generate/Child/useMatrix.ts), [useMatrixDetails](../frontend/presentation/hooks/Generate/Child/useMatrixDetails.ts). Draft không có status enum hoặc bước khóa/finalize.
 
@@ -313,7 +321,7 @@ Frontend có state/input handler thay count, nhưng handler tiếp tục chỉ g
 
 `ExamUsecase.generateExam`: nạp nháp của user → lấy matrixDetails `selectedCount > 0` → chapter service lấy context → `QuestionService.generateExamQuestions`.
 
-Question service nạp pool theo lesson IDs, match lesson/dạng bài/độ khó/loại câu/outcome; shuffle và lấy đủ trong khả năng, xóa câu đã chọn khỏi pool. Ghi errors cho ô thiếu. Nếu `PLUS` và có yêu cầu thiếu: gọi DeepSeek một batch JSON → parse → insert AI questions → Telegram notifyPendingReview → dùng ngay ID mới trong đề. Code chia kết quả theo số lượng/thứ tự request bằng cursor/subList; chưa validate đủ tổng và metadata từng nhóm. Errors thiếu ban đầu không được xóa sau AI bù. Nếu repository không tìm được **bất kỳ** câu nào ở lessons thì ném NotFound trước AI; không coi đây là AI-first generation.
+Question service nạp pool theo lesson IDs, match chương/lesson/dạng bài/độ khó/loại câu/outcome; shuffle và lấy đủ trong khả năng, xóa câu đã chọn khỏi pool. Ghi errors cho ô thiếu. Nếu `PLUS` và có yêu cầu thiếu: gọi DeepSeek một batch JSON → parse → insert AI questions → Telegram notifyPendingReview → dùng ngay ID mới trong đề. Code kiểm tra đủ tổng và metadata từng nhóm theo thứ tự request trước khi chia kết quả bằng cursor/subList. Errors thiếu ban đầu không được xóa sau AI bù. Nếu repository không tìm được **bất kỳ** câu nào ở lessons thì ném NotFound trước AI; không coi đây là AI-first generation.
 
 Lưu `ExamEntity` chứa cấu trúc chapter/lesson snapshot và nhóm question IDs theo type/difficulty; không copy toàn bộ body câu hỏi. Generate trả `{examId, errors}`; không có job ID/status retry/cancel. Đọc đề hydrate nội dung từ Questions, generate presigned ảnh, UI render KaTeX. Xóa đề chỉ xóa document Exam, không xóa câu ngân hàng.
 

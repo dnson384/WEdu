@@ -1,3 +1,4 @@
+import { questionCommandCount } from "./questionCommandCount";
 import { MatrixItems } from "@/domain/entities/draft.entity";
 
 export type GroupedMatrix = {
@@ -16,7 +17,10 @@ export const transformMatrixToUI = (matrix: MatrixItems[]): GroupedMatrix => {
       acc[questionType] = {};
     }
 
-    acc[questionType][difficultyLevel] = selectedCount;
+    acc[questionType][difficultyLevel] = questionCommandCount(
+      questionType,
+      selectedCount,
+    );
 
     return acc;
   }, {} as GroupedMatrix);

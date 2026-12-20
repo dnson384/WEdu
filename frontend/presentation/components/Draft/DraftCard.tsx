@@ -34,7 +34,7 @@ export default function DraftCard({
               <span className="p-0.5 border border-gray-400 rounded-full">
                 {icons.question10}
               </span>
-              <p className="text-gray-500">{questionsCount} câu hỏi</p>
+              <p className="text-gray-500">{questionsCount} lệnh hỏi</p>
             </div>
           </div>
         </div>

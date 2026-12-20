@@ -1,5 +1,13 @@
 # WEdu Development Decisions
 
+## Chấm điểm theo tỷ lệ định dạng 45/40/15 — 2026-12-21
+
+User duyệt phương án A: cố định điểm tối đa từng định dạng là 4,5/4/1,5 trên thang 10, lấy điểm phần chia cho số câu thực tế thuộc định dạng đó. Sử dụng cùng cấu hình tỷ lệ với thuật toán tạo ma trận. Với câu đúng/sai, điểm mỗi mệnh đề bằng điểm tối đa câu chia số mệnh đề. Với N phải làm tròn, tỷ lệ điểm chấm vẫn cố định 45/40/15, điểm ma trận Word vẫn tính lệnh hỏi 10/N theo số phân bổ thực tế. Áp dụng cho lần chấm mới và khi nghiệp vụ hiện hành yêu cầu chấm lại. Không backfill điểm lịch sử. Điều kiện đủ ba loại để luyện tập, AI accepted/không accepted và quyền giữ theo quyết định hiện tại. Thay quyết định giữ 3/4/3 của các mục trước.
+
+## Phân bổ lệnh hỏi khi tạo đề — 2026-12-21
+
+User đã duyệt tỷ lệ mục tiêu toàn đề 45/40/15 theo định dạng và 40/30/22,5/7,5 theo mức độ. N động từ questionsCount, tối thiểu 3 theo cấu hình hiện có. Một câu đúng/sai bằng 4 lệnh hỏi, các loại còn lại bằng 1. Tối thiểu hóa tổng bình phương sai lệch theo từng nhóm, ưu tiên thứ tự định dạng/mức độ khi hòa. Mức độ phải khả thi với các câu đúng/sai nguyên vẹn. Cho phép thiếu định dạng khi nghiệm tối ưu yêu cầu, giữ điều kiện luyện tập và chấm 3/4/3. FREE thiếu câu vẫn lưu snapshot kế hoạch và báo thiếu. PLUS kiểm tra AI đủ số câu và metadata trước khi ghi. selectedCount và limit giữ số câu thực tế, ma trận hiển thị/xuất quy đổi lệnh hỏi kể cả đề cũ. Nháp cũ cần sinh lại ma trận/đặc tả khi phân bổ lệch. Không migration/schema/options/API shape hoặc thay đổi đề đã lưu. Ngoại lệ đã duyệt cho mục 10/11 FROZEN và quyết định xuất ma trận trước đây. Giữ gộp Vận dụng cao ở Word. [MatrixAllocation](../backend/src/main/java/com/wedu/exam_creation/common/util/MatrixAllocation.java).
+
 ## Gộp kết quả làm đề vào ExamAttempts — 2026-12-20
 
 User xác nhận bỏ ExamResults vì quan hệ với ExamAttempts là 1–1. Giữ hai collection QuestionAnswers và ExamAttempts; result nhúng chứa status, total, scores và gradedAt. Khi chấm lại cập nhật result tại chỗ, giữ điểm gần nhất nếu lỗi. Giữ HTTP DTO/frontend và cơ chế claim/chấm lại. Chuyển đổi dữ liệu từ resultId/scores cùng ExamResults sang result nhúng trong bước bảo trì riêng, giữ các lần làm bài và đáp án. Quyết định này thay thế phần quyết định tách ExamResults ở bên dưới.
@@ -505,7 +513,7 @@ Nếu sau khi kiểm tra xác nhận unique index tồn tại và gây conflict 
 
 **Trạng thái hiện tại: `FROZEN`**
 
-Matrix hiện được generate tự động theo algorithm hiện có.
+Matrix generate tự động theo thuật toán phân bổ lệnh hỏi đã duyệt ngày 2026-12-21 (xem mục đầu tài liệu).
 
 Tỷ lệ hiện tại được xem là authoritative behavior của hệ thống trong phạm vi hiện tại.
 

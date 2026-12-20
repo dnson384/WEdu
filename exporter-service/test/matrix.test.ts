@@ -63,11 +63,11 @@ test("gộp mức vận dụng khi trình bày và giữ nguyên các dòng snap
   const report = prepareMatrixExport(payload);
 
   assert.deepEqual(report.levels, ["Biết", "Hiểu", "Vận dụng"]);
-  assert.equal(report.totalQuestions, 3);
+  assert.equal(report.totalCommands, 12);
   const countsForTrueFalseApplication =
     report.questionTypes.indexOf("Đúng sai") * report.levels.length
     + report.levels.indexOf("Vận dụng");
-  assert.equal(report.matrix[0]?.counts[countsForTrueFalseApplication], 3);
+  assert.equal(report.matrix[0]?.counts[countsForTrueFalseApplication], 12);
   assert.equal(report.matrix[1]?.lessonName, "Bài chưa chọn câu");
   assert.ok(report.matrix[1]?.counts.every((count) => count === 0));
   assert.deepEqual(report.matrixDetails.map((row) => row.exerciseType), ["Tính toán", "Giải thích"]);
@@ -96,4 +96,25 @@ test("tạo DOCX với hai bảng ngang và giữ bài chưa chọn câu khi xu�
   assert.match(xml, /Bài chưa chọn câu/u);
   assert.match(xml, /Xác định bước sóng/u);
   assert.ok(!xml.includes(payload.examName));
+});
+
+test("tính 40 lệnh hỏi và tỷ lệ 45/40/15 từ 28 câu thực tế", () => {
+  const row = matrixPayload().matrix[0]!;
+  const matrix = [
+    { ...row, questionType: "Nhiều lựa chọn", selectedCount: 18 },
+    { ...row, questionType: "Đúng sai", selectedCount: 4 },
+    { ...row, questionType: "Trả lời ngắn", selectedCount: 6 },
+  ];
+  const report = prepareMatrixExport({
+    examName: "Đề",
+    matrix,
+    matrixDetails: matrix.map(item => ({ ...item, exerciseType: "Dạng", learningOutcome: "YCCĐ" })),
+  });
+  assert.equal(report.totalCommands, 40);
+  const counts = report.questionTypes.map((_, i) =>
+    report.matrix[0]!.counts.slice(i * report.levels.length, (i + 1) * report.levels.length).reduce((a, b) => a + b, 0));
+  assert.deepEqual(counts, [18, 16, 6]);
+  assert.deepEqual(report.matrixDetails[0]?.counts, report.matrix[0]?.counts);
+  assert.deepEqual(counts.map(count => pointsForCount(count, report.totalCommands)), [4.5, 4, 1.5]);
+  assert.deepEqual(counts.map(count => percentageForCount(count, report.totalCommands)), [45, 40, 15]);
 });

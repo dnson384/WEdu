@@ -17,13 +17,17 @@ import com.wedu.exam_creation.practice.domain.PracticeModels.Result;
 import com.wedu.exam_creation.practice.domain.PracticeModels.Score;
 import com.wedu.exam_creation.practice.domain.QuestionAnswerEntity;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class PracticeRulesTest {
     private final PracticeRules rules = new PracticeRules(new ObjectMapper());
@@ -38,9 +42,9 @@ class PracticeRulesTest {
         assertThat(result.scores())
                 .extracting(Score::maximum)
                 .containsExactly(
-                        new BigDecimal("3.0000000000000000"),
+                        new BigDecimal("4.5000000000000000"),
                         new BigDecimal("4.0000000000000000"),
-                        new BigDecimal("3.0000000000000000"));
+                        new BigDecimal("1.5000000000000000"));
     }
 
     @Test
@@ -81,7 +85,8 @@ class PracticeRulesTest {
     void test_grade_006() {
         ExamAttemptEntity a = PracticeFixtures.attempt();
         a.setResponses(List.of(new Response("short", null, null, "2.51 m")));
-        assertThat(grade(a, PracticeFixtures.answers(true), now).total()).isEqualByComparingTo("3");
+        assertThat(grade(a, PracticeFixtures.answers(true), now).total())
+                .isEqualByComparingTo("1.5");
         a.setResponses(List.of(new Response("short", null, null, "2.5 cm")));
         assertThat(
                         rules.grade(
@@ -102,7 +107,7 @@ class PracticeRulesTest {
                         new Answer(null, null, List.of("Vận tốc"), null, null, null, "Lời giải"));
         ExamAttemptEntity a = PracticeFixtures.attempt();
         a.setResponses(List.of(new Response("short", null, null, "Tốc độ có hướng của vật")));
-        assertThat(grade(a, answers, now).total()).isEqualByComparingTo("3");
+        assertThat(grade(a, answers, now).total()).isEqualByComparingTo("1.5");
     }
 
     @Test
@@ -296,5 +301,111 @@ class PracticeRulesTest {
                 PracticeFixtures.withShortGrade(PracticeFixtures.attempt(), answers, true);
         answers.get(2).setUpdatedAt(Instant.EPOCH.plusSeconds(1));
         assertThat(rules.grade(attempt, answers, now)).isNull();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"18,4,6", "5,1,1", "7,3,7"})
+    @DisplayName("trả về 10 điểm và tỷ lệ điểm từng phần cố định khi số câu thay đổi")
+    void test_grade_021(int multipleCount, int trueFalseCount, int shortCount) {
+        ExamAttemptEntity attempt = PracticeFixtures.attempt();
+        List<Question> questions = new ArrayList<>();
+        List<QuestionAnswerEntity> answers = new ArrayList<>();
+        List<Response> responses = new ArrayList<>();
+        List<Question> templates = PracticeFixtures.questions();
+        List<QuestionAnswerEntity> answerTemplates = PracticeFixtures.answers(true);
+        List<Response> responseTemplates = PracticeFixtures.responses();
+        int[] counts = {multipleCount, trueFalseCount, shortCount};
+        for (int type = 0; type < counts.length; type++) {
+            Question template = templates.get(type);
+            Response response = responseTemplates.get(type);
+            for (int index = 0; index < counts[type]; index++) {
+                String id = template.id() + index;
+                questions.add(PracticeFixtures.question(id, template.type()));
+                QuestionAnswerEntity answer = new QuestionAnswerEntity();
+                answer.setId(id);
+                answer.setStatus("APPROVED");
+                answer.setGenerationStatus("READY");
+                answer.setUpdatedAt(Instant.EPOCH);
+                answer.setAnswer(answerTemplates.get(type).getAnswer());
+                answers.add(answer);
+                responses.add(
+                        new Response(
+                                id, response.choice(), response.statements(), response.text()));
+            }
+        }
+        attempt.setQuestions(questions);
+        attempt.setResponses(responses);
+        Result result = grade(attempt, answers, now);
+        assertThat(result.total()).isEqualByComparingTo("10");
+        assertThat(result.scores()).hasSize(multipleCount + trueFalseCount + shortCount);
+        assertThat(sumMaximum(result.scores().subList(0, multipleCount)))
+                .isEqualByComparingTo("4.5");
+        assertThat(
+                        sumMaximum(
+                                result.scores()
+                                        .subList(multipleCount, multipleCount + trueFalseCount)))
+                .isEqualByComparingTo("4");
+        assertThat(
+                        sumMaximum(
+                                result.scores()
+                                        .subList(
+                                                multipleCount + trueFalseCount,
+                                                result.scores().size())))
+                .isEqualByComparingTo("1.5");
+        if (multipleCount == 18) {
+            assertThat(result.scores().get(0).maximum()).isEqualByComparingTo("0.25");
+            assertThat(result.scores().get(multipleCount).maximum()).isEqualByComparingTo("1");
+            assertThat(result.scores().get(multipleCount + trueFalseCount).maximum())
+                    .isEqualByComparingTo("0.25");
+            attempt.setResponses(
+                    List.of(
+                            new Response(
+                                    "tf0", null, Arrays.asList(true, null, null, null), null)));
+            assertThat(grade(attempt, answers, now).total()).isEqualByComparingTo("0.25");
+        }
+    }
+
+    @Test
+    @DisplayName("trả về điểm 8,5 khi chấm lại bài có snapshot điểm cũ và chỉ đúng hai phần đầu")
+    void test_grade_022() {
+        ExamAttemptEntity attempt = PracticeFixtures.attempt();
+        List<QuestionAnswerEntity> answers = PracticeFixtures.answers(true);
+        Result previous =
+                new Result(
+                        "PROVISIONAL",
+                        new BigDecimal("7"),
+                        List.of(
+                                new Score(
+                                        "mc",
+                                        new BigDecimal("3"),
+                                        new BigDecimal("3"),
+                                        false,
+                                        answers.get(0).getAnswer()),
+                                new Score(
+                                        "tf",
+                                        new BigDecimal("4"),
+                                        new BigDecimal("4"),
+                                        false,
+                                        answers.get(1).getAnswer()),
+                                new Score(
+                                        "short",
+                                        BigDecimal.ZERO,
+                                        new BigDecimal("3"),
+                                        false,
+                                        answers.get(2).getAnswer())),
+                        now);
+        attempt.setResult(previous);
+        attempt.setResponses(PracticeFixtures.responses().subList(0, 2));
+        Result result = grade(attempt, answers, now.plusSeconds(1));
+        assertThat(result.total()).isEqualByComparingTo("8.5");
+        assertThat(result.status()).isEqualTo("OFFICIAL");
+        assertThat(attempt.getResult()).isSameAs(previous);
+    }
+
+    private BigDecimal sumMaximum(List<Score> scores) {
+        return scores.stream()
+                .map(Score::maximum)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
     }
 }

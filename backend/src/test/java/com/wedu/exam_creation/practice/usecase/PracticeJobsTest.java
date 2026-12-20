@@ -21,6 +21,7 @@ import com.wedu.exam_creation.practice.domain.IPracticeRepository;
 import com.wedu.exam_creation.practice.domain.PracticeModels.Answer;
 import com.wedu.exam_creation.practice.domain.PracticeModels.Result;
 import com.wedu.exam_creation.practice.domain.QuestionAnswerEntity;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -89,7 +90,10 @@ class PracticeJobsTest {
                 .finishAttempt(
                         anyString(),
                         anyString(),
-                        argThat(r -> r.total().intValue() == 7 && r.status().equals("OFFICIAL")),
+                        argThat(
+                                r ->
+                                        r.total().compareTo(new BigDecimal("5.5")) == 0
+                                                && r.status().equals("OFFICIAL")),
                         isNull(),
                         any());
     }

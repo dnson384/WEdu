@@ -58,10 +58,10 @@ export default function GenerateExam() {
                 </label>
 
                 <div className="w-full space-y-2 mt-4">
-                  {/* Số lượng câu hỏi */}
+                  {/* Số lượng lệnh hỏi */}
                   <label htmlFor="questions_count" className="block w-full">
                     <p className="font-semibold text-black/60 mb-1">
-                      SỐ LƯỢNG CÂU HỎI
+                      TỔNG SỐ LỆNH HỎI
                     </p>
                     <input
                       type="text"

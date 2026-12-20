@@ -13,7 +13,7 @@ export interface MatrixExportData {
   levels: string[];
   matrix: MatrixExportRow[];
   matrixDetails: MatrixExportRow[];
-  totalQuestions: number;
+  totalCommands: number;
 }
 
 function exportLevel(level: string): string {
@@ -23,7 +23,11 @@ function exportLevel(level: string): string {
   return level;
 }
 
-// Only the presentation groups change. The request and stored snapshot stay intact.
+function commandCount(row: MatrixRowDTO): number {
+  return row.selectedCount * (row.questionType === "Đúng sai" ? 4 : 1);
+}
+
+// Convert stored question counts into commands for both tables.
 export function prepareMatrixExport(data: MatrixWordPayloadRequestDTO): MatrixExportData {
   const allRows = [...data.matrix, ...data.matrixDetails];
   const questionTypes = [...new Set(["Nhiều lựa chọn", "Đúng sai", "Trả lời ngắn",
@@ -50,7 +54,7 @@ export function prepareMatrixExport(data: MatrixWordPayloadRequestDTO): MatrixEx
       }
       const index = questionTypes.indexOf(row.questionType) * levels.length
         + levels.indexOf(exportLevel(row.difficultyLevel));
-      grouped.counts[index] = (grouped.counts[index] ?? 0) + row.selectedCount;
+      grouped.counts[index] = (grouped.counts[index] ?? 0) + commandCount(row);
     }
     return [...chapters.values()].flatMap((chapter) => [...chapter.values()]);
   }
@@ -59,7 +63,7 @@ export function prepareMatrixExport(data: MatrixWordPayloadRequestDTO): MatrixEx
     questionTypes, levels,
     matrix: groupRows(data.matrix, false),
     matrixDetails: groupRows(data.matrixDetails, true),
-    totalQuestions: data.matrix.reduce((sum, row) => sum + row.selectedCount, 0),
+    totalCommands: data.matrix.reduce((sum, row) => sum + commandCount(row), 0),
   };
 }
 
@@ -72,12 +76,12 @@ export function levelTotals(counts: number[], levelCount: number): number[] {
     counts.reduce((sum, count, index) => sum + (index % levelCount === level ? count : 0), 0));
 }
 
-export function pointsForCount(count: number, totalQuestions: number): number {
-  return totalQuestions > 0 ? count * 10 / totalQuestions : 0;
+export function pointsForCount(count: number, totalCommands: number): number {
+  return totalCommands > 0 ? count * 10 / totalCommands : 0;
 }
 
-export function percentageForCount(count: number, totalQuestions: number): number {
-  return totalQuestions > 0 ? count * 100 / totalQuestions : 0;
+export function percentageForCount(count: number, totalCommands: number): number {
+  return totalCommands > 0 ? count * 100 / totalCommands : 0;
 }
 
 export function formatMatrixNumber(value: number): string {

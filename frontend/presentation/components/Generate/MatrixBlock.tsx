@@ -18,7 +18,7 @@ export default function MatrixBlock({
 }: Props) {
   return (
     <div>
-      <h3 className="text-lg font-semibold ">{questionType}</h3>
+      <h3 className="text-lg font-semibold ">{questionType} (lệnh hỏi)</h3>
 
       <div
         className="grid space-x-5"

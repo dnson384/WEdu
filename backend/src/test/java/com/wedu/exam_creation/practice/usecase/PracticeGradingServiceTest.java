@@ -73,7 +73,7 @@ class PracticeGradingServiceTest {
     @DisplayName("trả về đủ điểm khi AI chấp nhận diễn đạt khác theo đáp án chính thức")
     void test_grade_001() {
         attempt.setResponses(List.of(new Response("short", null, null, "Hai mét rưỡi")));
-        assertThat(grade().total()).isEqualByComparingTo("3");
+        assertThat(grade().total()).isEqualByComparingTo("1.5");
         ArgumentCaptor<GradeShortAnswerRequestDTO> request =
                 ArgumentCaptor.forClass(GradeShortAnswerRequestDTO.class);
         verify(ai).grade(request.capture());
@@ -100,7 +100,7 @@ class PracticeGradingServiceTest {
     @DisplayName("trả về 0 điểm cho câu ngắn khi AI không chấp nhận dù văn bản trùng đáp án")
     void test_grade_003() {
         when(ai.grade(any())).thenReturn(new AIShortAnswerGradeDTO(false, "Sai đơn vị", "model"));
-        assertThat(grade().total()).isEqualByComparingTo("7");
+        assertThat(grade().total()).isEqualByComparingTo("8.5");
         verify(ai).grade(any());
     }
 
@@ -123,7 +123,7 @@ class PracticeGradingServiceTest {
         answers.get(2).setUpdatedAt(Instant.EPOCH.plusSeconds(1));
         when(ai.grade(any()))
                 .thenReturn(new AIShortAnswerGradeDTO(false, "Không đúng chuẩn mới", "model"));
-        assertThat(grade().total()).isEqualByComparingTo("7");
+        assertThat(grade().total()).isEqualByComparingTo("8.5");
         assertThat(grade().status()).isEqualTo("OFFICIAL");
         verify(ai, times(2)).grade(any());
     }

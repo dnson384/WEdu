@@ -29,10 +29,10 @@ export default function MatrixDetailsBlock({
                   return (
                     <div key={type} className="mt-2 flex flex-col">
                       <label
-                      className="italic text-black/75"
+                        className="italic text-black/75"
                         htmlFor={`${lessonId}-${level}-${outcome}-${type}`}
                       >
-                        {type}
+                        {type} (lệnh hỏi)
                       </label>
                       <input
                         type="number"

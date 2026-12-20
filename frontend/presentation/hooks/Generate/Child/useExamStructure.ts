@@ -94,7 +94,7 @@ export default function useExamStructure() {
     }
 
     if (!questionsCount || questionsCount < 3) {
-      setErrorMessage("Phải có ít nhất 3 câu hỏi");
+      setErrorMessage("Phải có ít nhất 3 lệnh hỏi");
       return;
     }
 
