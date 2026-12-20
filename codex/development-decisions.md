@@ -1,5 +1,13 @@
 # WEdu Development Decisions
 
+## Đồng bộ tài khoản PLUS hết hạn — 2026-12-20
+
+User duyệt chuyển accountType lưu trong Users từ PLUS thành FREE tự động mỗi 60 giây khi plusExpiresAt đã qua hoặc bằng hiện tại. Giữ ngày hết hạn và PLUS legacy không có thời hạn. Backend tiếp tục tính quyền hiệu lực khi đọc DTO trong khoảng chờ đồng bộ. Job độc lập với VNPay; điều kiện thời hạn nằm trong lệnh cập nhật để bảo vệ tài khoản gia hạn đồng thời. Quyết định này bổ sung cơ chế lưu trạng thái sau hết hạn cho quyết định Payment/PLUS tại mục 17.
+
+## Đơn giản hóa dữ liệu làm đề — 2026-12-20
+
+User duyệt ba collection: QuestionAnswers dùng trực tiếp ID câu hỏi, ExamAttempts lưu snapshot lần làm và ExamResults lưu một tổng điểm hiện hành cho mỗi lần làm. Câu đã APPROVED hiện không được chỉnh sửa. Bỏ revision đáp án, history và signature kết quả. Dùng updatedAt làm CAS khi moderator sửa/duyệt. Chấm lại bài liên quan sau sửa/duyệt, cập nhật điểm tại chỗ và giữ kết quả gần nhất nếu AI lỗi. Giữ lịch sử các lần nộp, quyền/PLUS và quy tắc chấm 3/4/3. User chọn reset dữ liệu practice cũ trong bước bảo trì riêng. [Schema và thao tác bảo trì](database-schema.md#dữ-liệu-làm-đề--2026-12-20). Quyết định này thay thế các quyết định lưu đáp án theo contentVersion và lịch sử revision điểm ở các mục trước.
+
 ## Chuẩn hóa email đầu vào và OTP email — 2026-12-02
 
 User duyệt chuẩn hóa email đầu vào đăng ký/đăng nhập trước validation: trim + lowercase, giữ dấu chấm/+tag. Thêm AuthOtpRateLimits.email bằng _id; giữ CAS, hạn mức OTP và TTL. Không migration DB thật.

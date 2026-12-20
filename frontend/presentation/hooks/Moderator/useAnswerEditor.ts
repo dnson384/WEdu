@@ -87,7 +87,7 @@ export default function useAnswerEditor(item: AnswerDetail, locked: boolean) {
     data.set(
       "payload",
       new Blob(
-        [JSON.stringify({ revision: item.revision, answer: answerValue })],
+        [JSON.stringify({ updatedAt: item.updatedAt, answer: answerValue })],
         { type: "application/json" },
       ),
       "payload.json",

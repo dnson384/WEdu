@@ -39,7 +39,7 @@ export default function useAnswerReview() {
       if (action === "save" && answer)
         await practiceService.edit(item.id, answer);
       else if (action !== "save")
-        await practiceService.review(item.id, item.revision, action);
+        await practiceService.review(item.id, item.updatedAt, action);
     },
     onMutate: () => setNotice(null),
     onSuccess: async (_, { action }) => {

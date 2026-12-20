@@ -65,12 +65,12 @@ export class PracticeService {
   }
   async review(
     id: string,
-    revision: number,
+    updatedAt: string,
     action: "approve" | "needs-attention",
   ) {
     await axios.post(
       `${base}/moderator/question-answers/${encodeURIComponent(id)}/${action}`,
-      { revision },
+      { updatedAt },
     );
   }
 }

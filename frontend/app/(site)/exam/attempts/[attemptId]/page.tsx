@@ -186,33 +186,6 @@ export default function ResultPage() {
                   ))}
                 </section>
               ))}
-              {!!attempt.history.length && (
-                <details className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-sm">
-                  <summary className="cursor-pointer text-sm font-semibold text-gray-900">
-                    Lịch sử cập nhật điểm ({attempt.history.length})
-                  </summary>
-                  <div className="mt-4 space-y-3">
-                    {attempt.history.map((result, index) => (
-                      <div
-                        key={index}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gray-50 p-3 text-sm"
-                      >
-                        <div>
-                          <p className="font-medium text-gray-700">
-                            {practiceStatus(result.status)}
-                          </p>
-                          <p className="mt-1 text-xs text-gray-500">
-                            {new Date(result.gradedAt).toLocaleString("vi-VN")}
-                          </p>
-                        </div>
-                        <span className="font-semibold text-gray-900">
-                          {formatPracticePoints(result.total)}/10
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </details>
-              )}
             </div>
           </div>
         </>

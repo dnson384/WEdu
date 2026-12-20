@@ -39,8 +39,6 @@ export interface PracticeScore {
   questionId: string;
   earned: number;
   maximum: number;
-  answerId: string;
-  answerRevision: number;
   official: boolean;
   answer: QuestionAnswer;
 }
@@ -49,7 +47,6 @@ export interface PracticeResult {
   total: number;
   scores: PracticeScore[];
   gradedAt: string;
-  signature: string;
 }
 export interface AttemptSummary {
   id: string;
@@ -63,7 +60,6 @@ export interface AttemptDetail extends Omit<AttemptSummary, "total"> {
   questions: PracticeQuestion[];
   responses: PracticeResponse[];
   result: PracticeResult | null;
-  history: PracticeResult[];
   message: string | null;
 }
 export interface AnswerDetail {
@@ -72,7 +68,7 @@ export interface AnswerDetail {
   answer: QuestionAnswer | null;
   status: string;
   generationStatus: string;
-  revision: number;
+  updatedAt: string;
   reviewedBy: string | null;
   reviewedAt: string | null;
   message: string | null;

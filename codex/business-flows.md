@@ -1,5 +1,13 @@
 # Luồng nghiệp vụ và trạng thái WEdu
 
+## Hết hạn PLUS — 2026-12-20
+
+UserJobs.expirePlusAccounts chạy từ khi scheduler khởi động và lặp với fixedDelay 60s, cả khi VNPay bị tắt. Lấy thời điểm hiện tại UTC từ Clock, chuyển mọi Users.accountType PLUS có plusExpiresAt khác null và <= now thành FREE bằng một updateMulti. Lỗi MongoDB được ghi log và thử lại vào lần chạy tiếp theo. Thanh toán gia hạn vẫn ghi PLUS và hạn mới cùng lúc; điều kiện trong update hết hạn ngăn worker ghi đè hạn tương lai. DTO/backend và frontend vẫn tính quyền hiệu lực ngay tại thời điểm hết hạn, kể cả trước lần đồng bộ DB kế tiếp. [Job](../backend/src/main/java/com/wedu/exam_creation/user/usecase/UserJobs.java).
+
+## Nộp, xem lại và cập nhật điểm — 2026-12-20
+
+Nộp bài vẫn lưu snapshot trước AI và chờ đồng bộ tới khi có điểm. Đáp án dùng chung theo questionId. Điểm từng câu và đáp án dùng chấm nằm trong snapshot; tổng điểm và trạng thái nằm ở ExamResults. Lịch sử lần nộp hiển thị theo ExamAttempts, trang chi tiết hiển thị kết quả gần nhất. Bỏ phần lịch sử các bản cập nhật điểm trong trang chi tiết. Moderator sửa/duyệt đáp án với updatedAt; worker lấy cờ thay đổi đã lưu, đánh dấu bài chứa câu tương ứng, rồi chấm lại và cập nhật hai bản ghi trong transaction. Bài provisional chưa đổi đáp án không bị chấm định kỳ; lỗi chấm giữ kết quả gần nhất và retry sau 60s. Bài còn thiếu đáp án vẫn có thể retry chủ động; worker không sinh đáp án. AI đánh giá câu ngắn theo chuẩn dự kiến/chính thức, cache hết hiệu lực khi updatedAt hoặc chuẩn thay đổi. Giữ phân bổ 3/4/3, quyền PLUS, owner và nhãn dự kiến/chính thức. [Call graph](module-map.md#practice-storage--2026-12-20).
+
 ## Quay lại trong luồng tạo đề — 2026-12-02
 
 Nút Quay lại đi theo thứ tự: ma trận chi tiết → ma trận → chọn bài của chương cuối → chọn bài của chương liền trước → chọn chương (khi đang ở chương đầu) → cấu hình nháp. [useMatrix.handleBackClick](../frontend/presentation/hooks/Generate/Child/useMatrix.ts) dùng route `/generate/{draftId}/{chapterId}`, không có đuôi `/lesson`; nháp chưa có chương thì về chọn chương. [useSelectLessonPage.handleBackClick](../frontend/presentation/hooks/Generate/Child/useSelectLessonPage.ts) cũng về chọn chương nếu chapterId không còn trong nháp. Handler quay lại bỏ qua thao tác khi đang lưu/sinh dữ liệu.

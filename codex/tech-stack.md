@@ -1,5 +1,13 @@
 # Tech stack và môi trường WEdu
 
+## Scheduler hết hạn PLUS — 2026-12-20
+
+UserJobs sử dụng Spring @Scheduled(fixedDelay=60000) và Clock UTC có sẵn. Không thêm dependency, biến môi trường hay scheduler riêng. MongoDB cần quyền cập nhật Users và tạo compound index accountType/plusExpiresAt. Không dùng TTL để xóa user hết hạn.
+
+## Practice storage — 2026-12-20
+
+Tận dụng MongoTransactionManager hiện có cho ghi snapshot + result, ghi nhận cờ cần chấm lại và fan-out transaction của worker. MongoDB cần hỗ trợ transaction; không thêm dependency hoặc biến môi trường. Worker vẫn dùng lease 360s, backoff 60s, executor và timeout AI hiện hành. [Hướng dẫn reset trong maintenance](database-schema.md#bảo-trì-khi-nâng-cấp).
+
 ## Validation và thời gian chấm trả lời ngắn — 2026-12-01
 
 Không dependency/config mới. Dùng executor aiAnswerExecutor và provider client sẵn có: HTTP connect5s/read30s, Future chấm45s/câu, tổng tối đa300s bao gồm thời gian còn lại của submit; worker lease360s và failure backoff60s. Prompt grader short-answer-v1 cùng model làm phiên bản cache. Backend tests mock AI/HTTP/Mongo, không gọi dịch vụ thật. PracticeSubmissionServiceTest có @Timeout(10) để chặn vòng chờ giả lập chạy vô hạn. Spotless dùng spotlessFiles là regex (không glob/comma list); Windows chạy theo từng tên file khi cần scope. [Commands và giới hạn](short-answer-ai-grading-report.md).

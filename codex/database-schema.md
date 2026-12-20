@@ -1,5 +1,23 @@
 # MongoDB schema và trạng thái dữ liệu
 
+## Users.accountType hết hạn PLUS — 2026-12-20
+
+UserRepositoryImpl.expirePlusAccounts(now) dùng updateMulti với accountType=PLUS, plusExpiresAt khác null và <= now; cập nhật accountType=FREE, updatedAt=now. Giữ plusExpiresAt cũ và các field khác. UserIndexConfig tạo index non-unique {accountType:1,plusExpiresAt:1} cho collection Users khi ứng dụng sẵn sàng. Giá trị FREE được lưu tự động khi worker chạy, không yêu cầu chạy migration riêng. PLUS/null legacy tiếp tục có hiệu lực. [Repository](../backend/src/main/java/com/wedu/exam_creation/user/infrastructure/repository/UserRepositoryImpl.java), [index](../backend/src/main/java/com/wedu/exam_creation/user/infrastructure/UserIndexConfig.java).
+
+## Dữ liệu làm đề — 2026-12-20
+
+| Collection | Fields và quan hệ |
+| --- | --- |
+| QuestionAnswers | _id là Questions._id, answer, status, generationStatus, updatedAt (Instant/BSON Date), source/model/generatedAt, reviewedBy/reviewedAt, message, claimExpiresAt/claimToken, needsRegrade. Không lưu snapshot Questions hoặc revision. |
+| ExamAttempts | _id UUID, userId/examId ObjectId, examName, submissionKey/hash, submittedAt, questions/responses (snapshot), scores (questionId, earned, maximum, official, answer), resultId cùng UUID với _id sau chấm, status/message, needsRegrade, nextProcessAt/claimToken, shortAnswerEvaluations. |
+| ExamResults | _id là UUID của lần làm, totalScore Decimal128, status PROVISIONAL/OFFICIAL, gradedAt. Một bản ghi hiện hành mỗi lần nộp. |
+
+Index ExamAttempts: unique userId+submissionKey, userId+submittedAt, needsRegrade+nextProcessAt, questions._id (BSON c?a questions.id). Index QuestionAnswers: generationStatus+claimExpiresAt, needsRegrade. _id bảo đảm duy nhất đáp án theo câu và kết quả theo lần làm. updatedAt tăng tối thiểu 1ms qua CAS, kể cả sửa trong cùng millisecond. Snapshot giữ S3 object key, DTO ký URL khi đọc. Fingerprint cache AI câu ngắn giữ question/response/answerId/updatedAt/approved/reference và graderVersion. [Repository](../backend/src/main/java/com/wedu/exam_creation/practice/infrastructure/PracticeRepositoryImpl.java), [result document](../backend/src/main/java/com/wedu/exam_creation/practice/infrastructure/document/ExamResultDocument.java).
+
+### Bảo trì khi nâng cấp
+
+User chọn reset dữ liệu practice cũ. Dừng tất cả backend/worker đang ghi, xác nhận database đích và sao lưu nếu cần. Trong MongoDB shell trên đúng database, xóa ba collection practice bằng các câu lệnh riêng: `db.QuestionAnswers.drop()`, `db.ExamAttempts.drop()`, `db.ExamResults.drop()`. Collection cuối chỉ tồn tại nếu đã chạy schema mới. Khởi động backend và frontend cùng phiên bản mới. Adapter từ chối khởi tạo nếu còn field question trong QuestionAnswers hoặc history trong ExamAttempts; index được tạo khi khởi tạo và ExamResults được tạo khi ghi kết quả lần đầu. Cần MongoDB hỗ trợ transaction và quyền tạo collection/index. Không chạy lệnh reset tự động khi startup. Không xóa Questions, Exams, Users, file S3. Chưa thực hiện reset trên database thật.
+
 ## Model ma trận dùng chung — 2026-12-02
 
 Drafts và Exams cùng dùng MatrixItemDocument/MatrixDetailItemDocument trong common/infrastructure/document cho matrix/matrixDetails. Giữ tên fields, kiểu dữ liệu và giá trị null/0; không đổi collection/index hoặc chạy migration. Tên Java trong metadata _class khi được ghi sẽ theo package common; regression test đọc các metadata draft/exam cũ và BSON không có metadata bằng MappingMongoConverter. Không giữ compatibility class ở package cũ. [MatrixItemDocument](../backend/src/main/java/com/wedu/exam_creation/common/infrastructure/document/MatrixItemDocument.java), [MatrixDetailItemDocument](../backend/src/main/java/com/wedu/exam_creation/common/infrastructure/document/MatrixDetailItemDocument.java).

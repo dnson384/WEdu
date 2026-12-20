@@ -1,5 +1,13 @@
 # API reference WEdu
 
+## Hết hạn PLUS — 2026-12-20
+
+Giữ các endpoint và DTO user/payment hiện có. API trả accountType hiệu lực theo plusExpiresAt tại thời điểm đọc. Scheduled job phía backend đồng bộ giá trị FREE vào Users sau khi hết hạn, vẫn trả plusExpiresAt cũ; PLUS/null legacy giữ hiệu lực. [Luồng](business-flows.md#hết-hạn-plus--2026-12-20).
+
+## Contract practice — 2026-12-20
+
+Giữ HTTP method/path và BFF allowlist. AnswerDetail.id là questionId, updatedAt là ISO Instant thay revision. PATCH /moderator/question-answers/{answerId} JSON hoặc multipart payload nhận {updatedAt,answer}; POST approve/needs-attention nhận {updatedAt}. CAS sai hoặc đáp án đã duyệt trả 409. AttemptDetail gồm id, examId, examName, submittedAt, questions, responses, status, result, message. Result gồm status, total, scores, gradedAt; Score gồm questionId, earned, maximum, official, answer. Bỏ history, signature, answerId và answerRevision ở Score. AttemptSummary.total vẫn nullable khi chưa chấm. Prepare version của đề, submit idempotency và error contract giữ như trước. [DTO](../backend/src/main/java/com/wedu/exam_creation/practice/dto/PracticeDTOs.java), [FE types](../frontend/domain/entities/practice.entity.ts).
+
 ## Model ma trận dùng chung — 2026-12-02
 
 Không đổi route, HTTP method, JSON payload/response hoặc DTO public. DraftDTOMapper.detailDTOToEntity trả common.domain.entity.MatrixDetailItemEntity; lesson entity/document của draft và exam dùng các model common. MatrixItemDTO/MatrixDetailItemDTO giữ package common/dto/draft/response. [Mapper](../backend/src/main/java/com/wedu/exam_creation/draft/dto/mapper/DraftDTOMapper.java).

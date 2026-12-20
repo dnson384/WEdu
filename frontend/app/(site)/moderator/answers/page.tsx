@@ -137,7 +137,7 @@ export default function AnswerReviewPage() {
         ) : (
           query.data.items.map((item, index) => (
             <AnswerReviewCard
-              key={`${item.id}:${item.revision}`}
+              key={`${item.id}:${item.updatedAt}`}
               item={item}
               order={query.page * query.pageSize + index + 1}
               busy={query.mutation.isPending}

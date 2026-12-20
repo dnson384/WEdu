@@ -1,5 +1,54 @@
 # Source catalogue WEdu
 
+## Đồng bộ hết hạn PLUS — 2026-12-20
+
+| File | Thay đổi |
+| --- | --- |
+| IUserRepository.java | Thêm contract expirePlusAccounts(Instant). |
+| UserRepositoryImpl.java | Atomic conditional updateMulti tài khoản PLUS đã hết hạn. |
+| UserJobs.java | Job fixedDelay 60s, Clock UTC, retry vào lần chạy kế tiếp khi lỗi. |
+| UserIndexConfig.java | Tạo compound index accountType/plusExpiresAt. |
+| UserRepositoryImplTest.java | Kiểm tra điều kiện và update chính xác, chạy lại khi không còn bản ghi đủ điều kiện. |
+| UserJobsTest.java | Kiểm tra thời gian hiện hành và retry sau lỗi. |
+| UserIndexConfigTest.java | Kiểm tra compound index. |
+| BackendApplicationTests.java | Xác minh wiring khi VNPay tắt, mock DB mutation và index. |
+
+[UserJobs](../backend/src/main/java/com/wedu/exam_creation/user/usecase/UserJobs.java), [UserIndexConfig](../backend/src/main/java/com/wedu/exam_creation/user/infrastructure/UserIndexConfig.java). Không đổi HTTP API, DTO hoặc frontend.
+
+## Practice storage — 2026-12-20
+
+Thêm [ExamResultEntity](../backend/src/main/java/com/wedu/exam_creation/practice/domain/ExamResultEntity.java) và [ExamResultDocument](../backend/src/main/java/com/wedu/exam_creation/practice/infrastructure/document/ExamResultDocument.java). Cập nhật ExamAttemptEntity/Document, QuestionAnswerEntity/Document, PracticeModels, IPracticeRepository.scheduleRegrade/reviseAnswer/finishAttempt, PracticeRepositoryImpl, PracticeDTOs.Review (thay Revision), Edit, AnswerDetail, AttemptDetail, AnswerReviewController, AnswerReviewUsecase, PracticeUsecase, PracticeSubmissionService, PracticeRules, PracticeGradingService và PracticeJobs. Frontend cập nhật PracticeService.review, AnswerDetail/AttemptDetail/PracticeResult/PracticeScore trong practice.entity.ts, useAnswerReview, useAnswerEditor, moderator answers page và result page. Tests tương ứng trong [practice tests](../backend/src/test/java/com/wedu/exam_creation/practice) bao gồm bộ fixture, controller/usecase và repository. [Schema](database-schema.md#dữ-liệu-làm-đề--2026-12-20).
+
+| File | Nội dung thay đổi |
+| --- | --- |
+| ExamResultEntity.java / ExamResultDocument.java | Model kết quả hiện hành tách khỏi snapshot. |
+| ExamAttemptEntity.java / ExamAttemptDocument.java | Bỏ history, lưu scores và resultId trong document, có cờ chấm lại. |
+| QuestionAnswerEntity.java / QuestionAnswerDocument.java | Bỏ snapshot câu và revision, dùng updatedAt; document thêm cờ chấm lại. |
+| PracticeRepositoryImpl.java | Index, CAS, kiểm tra schema cũ, tổng hợp result, transaction lưu kết quả và lập lịch bài liên quan. |
+| IPracticeRepository.java | Contract CAS và scheduleRegrade. |
+| PracticeModels.java | Bỏ answerId/answerRevision của Score, signature của Result. |
+| PracticeDTOs.java | UpdatedAt trong Review/Edit/AnswerDetail; bỏ history trong AttemptDetail. |
+| AnswerReviewController.java | Nhận updatedAt thay revision. |
+| AnswerReviewUsecase.java | Đọc câu trực tiếp từ QuestionService, kiểm tra updatedAt. |
+| PracticeSubmissionService.java | Tra đáp án theo ID và dùng snapshot bài nộp để gọi AI. |
+| PracticeGradingService.java / PracticeRules.java | Tra reference theo questionId, fingerprint cache theo updatedAt, tạo kết quả gọn. |
+| PracticeJobs.java | Điều phối cờ thay đổi đáp án và chấm lại, giữ điểm khi lỗi qua repository. |
+| PracticeUsecase.java | Dựng DTO kết quả hiện hành và chi tiết scores. |
+| PracticeFixtures.java | Fixture dùng ID trực tiếp và updatedAt. |
+| PracticeRepositoryImplTest.java | CAS timestamp, BSON snapshot/index/query, ghi kết quả riêng, cờ chấm lại, giữ điểm lỗi, nhận diện schema cũ. |
+| AnswerReviewControllerTest.java / AnswerReviewUsecaseTest.java | Payload updatedAt, xung đột và đọc câu qua QuestionService. |
+| PracticeControllerTest.java / PracticeUsecaseTest.java | Response kết quả hiện hành và ký URL snapshot. |
+| PracticeGradingServiceTest.java / PracticeRulesTest.java | Cache câu ngắn và điểm theo reference hiện hành. |
+| PracticeSubmissionServiceTest.java / PracticeJobsTest.java | Sinh/chấm theo questionId, xử lý lỗi chấm lại. |
+| frontend/domain/entities/practice.entity.ts | Đồng bộ DTO kết quả và duyệt. |
+| frontend/presentation/services/PracticeService.ts | Gửi updatedAt trong review. |
+| frontend/presentation/hooks/Moderator/useAnswerEditor.ts | Gửi updatedAt trong payload multipart. |
+| frontend/presentation/hooks/Moderator/useAnswerReview.ts | Gửi updatedAt khi duyệt. |
+| frontend/app/(site)/moderator/answers/page.tsx | Key card dựa trên updatedAt. |
+| frontend/app/(site)/exam/attempts/[attemptId]/page.tsx | Bỏ lịch sử các bản cập nhật điểm, giữ chi tiết kết quả mới nhất. |
+
+Các tài liệu được đồng bộ trong cùng thay đổi: `development-decisions.md` (quyết định), `database-schema.md` (schema/reset), `architecture.md` (transaction), `business-flows.md` (trình tự), `module-map.md` (call graph), `api-reference.md` (DTO), `current-status.md` (trạng thái/validation), `tech-stack.md` (yêu cầu MongoDB) và `source-catalog.md` (inventory).
+
 ## Model ma trận dùng chung — 2026-12-02
 
 Chuyển MatrixItemEntity/MatrixDetailItemEntity từ draft sang common/domain/entity; chuyển MatrixItemDocument/MatrixDetailItemDocument sang common/infrastructure/document. Xóa bốn ExamMatrix*Entity/Document trùng lặp. Cập nhật hai lesson entity, hai lesson document, hai update payload, DraftDTOMapper và DraftUsecase cùng bảy test draft/exam. Thêm MatrixItemDocumentTest/MatrixDetailItemDocumentTest cho BSON legacy và roundtrip. Inventory common/draft/exam bên dưới đã đồng bộ.

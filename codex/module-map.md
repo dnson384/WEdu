@@ -1,5 +1,13 @@
 # Bản đồ module, symbols và API
 
+## Đồng bộ hết hạn PLUS — 2026-12-20
+
+UserJobs.expirePlusAccounts → IUserRepository.expirePlusAccounts(Instant) → UserRepositoryImpl.expirePlusAccounts → MongoTemplate.updateMulti(Users). UserIndexConfig.indexes → compound index accountType/plusExpiresAt. Job dùng Clock hiện có; PlusEntitlement.effectiveType vẫn bảo vệ quyền ở ranh giới đọc DTO. [Schema](database-schema.md#usersaccounttype-hết-hạn-plus--2026-12-20).
+
+## Practice storage — 2026-12-20
+
+PracticeController → PracticeUsecase → PracticeSubmissionService → IPracticeRepository/PracticeRepositoryImpl → ExamAttemptDocument, ExamResultDocument, QuestionAnswerDocument. PracticeRules.grade trả Result gồm tổng/chi tiết; PracticeRepositoryImpl.finishAttempt ghi snapshot và tổng điểm cùng transaction. AnswerReviewUsecase → QuestionService.findPracticeByIds + reviseAnswer(updatedAt). PracticeJobs.gradeAttempts → scheduleRegrade → claimAttempt → PracticeGradingService.grade → finishAttempt. Frontend PracticeService/useAnswerReview/useAnswerEditor gửi updatedAt; AttemptResult page đọc result.scores, không còn bảng lịch sử cập nhật điểm. [API](api-reference.md#contract-practice--2026-12-20), [inventory](source-catalog.md#practice-storage--2026-12-20).
+
 ## Model ma trận dùng chung — 2026-12-02
 
 LessonDraftEntity/LessonExamEntity → common/domain/entity/MatrixItemEntity, MatrixDetailItemEntity; LessonDraftDocument/LessonExamDocument → common/infrastructure/document/MatrixItemDocument, MatrixDetailItemDocument. UpdateMatrixPayload/UpdateMatrixDetailsPayload và DraftDTOMapper dùng entity common. DraftMapper/ExamMapper và ExamCommonDraftDTOMapper giữ method hiện có; MapStruct sinh mapping nested sang kiểu common. [Inventory](source-catalog.md#backend-common).

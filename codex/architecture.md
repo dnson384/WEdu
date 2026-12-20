@@ -1,5 +1,13 @@
 # Kiến trúc WEdu hiện tại
 
+## Worker hết hạn PLUS — 2026-12-20
+
+UserJobs thuộc user/usecase, sử dụng Clock UTC từ AppConfig và IUserRepository.expirePlusAccounts; UserRepositoryImpl thực hiện partial conditional updateMulti. Spring scheduling được bật độc lập cờ payment, dùng scheduler hiện có. UserIndexConfig tạo index compound trên Users khi ApplicationReadyEvent. Giữ mapper kiểm tra quyền hiệu lực và transaction cấp PLUS từ payment hiện hành. [Job](../backend/src/main/java/com/wedu/exam_creation/user/usecase/UserJobs.java).
+
+## Lưu trữ practice và chấm lại theo thay đổi đáp án — 2026-12-20
+
+PracticeRepositoryImpl ghi snapshot scores trong ExamAttempts và tổng điểm trong ExamResults cùng Mongo transaction. Khi đọc detail/list, repository kết hợp hai bản ghi để dựng Result DTO; owner filter áp dụng trước khi đọc kết quả. QuestionAnswers dùng ID Questions, AnswerReviewUsecase đọc câu hỏi qua QuestionService.findPracticeByIds. CAS updatedAt cập nhật đồng thời nội dung/trạng thái và cờ needsRegrade trên đáp án. Worker scheduleRegrade lấy cờ đã commit và đánh dấu các bài liên quan trong một transaction, tránh bỏ sót bài được nộp đồng thời với duyệt. Claim bài, AI và cache giữ ranh giới hiện có. Khi hoàn tất, kiểm tra claim, cờ cập nhật và reference hiện hành trước khi ghi; thất bại giữ điểm cũ. [Module](../backend/src/main/java/com/wedu/exam_creation/practice), [schema](database-schema.md#dữ-liệu-làm-đề--2026-12-20).
+
 ## Model ma trận dùng chung — 2026-12-02
 
 Draft và exam dùng chung MatrixItemEntity/MatrixDetailItemEntity trong common/domain/entity và MatrixItemDocument/MatrixDetailItemDocument trong common/infrastructure/document. LessonDraft/LessonExam vẫn thuộc feature riêng; entity và document vẫn tách biệt, mapper hiện có thực hiện copy dữ liệu. Không thêm service, dependency hoặc đổi ranh giới HTTP. [Shared entities](../backend/src/main/java/com/wedu/exam_creation/common/domain/entity/MatrixItemEntity.java), [shared documents](../backend/src/main/java/com/wedu/exam_creation/common/infrastructure/document/MatrixItemDocument.java).
