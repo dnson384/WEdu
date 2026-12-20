@@ -1,5 +1,9 @@
 # API reference WEdu
 
+## Kết quả practice nhúng — 2026-12-20
+
+Gộp ExamResults vào ExamAttempts.result chỉ thay đổi cách lưu dữ liệu. AttemptDetail.result vẫn gồm status, total, scores, gradedAt; API, DTO và frontend giữ nguyên contract đã triển khai.
+
 ## Hết hạn PLUS — 2026-12-20
 
 Giữ các endpoint và DTO user/payment hiện có. API trả accountType hiệu lực theo plusExpiresAt tại thời điểm đọc. Scheduled job phía backend đồng bộ giá trị FREE vào Users sau khi hết hạn, vẫn trả plusExpiresAt cũ; PLUS/null legacy giữ hiệu lực. [Luồng](business-flows.md#hết-hạn-plus--2026-12-20).

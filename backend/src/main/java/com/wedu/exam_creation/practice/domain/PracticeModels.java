@@ -4,6 +4,8 @@ import com.wedu.exam_creation.common.dto.question.response.ContentDTO;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import org.springframework.data.mongodb.core.mapping.Field;
+import org.springframework.data.mongodb.core.mapping.FieldType;
 
 public final class PracticeModels {
     private PracticeModels() {}
@@ -57,5 +59,9 @@ public final class PracticeModels {
             String model,
             Instant gradedAt) {}
 
-    public record Result(String status, BigDecimal total, List<Score> scores, Instant gradedAt) {}
+    public record Result(
+            String status,
+            @Field(targetType = FieldType.DECIMAL128) BigDecimal total,
+            List<Score> scores,
+            Instant gradedAt) {}
 }

@@ -19,7 +19,6 @@ import com.wedu.exam_creation.practice.domain.PracticeModels.Question;
 import com.wedu.exam_creation.practice.domain.PracticeModels.Result;
 import com.wedu.exam_creation.practice.domain.QuestionAnswerEntity;
 import com.wedu.exam_creation.practice.infrastructure.document.ExamAttemptDocument;
-import com.wedu.exam_creation.practice.infrastructure.document.ExamResultDocument;
 import com.wedu.exam_creation.practice.infrastructure.document.QuestionAnswerDocument;
 import com.wedu.exam_creation.practice.usecase.AnswerContentService;
 import com.wedu.exam_creation.practice.usecase.PracticeRules;
@@ -27,6 +26,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import org.bson.Document;
+import org.bson.types.Decimal128;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -110,28 +110,25 @@ class PracticeRepositoryImplTest {
     void test_finishAttempt_005() {
         ExamAttemptDocument doc = new ExamAttemptDocument();
         doc.setId("attempt");
-        doc.setResultId("attempt");
-        doc.setScores(List.of());
+        doc.setResult(new Result("PROVISIONAL", BigDecimal.ONE, List.of(), Instant.EPOCH));
         when(mongo.findOne(any(Query.class), eq(ExamAttemptDocument.class))).thenReturn(doc);
-        ExamResultDocument old =
-                new ExamResultDocument("attempt", BigDecimal.ONE, "PROVISIONAL", Instant.EPOCH);
-        ExamResultDocument next =
-                new ExamResultDocument("attempt", BigDecimal.TEN, "OFFICIAL", Instant.EPOCH);
-        when(mongo.findById("attempt", ExamResultDocument.class)).thenReturn(old, next);
+        Result result = new Result("OFFICIAL", BigDecimal.TEN, List.of(), Instant.EPOCH);
+        ExamAttemptDocument saved = new ExamAttemptDocument();
+        saved.setId("attempt");
+        saved.setResult(result);
         when(mongo.findAndModify(
                         any(Query.class), any(Update.class), any(), eq(ExamAttemptDocument.class)))
-                .thenReturn(doc);
-        Result result = new Result("OFFICIAL", BigDecimal.TEN, List.of(), Instant.EPOCH);
+                .thenReturn(saved);
         assertThat(repo.finishAttempt("attempt", "claim", result, null, Instant.EPOCH).getResult())
                 .isEqualTo(result);
-        verify(mongo).save(next);
+        verify(mongo, never()).save(any());
         ArgumentCaptor<Update> update = ArgumentCaptor.forClass(Update.class);
         verify(mongo)
                 .findAndModify(
                         any(Query.class), update.capture(), any(), eq(ExamAttemptDocument.class));
         assertThat(update.getValue().getUpdateObject().get("$set", Document.class))
-                .containsEntry("resultId", "attempt")
-                .containsEntry("scores", List.of());
+                .containsEntry("result", result)
+                .doesNotContainKeys("resultId", "scores");
         assertThat(update.getValue().getUpdateObject()).doesNotContainKey("$push");
     }
 
@@ -164,7 +161,6 @@ class PracticeRepositoryImplTest {
         original.setId("attempt");
         original.setUserId("507f1f77bcf86cd799439011");
         original.setExamId("507f1f77bcf86cd799439012");
-        original.setResultId("attempt");
         original.setQuestions(PracticeFixtures.questions());
         original.setResponses(PracticeFixtures.responses());
         original.setSubmittedAt(Instant.EPOCH);
@@ -179,18 +175,23 @@ class PracticeRepositoryImplTest {
                                         new VariablesDTO(
                                                 java.util.Map.of("math_0", "F=ma"),
                                                 java.util.Map.of("img_0", "media/answer.png")))));
-        original.setScores(
+        original.setResult(
                 new PracticeRules(new ObjectMapper())
                         .grade(
                                 PracticeFixtures.withShortGrade(
                                         PracticeFixtures.attempt(), richAnswers, true),
                                 richAnswers,
-                                Instant.EPOCH)
-                        .scores());
+                                Instant.EPOCH));
         Document bson = new Document();
         converter.write(original, bson);
         assertThat(bson.get("userId")).isInstanceOf(ObjectId.class);
-        assertThat(bson).doesNotContainKeys("result", "history");
+        assertThat(bson).doesNotContainKeys("resultId", "scores", "history");
+        Document embeddedResult = bson.get("result", Document.class);
+        assertThat(embeddedResult)
+                .containsEntry("status", "OFFICIAL")
+                .containsEntry("total", new Decimal128(original.getResult().total()));
+        assertThat(embeddedResult.getList("scores", Document.class))
+                .hasSize(original.getResult().scores().size());
         assertThat(bson.getList("questions", Document.class).get(0)).containsEntry("_id", "mc");
         String questionId = "507f1f77bcf86cd799439013";
         Question question =
@@ -355,14 +356,14 @@ class PracticeRepositoryImplTest {
                                 null,
                                 Instant.EPOCH))
                 .isNull();
-        verify(mongo, never()).save(any(ExamResultDocument.class));
+        verify(mongo, never()).save(any());
         ArgumentCaptor<Update> update = ArgumentCaptor.forClass(Update.class);
         verify(mongo)
                 .findAndModify(
                         any(Query.class), update.capture(), any(), eq(ExamAttemptDocument.class));
         assertThat(update.getValue().getUpdateObject().get("$set", Document.class))
                 .containsEntry("needsRegrade", true)
-                .doesNotContainKey("scores");
+                .doesNotContainKey("result");
     }
 
     @Test
@@ -403,12 +404,8 @@ class PracticeRepositoryImplTest {
     @DisplayName("trả về kết quả cũ khi chấm lại thất bại")
     void test_finishAttempt_020() {
         ExamAttemptDocument doc = new ExamAttemptDocument();
-        doc.setResultId("attempt");
-        doc.setScores(List.of());
-        ExamResultDocument persisted =
-                new ExamResultDocument("attempt", BigDecimal.ONE, "PROVISIONAL", Instant.EPOCH);
+        doc.setResult(new Result("PROVISIONAL", BigDecimal.ONE, List.of(), Instant.EPOCH));
         when(mongo.findOne(any(Query.class), eq(ExamAttemptDocument.class))).thenReturn(doc);
-        when(mongo.findById("attempt", ExamResultDocument.class)).thenReturn(persisted);
         when(mongo.findAndModify(
                         any(Query.class), any(Update.class), any(), eq(ExamAttemptDocument.class)))
                 .thenReturn(doc);
@@ -417,7 +414,7 @@ class PracticeRepositoryImplTest {
                                 .getResult()
                                 .total())
                 .isEqualTo(BigDecimal.ONE);
-        verify(mongo, never()).save(any(ExamResultDocument.class));
+        verify(mongo, never()).save(any());
         ArgumentCaptor<Update> update = ArgumentCaptor.forClass(Update.class);
         verify(mongo)
                 .findAndModify(
@@ -425,7 +422,7 @@ class PracticeRepositoryImplTest {
         assertThat(update.getValue().getUpdateObject().get("$set", Document.class))
                 .containsEntry("needsRegrade", true)
                 .containsEntry("status", "PROVISIONAL")
-                .doesNotContainKey("scores");
+                .doesNotContainKey("result");
     }
 
     @Test
@@ -435,5 +432,27 @@ class PracticeRepositoryImplTest {
         assertThatThrownBy(() -> new PracticeRepositoryImpl(mongo, "deepseek-flash"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("maintenance reset");
+    }
+
+    @Test
+    @DisplayName("trả về lỗi khởi tạo khi dữ liệu kết quả tách riêng chưa được gộp")
+    void test_constructor_022() {
+        when(mongo.exists(any(Query.class), eq(ExamAttemptDocument.class))).thenReturn(false, true);
+
+        assertThatThrownBy(() -> new PracticeRepositoryImpl(mongo, "deepseek-flash"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("maintenance migration");
+    }
+
+    @Test
+    @DisplayName("trả về kết quả nhúng trong bài làm khi chủ sở hữu xem chi tiết")
+    void test_findAttempt_023() {
+        Result result = new Result("OFFICIAL", BigDecimal.TEN, List.of(), Instant.EPOCH);
+        ExamAttemptDocument doc = new ExamAttemptDocument();
+        doc.setResult(result);
+        when(mongo.findOne(any(Query.class), eq(ExamAttemptDocument.class))).thenReturn(doc);
+
+        assertThat(repo.findAttempt("owner", "attempt").getResult()).isEqualTo(result);
+        verify(mongo, never()).findById(any(), any(Class.class));
     }
 }

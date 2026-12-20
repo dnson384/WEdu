@@ -6,7 +6,7 @@ UserJobs sử dụng Spring @Scheduled(fixedDelay=60000) và Clock UTC có sẵn
 
 ## Practice storage — 2026-12-20
 
-Tận dụng MongoTransactionManager hiện có cho ghi snapshot + result, ghi nhận cờ cần chấm lại và fan-out transaction của worker. MongoDB cần hỗ trợ transaction; không thêm dependency hoặc biến môi trường. Worker vẫn dùng lease 360s, backoff 60s, executor và timeout AI hiện hành. [Hướng dẫn reset trong maintenance](database-schema.md#bảo-trì-khi-nâng-cấp).
+Tận dụng MongoTransactionManager hiện có cho kiểm tra reference và ghi result nhúng, cùng fan-out transaction của worker. Detail/list đọc một document mỗi lần làm bài. MongoDB cần hỗ trợ transaction; không thêm dependency hoặc biến môi trường. Worker vẫn dùng lease 360s, backoff 60s, executor và timeout AI hiện hành. [Hướng dẫn chuyển đổi trong maintenance](database-schema.md#bảo-trì-khi-nâng-cấp).
 
 ## Validation và thời gian chấm trả lời ngắn — 2026-12-01
 

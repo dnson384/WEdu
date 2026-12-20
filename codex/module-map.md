@@ -6,7 +6,7 @@ UserJobs.expirePlusAccounts → IUserRepository.expirePlusAccounts(Instant) → 
 
 ## Practice storage — 2026-12-20
 
-PracticeController → PracticeUsecase → PracticeSubmissionService → IPracticeRepository/PracticeRepositoryImpl → ExamAttemptDocument, ExamResultDocument, QuestionAnswerDocument. PracticeRules.grade trả Result gồm tổng/chi tiết; PracticeRepositoryImpl.finishAttempt ghi snapshot và tổng điểm cùng transaction. AnswerReviewUsecase → QuestionService.findPracticeByIds + reviseAnswer(updatedAt). PracticeJobs.gradeAttempts → scheduleRegrade → claimAttempt → PracticeGradingService.grade → finishAttempt. Frontend PracticeService/useAnswerReview/useAnswerEditor gửi updatedAt; AttemptResult page đọc result.scores, không còn bảng lịch sử cập nhật điểm. [API](api-reference.md#contract-practice--2026-12-20), [inventory](source-catalog.md#practice-storage--2026-12-20).
+PracticeController → PracticeUsecase → PracticeSubmissionService → IPracticeRepository/PracticeRepositoryImpl → ExamAttemptDocument, QuestionAnswerDocument. PracticeRules.grade trả Result gồm tổng/chi tiết; PracticeRepositoryImpl.finishAttempt ghi trực tiếp ExamAttemptDocument.result. AnswerReviewUsecase → QuestionService.findPracticeByIds + reviseAnswer(updatedAt). PracticeJobs.gradeAttempts → scheduleRegrade → claimAttempt → PracticeGradingService.grade → finishAttempt. Frontend PracticeService/useAnswerReview/useAnswerEditor gửi updatedAt; AttemptResult page đọc result.scores, không còn bảng lịch sử cập nhật điểm. [API](api-reference.md#contract-practice--2026-12-20), [inventory](source-catalog.md#practice-storage--2026-12-20).
 
 ## Model ma trận dùng chung — 2026-12-02
 

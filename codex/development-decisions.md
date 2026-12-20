@@ -1,5 +1,9 @@
 # WEdu Development Decisions
 
+## Gộp kết quả làm đề vào ExamAttempts — 2026-12-20
+
+User xác nhận bỏ ExamResults vì quan hệ với ExamAttempts là 1–1. Giữ hai collection QuestionAnswers và ExamAttempts; result nhúng chứa status, total, scores và gradedAt. Khi chấm lại cập nhật result tại chỗ, giữ điểm gần nhất nếu lỗi. Giữ HTTP DTO/frontend và cơ chế claim/chấm lại. Chuyển đổi dữ liệu từ resultId/scores cùng ExamResults sang result nhúng trong bước bảo trì riêng, giữ các lần làm bài và đáp án. Quyết định này thay thế phần quyết định tách ExamResults ở bên dưới.
+
 ## Đồng bộ tài khoản PLUS hết hạn — 2026-12-20
 
 User duyệt chuyển accountType lưu trong Users từ PLUS thành FREE tự động mỗi 60 giây khi plusExpiresAt đã qua hoặc bằng hiện tại. Giữ ngày hết hạn và PLUS legacy không có thời hạn. Backend tiếp tục tính quyền hiệu lực khi đọc DTO trong khoảng chờ đồng bộ. Job độc lập với VNPay; điều kiện thời hạn nằm trong lệnh cập nhật để bảo vệ tài khoản gia hạn đồng thời. Quyết định này bổ sung cơ chế lưu trạng thái sau hết hạn cho quyết định Payment/PLUS tại mục 17.

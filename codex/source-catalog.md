@@ -1,5 +1,14 @@
 # Source catalogue WEdu
 
+## Gộp result vào ExamAttempts — 2026-12-20
+
+- [ExamAttemptDocument](../backend/src/main/java/com/wedu/exam_creation/practice/infrastructure/document/ExamAttemptDocument.java): thêm result nhúng, bỏ resultId/scores cấp ngoài.
+- [PracticeModels](../backend/src/main/java/com/wedu/exam_creation/practice/domain/PracticeModels.java): total trong Result lưu Decimal128.
+- [PracticeRepositoryImpl](../backend/src/main/java/com/wedu/exam_creation/practice/infrastructure/PracticeRepositoryImpl.java): đọc snapshot trực tiếp, ghi result với một cập nhật document, kiểm tra dữ liệu tách riêng khi khởi tạo.
+- Xóa ExamResultEntity.java và ExamResultDocument.java.
+- [PracticeRepositoryImplTest](../backend/src/test/java/com/wedu/exam_creation/practice/infrastructure/PracticeRepositoryImplTest.java): kiểm tra kết quả nhúng, BSON, giữ điểm khi lỗi và nhận diện schema cũ.
+- [Hướng dẫn chuyển đổi dữ liệu](database-schema.md#chuyển-đổi-từ-examresults-sang-result-nhúng) giữ mọi bản ghi lần làm trước khi drop ExamResults.
+
 ## Đồng bộ hết hạn PLUS — 2026-12-20
 
 | File | Thay đổi |
@@ -17,14 +26,14 @@
 
 ## Practice storage — 2026-12-20
 
-Thêm [ExamResultEntity](../backend/src/main/java/com/wedu/exam_creation/practice/domain/ExamResultEntity.java) và [ExamResultDocument](../backend/src/main/java/com/wedu/exam_creation/practice/infrastructure/document/ExamResultDocument.java). Cập nhật ExamAttemptEntity/Document, QuestionAnswerEntity/Document, PracticeModels, IPracticeRepository.scheduleRegrade/reviseAnswer/finishAttempt, PracticeRepositoryImpl, PracticeDTOs.Review (thay Revision), Edit, AnswerDetail, AttemptDetail, AnswerReviewController, AnswerReviewUsecase, PracticeUsecase, PracticeSubmissionService, PracticeRules, PracticeGradingService và PracticeJobs. Frontend cập nhật PracticeService.review, AnswerDetail/AttemptDetail/PracticeResult/PracticeScore trong practice.entity.ts, useAnswerReview, useAnswerEditor, moderator answers page và result page. Tests tương ứng trong [practice tests](../backend/src/test/java/com/wedu/exam_creation/practice) bao gồm bộ fixture, controller/usecase và repository. [Schema](database-schema.md#dữ-liệu-làm-đề--2026-12-20).
+Lượt refactor trước từng thêm ExamResultEntity và ExamResultDocument; hai file đã được xóa ở lượt gộp result vào ExamAttempts. Cập nhật ExamAttemptEntity/Document, QuestionAnswerEntity/Document, PracticeModels, IPracticeRepository.scheduleRegrade/reviseAnswer/finishAttempt, PracticeRepositoryImpl, PracticeDTOs.Review (thay Revision), Edit, AnswerDetail, AttemptDetail, AnswerReviewController, AnswerReviewUsecase, PracticeUsecase, PracticeSubmissionService, PracticeRules, PracticeGradingService và PracticeJobs. Frontend cập nhật PracticeService.review, AnswerDetail/AttemptDetail/PracticeResult/PracticeScore trong practice.entity.ts, useAnswerReview, useAnswerEditor, moderator answers page và result page. Tests tương ứng trong [practice tests](../backend/src/test/java/com/wedu/exam_creation/practice) bao gồm bộ fixture, controller/usecase và repository. [Schema](database-schema.md#dữ-liệu-làm-đề--2026-12-20).
 
 | File | Nội dung thay đổi |
 | --- | --- |
-| ExamResultEntity.java / ExamResultDocument.java | Model kết quả hiện hành tách khỏi snapshot. |
-| ExamAttemptEntity.java / ExamAttemptDocument.java | Bỏ history, lưu scores và resultId trong document, có cờ chấm lại. |
+| ExamResultEntity.java / ExamResultDocument.java | Model tách riêng ở lượt trước, hiện đã xóa. |
+| ExamAttemptEntity.java / ExamAttemptDocument.java | Bỏ history, lưu result nhúng trong document, có cờ chấm lại. |
 | QuestionAnswerEntity.java / QuestionAnswerDocument.java | Bỏ snapshot câu và revision, dùng updatedAt; document thêm cờ chấm lại. |
-| PracticeRepositoryImpl.java | Index, CAS, kiểm tra schema cũ, tổng hợp result, transaction lưu kết quả và lập lịch bài liên quan. |
+| PracticeRepositoryImpl.java | Index, CAS, kiểm tra schema cũ, đọc/lưu result nhúng, transaction kiểm tra reference và lập lịch bài liên quan. |
 | IPracticeRepository.java | Contract CAS và scheduleRegrade. |
 | PracticeModels.java | Bỏ answerId/answerRevision của Score, signature của Result. |
 | PracticeDTOs.java | UpdatedAt trong Review/Edit/AnswerDetail; bỏ history trong AttemptDetail. |
@@ -35,7 +44,7 @@ Thêm [ExamResultEntity](../backend/src/main/java/com/wedu/exam_creation/practic
 | PracticeJobs.java | Điều phối cờ thay đổi đáp án và chấm lại, giữ điểm khi lỗi qua repository. |
 | PracticeUsecase.java | Dựng DTO kết quả hiện hành và chi tiết scores. |
 | PracticeFixtures.java | Fixture dùng ID trực tiếp và updatedAt. |
-| PracticeRepositoryImplTest.java | CAS timestamp, BSON snapshot/index/query, ghi kết quả riêng, cờ chấm lại, giữ điểm lỗi, nhận diện schema cũ. |
+| PracticeRepositoryImplTest.java | CAS timestamp, BSON snapshot/index/query, ghi result nhúng, cờ chấm lại, giữ điểm lỗi, nhận diện schema cũ. |
 | AnswerReviewControllerTest.java / AnswerReviewUsecaseTest.java | Payload updatedAt, xung đột và đọc câu qua QuestionService. |
 | PracticeControllerTest.java / PracticeUsecaseTest.java | Response kết quả hiện hành và ký URL snapshot. |
 | PracticeGradingServiceTest.java / PracticeRulesTest.java | Cache câu ngắn và điểm theo reference hiện hành. |

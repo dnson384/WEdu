@@ -9,14 +9,89 @@ UserRepositoryImpl.expirePlusAccounts(now) dùng updateMulti với accountType=P
 | Collection | Fields và quan hệ |
 | --- | --- |
 | QuestionAnswers | _id là Questions._id, answer, status, generationStatus, updatedAt (Instant/BSON Date), source/model/generatedAt, reviewedBy/reviewedAt, message, claimExpiresAt/claimToken, needsRegrade. Không lưu snapshot Questions hoặc revision. |
-| ExamAttempts | _id UUID, userId/examId ObjectId, examName, submissionKey/hash, submittedAt, questions/responses (snapshot), scores (questionId, earned, maximum, official, answer), resultId cùng UUID với _id sau chấm, status/message, needsRegrade, nextProcessAt/claimToken, shortAnswerEvaluations. |
-| ExamResults | _id là UUID của lần làm, totalScore Decimal128, status PROVISIONAL/OFFICIAL, gradedAt. Một bản ghi hiện hành mỗi lần nộp. |
+| ExamAttempts | _id UUID, userId/examId ObjectId, examName, submissionKey/hash, submittedAt, questions/responses (snapshot), result nhúng nullable {status, total Decimal128, scores [{questionId, earned, maximum, official, answer}], gradedAt}, status/message, needsRegrade, nextProcessAt/claimToken, shortAnswerEvaluations. |
 
-Index ExamAttempts: unique userId+submissionKey, userId+submittedAt, needsRegrade+nextProcessAt, questions._id (BSON c?a questions.id). Index QuestionAnswers: generationStatus+claimExpiresAt, needsRegrade. _id bảo đảm duy nhất đáp án theo câu và kết quả theo lần làm. updatedAt tăng tối thiểu 1ms qua CAS, kể cả sửa trong cùng millisecond. Snapshot giữ S3 object key, DTO ký URL khi đọc. Fingerprint cache AI câu ngắn giữ question/response/answerId/updatedAt/approved/reference và graderVersion. [Repository](../backend/src/main/java/com/wedu/exam_creation/practice/infrastructure/PracticeRepositoryImpl.java), [result document](../backend/src/main/java/com/wedu/exam_creation/practice/infrastructure/document/ExamResultDocument.java).
+Index ExamAttempts: unique userId+submissionKey, userId+submittedAt, needsRegrade+nextProcessAt, questions._id (BSON của questions.id). Index QuestionAnswers: generationStatus+claimExpiresAt, needsRegrade. _id bảo đảm duy nhất đáp án theo câu và lần làm bài. updatedAt tăng tối thiểu 1ms qua CAS, kể cả sửa trong cùng millisecond. Snapshot giữ S3 object key, DTO ký URL khi đọc. Fingerprint cache AI câu ngắn giữ question/response/answerId/updatedAt/approved/reference và graderVersion. ExamResults/resultId/scores cấp ngoài bị loại khỏi schema hiện tại. [Repository](../backend/src/main/java/com/wedu/exam_creation/practice/infrastructure/PracticeRepositoryImpl.java), [attempt document](../backend/src/main/java/com/wedu/exam_creation/practice/infrastructure/document/ExamAttemptDocument.java).
 
 ### Bảo trì khi nâng cấp
 
-User chọn reset dữ liệu practice cũ. Dừng tất cả backend/worker đang ghi, xác nhận database đích và sao lưu nếu cần. Trong MongoDB shell trên đúng database, xóa ba collection practice bằng các câu lệnh riêng: `db.QuestionAnswers.drop()`, `db.ExamAttempts.drop()`, `db.ExamResults.drop()`. Collection cuối chỉ tồn tại nếu đã chạy schema mới. Khởi động backend và frontend cùng phiên bản mới. Adapter từ chối khởi tạo nếu còn field question trong QuestionAnswers hoặc history trong ExamAttempts; index được tạo khi khởi tạo và ExamResults được tạo khi ghi kết quả lần đầu. Cần MongoDB hỗ trợ transaction và quyền tạo collection/index. Không chạy lệnh reset tự động khi startup. Không xóa Questions, Exams, Users, file S3. Chưa thực hiện reset trên database thật.
+Với schema cũ trước refactor ba collection, giữ quyết định reset đã được user duyệt nếu còn field question trong QuestionAnswers hoặc history trong ExamAttempts. Với schema ba collection đã triển khai, giữ dữ liệu hiện có bằng cách gộp kết quả như dưới đây. Adapter từ chối startup nếu còn resultId hoặc scores cấp ngoài. Cần MongoDB hỗ trợ transaction và quyền tạo collection/index. Không tự reset hoặc drop collection lúc startup.
+
+#### Chuyển đổi từ ExamResults sang result nhúng
+
+Dừng mọi backend/worker đang ghi, xác nhận database đích và sao lưu hai collection ExamAttempts/ExamResults. Chạy đoạn sau trong mongosh trên database đó. Script kiểm tra các reference trước khi ghi, cập nhật từng document nguyên tử, có thể chạy lại nếu bị gián đoạn và kiểm tra kết quả trước khi cho phép xóa collection.
+
+```javascript
+const attempts = db.getCollection("ExamAttempts");
+const results = db.getCollection("ExamResults");
+const split = {
+  $or: [{ resultId: { $exists: true } }, { scores: { $exists: true } }]
+};
+
+function embedded(attempt) {
+  if (attempt.result != null) {
+    throw new Error("Conflicting embedded result: " + attempt._id);
+  }
+  if (attempt.resultId == null) {
+    if (["PROVISIONAL", "OFFICIAL"].includes(attempt.status)
+        || (attempt.scores != null && (!Array.isArray(attempt.scores) || attempt.scores.length))) {
+      throw new Error("Missing result reference: " + attempt._id);
+    }
+    return null;
+  }
+  const result = results.findOne({ _id: attempt.resultId });
+  if (!result || attempt.resultId !== attempt._id
+      || !["PROVISIONAL", "OFFICIAL"].includes(result.status)
+      || result.totalScore == null || result.gradedAt == null
+      || !Array.isArray(attempt.scores)) {
+    throw new Error("Invalid split result: " + attempt._id);
+  }
+  return {
+    status: result.status,
+    total: result.totalScore,
+    scores: attempt.scores,
+    gradedAt: result.gradedAt
+  };
+}
+
+// Preflight: verify each split attempt and reject orphaned result records.
+attempts.find(split).forEach(embedded);
+results.find({}).forEach(result => {
+  const attempt = attempts.findOne({ _id: result._id });
+  if (!attempt || (attempt.resultId !== result._id && attempt.result == null)) {
+    throw new Error("Orphan result: " + result._id);
+  }
+});
+
+attempts.find(split).forEach(attempt => {
+  const result = embedded(attempt);
+  const update = { $unset: { resultId: "", scores: "" } };
+  if (result !== null) update.$set = { result };
+  const updated = attempts.updateOne({
+    _id: attempt._id,
+    ...split
+  }, update);
+  if (updated.matchedCount !== 1) {
+    throw new Error("Attempt changed during migration: " + attempt._id);
+  }
+});
+
+if (attempts.countDocuments(split) !== 0) {
+  throw new Error("Split attempt fields remain");
+}
+results.find({}).forEach(previous => {
+  const result = attempts.findOne({ _id: previous._id })?.result;
+  if (!result || result.status !== previous.status
+      || EJSON.stringify(result.total) !== EJSON.stringify(previous.totalScore)
+      || EJSON.stringify(result.gradedAt) !== EJSON.stringify(previous.gradedAt)
+      || !Array.isArray(result.scores)) {
+    throw new Error("Embedded result verification failed: " + previous._id);
+  }
+});
+print("Embedded results verified. ExamResults can be dropped after backup review.");
+```
+
+Chỉ sau khi script báo thành công và đã kiểm tra bản sao lưu, chạy riêng `db.ExamResults.drop()`, rồi khởi động phiên bản backend mới. Giữ nguyên QuestionAnswers, ExamAttempts, Questions, Exams, Users và file S3. Chưa thực hiện dữ liệu thật.
 
 ## Model ma trận dùng chung — 2026-12-02
 

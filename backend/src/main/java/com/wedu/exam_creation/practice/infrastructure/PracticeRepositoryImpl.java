@@ -1,7 +1,6 @@
 package com.wedu.exam_creation.practice.infrastructure;
 
 import com.wedu.exam_creation.practice.domain.ExamAttemptEntity;
-import com.wedu.exam_creation.practice.domain.ExamResultEntity;
 import com.wedu.exam_creation.practice.domain.IPracticeRepository;
 import com.wedu.exam_creation.practice.domain.PracticeModels.Answer;
 import com.wedu.exam_creation.practice.domain.PracticeModels.Question;
@@ -10,7 +9,6 @@ import com.wedu.exam_creation.practice.domain.PracticeModels.Score;
 import com.wedu.exam_creation.practice.domain.PracticeModels.ShortAnswerEvaluation;
 import com.wedu.exam_creation.practice.domain.QuestionAnswerEntity;
 import com.wedu.exam_creation.practice.infrastructure.document.ExamAttemptDocument;
-import com.wedu.exam_creation.practice.infrastructure.document.ExamResultDocument;
 import com.wedu.exam_creation.practice.infrastructure.document.QuestionAnswerDocument;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -48,6 +46,16 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
             throw new IllegalStateException(
                     "Legacy practice data requires maintenance reset before startup");
         }
+        if (mongo.exists(
+                Query.query(
+                        new Criteria()
+                                .orOperator(
+                                        Criteria.where("resultId").exists(true),
+                                        Criteria.where("scores").exists(true))),
+                ExamAttemptDocument.class)) {
+            throw new IllegalStateException(
+                    "Split practice results require maintenance migration before startup");
+        }
         mongo.indexOps(QuestionAnswerDocument.class)
                 .ensureIndex(new Index().on("needsRegrade", Sort.Direction.ASC));
         mongo.indexOps(ExamAttemptDocument.class)
@@ -79,23 +87,6 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
         if (doc == null) return null;
         ExamAttemptEntity entity = new ExamAttemptEntity();
         BeanUtils.copyProperties(doc, entity);
-        if (doc.getResultId() != null) {
-            ExamResultDocument persisted =
-                    mongo.findById(doc.getResultId(), ExamResultDocument.class);
-            if (persisted == null) throw new IllegalStateException("Missing practice result");
-            ExamResultEntity result =
-                    new ExamResultEntity(
-                            persisted.id(),
-                            persisted.totalScore(),
-                            persisted.status(),
-                            persisted.gradedAt());
-            entity.setResult(
-                    new Result(
-                            result.status(),
-                            result.totalScore(),
-                            doc.getScores(),
-                            result.gradedAt()));
-        }
         return entity;
     }
 
@@ -112,7 +103,6 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
         return new Query(criteria);
     }
 
-    @Transactional(readOnly = true)
     public ExamAttemptEntity findAttempt(String user, String id) {
         return attempt(
                 mongo.findOne(
@@ -120,7 +110,6 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
                         ExamAttemptDocument.class));
     }
 
-    @Transactional(readOnly = true)
     public ExamAttemptEntity findSubmission(String user, String key) {
         return attempt(
                 mongo.findOne(
@@ -138,7 +127,6 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
         }
     }
 
-    @Transactional(readOnly = true)
     public List<ExamAttemptEntity> listAttempts(String user, String exam, int page) {
         return mongo
                 .find(
@@ -412,7 +400,6 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
                                 .gt(now));
         ExamAttemptDocument current = mongo.findOne(ownedClaim, ExamAttemptDocument.class);
         if (current == null) return null;
-        ExamAttemptEntity previous = attempt(current);
         boolean stale = current.isNeedsRegrade();
         if (result != null && !stale) {
             for (Score score : result.scores()) {
@@ -434,15 +421,15 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
                                 "status",
                                 success
                                         ? result.status()
-                                        : previous.getResult() == null
+                                        : current.getResult() == null
                                                 ? "WAITING_ANSWERS"
-                                                : previous.getResult().status())
+                                                : current.getResult().status())
                         .set("message", success ? null : message)
                         .set("needsRegrade", !success)
                         .set("nextProcessAt", success || stale ? now : now.plusSeconds(60))
                         .unset("claimToken");
         if (success) {
-            update.set("resultId", id).set("scores", result.scores());
+            update.set("result", result);
         }
         ExamAttemptDocument saved =
                 mongo.findAndModify(
@@ -451,10 +438,6 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
                         FindAndModifyOptions.options().returnNew(true),
                         ExamAttemptDocument.class);
         if (saved == null) return null;
-        if (success) {
-            mongo.save(
-                    new ExamResultDocument(id, result.total(), result.status(), result.gradedAt()));
-        }
         return stale ? null : attempt(saved);
     }
 }
