@@ -51,11 +51,11 @@ public final class PracticeFixtures {
                 .map(
                         q -> {
                             QuestionAnswerEntity a = new QuestionAnswerEntity();
-                            a.setId(q.id() + ":" + q.version());
-                            a.setQuestion(q);
+                            a.setId(q.id());
+
                             a.setStatus(approved ? "APPROVED" : "PENDING_REVIEW");
                             a.setGenerationStatus("READY");
-                            a.setRevision(1);
+                            a.setUpdatedAt(Instant.EPOCH);
                             a.setAnswer(
                                     switch (q.type()) {
                                         case "Nhiều lựa chọn" ->
@@ -120,12 +120,7 @@ public final class PracticeFixtures {
                                                                                                 && a
                                                                                                                 .getAnswer()
                                                                                                         != null
-                                                                                                && (q
-                                                                                                                        .id()
-                                                                                                                + ":"
-                                                                                                                + q
-                                                                                                                        .version())
-                                                                                                        .equals(
+                                                                                                && q.id().equals(
                                                                                                                 a
                                                                                                                         .getId()))
                                                                         .map(

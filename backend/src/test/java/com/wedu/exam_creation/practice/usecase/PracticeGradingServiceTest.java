@@ -105,7 +105,7 @@ class PracticeGradingServiceTest {
     }
 
     @Test
-    @DisplayName("trả về điểm từ đánh giá đã lưu khi nộp lại cùng câu trả lời và revision")
+    @DisplayName("trả về điểm từ đánh giá đã lưu khi nộp lại cùng câu trả lời và updatedAt")
     void test_grade_004() {
         assertThat(grade().total()).isEqualByComparingTo("10");
         assertThat(grade().total()).isEqualByComparingTo("10");
@@ -115,12 +115,12 @@ class PracticeGradingServiceTest {
     }
 
     @Test
-    @DisplayName("trả về đánh giá mới khi đáp án được duyệt với revision mới")
+    @DisplayName("trả về đánh giá mới khi đáp án được duyệt với updatedAt mới")
     void test_grade_005() {
         answers.get(2).setStatus("PENDING_REVIEW");
         grade();
         answers.get(2).setStatus("APPROVED");
-        answers.get(2).setRevision(2);
+        answers.get(2).setUpdatedAt(Instant.EPOCH.plusSeconds(1));
         when(ai.grade(any()))
                 .thenReturn(new AIShortAnswerGradeDTO(false, "Không đúng chuẩn mới", "model"));
         assertThat(grade().total()).isEqualByComparingTo("7");

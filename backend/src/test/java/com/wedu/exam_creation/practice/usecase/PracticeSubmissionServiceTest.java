@@ -104,11 +104,11 @@ class PracticeSubmissionServiceTest {
                         call -> {
                             Question q = call.getArgument(0);
                             answers.computeIfAbsent(
-                                    q.id() + ":" + q.version(),
+                                    q.id(),
                                     id -> {
                                         QuestionAnswerEntity a = new QuestionAnswerEntity();
                                         a.setId(id);
-                                        a.setQuestion(q);
+
                                         a.setGenerationStatus("QUEUED");
                                         return a;
                                     });
@@ -134,7 +134,7 @@ class PracticeSubmissionServiceTest {
                             a.setGenerationStatus(call.getArgument(3));
                             a.setMessage(call.getArgument(4));
                             a.setStatus(a.getAnswer() == null ? null : "PENDING_REVIEW");
-                            a.setRevision(a.getRevision() + 1);
+                            a.setUpdatedAt(clock.instant());
                             a.setClaimToken(null);
                             return null;
                         })
@@ -157,8 +157,7 @@ class PracticeSubmissionServiceTest {
                                 PracticeFixtures.answers(false).stream()
                                         .filter(
                                                 a ->
-                                                        a.getQuestion()
-                                                                .id()
+                                                        a.getId()
                                                                 .equals(
                                                                         call.getArgument(
                                                                                         0,
@@ -220,7 +219,7 @@ class PracticeSubmissionServiceTest {
             "trả về nhãn chính thức và dự kiến riêng từng câu khi đáp án có trạng thái duyệt khác nhau")
     void test_complete_002() {
         existing(false);
-        answers.get("mc:v1").setStatus("APPROVED");
+        answers.get("mc").setStatus("APPROVED");
         ExamAttemptEntity result = service.complete(attempt, false);
         assertThat(result.getStatus()).isEqualTo("PROVISIONAL");
         assertThat(result.getResult().scores())
@@ -250,17 +249,17 @@ class PracticeSubmissionServiceTest {
             "trả về kết quả và chỉ gọi AI cho câu thiếu khi các câu khác đã có đáp án cùng phiên bản")
     void test_complete_004() {
         existing(false);
-        answers.remove("short:v1");
+        answers.remove("short");
         service.complete(attempt, false);
         verify(ai, times(1)).generate(argThat(q -> q.id().equals("short")));
-        verify(repo).claimAnswer(eq("short:v1"), any());
+        verify(repo).claimAnswer(eq("short"), any());
     }
 
     @Test
     @DisplayName("trả về kết quả dùng chung mà không gọi AI trùng khi request khác đang tạo đáp án")
     void test_complete_005() {
         existing(false);
-        QuestionAnswerEntity a = answers.get("mc:v1");
+        QuestionAnswerEntity a = answers.get("mc");
         Answer value = a.getAnswer();
         a.setAnswer(null);
         a.setGenerationStatus("RUNNING");
@@ -306,7 +305,7 @@ class PracticeSubmissionServiceTest {
         assertThat(attempt.getStatus()).isEqualTo("WAITING_ANSWERS");
         assertThat(attempt.getResult()).isNull();
         assertThat(attempt.getResponses()).isEqualTo(PracticeFixtures.responses());
-        assertThat(answers.get("mc:v1").getGenerationStatus()).isEqualTo("UNKNOWN");
+        assertThat(answers.get("mc").getGenerationStatus()).isEqualTo("UNKNOWN");
         verify(ai, times(1)).generate(any());
     }
 
@@ -329,7 +328,7 @@ class PracticeSubmissionServiceTest {
     @DisplayName("trả về điểm sau yêu cầu thử lại rõ ràng khi đáp án trước đó thất bại")
     void test_complete_010() {
         existing(false);
-        QuestionAnswerEntity a = answers.get("mc:v1");
+        QuestionAnswerEntity a = answers.get("mc");
         a.setAnswer(null);
         a.setGenerationStatus("FAILED");
         assertThat(service.complete(attempt, true).getResult()).isNotNull();
@@ -340,7 +339,7 @@ class PracticeSubmissionServiceTest {
     @DisplayName("trả về lỗi không gọi AI lại tự động khi đáp án dùng chung đang thất bại")
     void test_complete_011() {
         existing(false);
-        QuestionAnswerEntity a = answers.get("mc:v1");
+        QuestionAnswerEntity a = answers.get("mc");
         a.setAnswer(null);
         a.setGenerationStatus("FAILED");
         assertThatThrownBy(() -> service.complete(attempt, false))
@@ -366,7 +365,7 @@ class PracticeSubmissionServiceTest {
                 .isInstanceOf(PracticeProcessingException.class);
         assertThat(timeout.isCancelled()).isTrue();
         assertThat(attempt.getResult()).isNull();
-        assertThat(answers.get("mc:v1").getGenerationStatus()).isEqualTo("UNKNOWN");
+        assertThat(answers.get("mc").getGenerationStatus()).isEqualTo("UNKNOWN");
     }
 
     @Test
@@ -378,14 +377,14 @@ class PracticeSubmissionServiceTest {
         assertThatThrownBy(() -> service.complete(attempt, false))
                 .isInstanceOf(PracticeProcessingException.class);
         verifyNoInteractions(ai);
-        assertThat(answers.get("mc:v1").getGenerationStatus()).isEqualTo("FAILED");
+        assertThat(answers.get("mc").getGenerationStatus()).isEqualTo("FAILED");
     }
 
     @Test
     @DisplayName("trả về yêu cầu moderator xử lý thay vì dùng đáp án đã bị đánh dấu cần kiểm tra")
     void test_complete_014() {
         existing(false);
-        answers.get("mc:v1").setStatus("NEEDS_ATTENTION");
+        answers.get("mc").setStatus("NEEDS_ATTENTION");
         assertThatThrownBy(() -> service.complete(attempt, false))
                 .isInstanceOf(PracticeProcessingException.class);
         assertThat(attempt.getResult()).isNull();
@@ -426,7 +425,7 @@ class PracticeSubmissionServiceTest {
         doReturn(null).when(ai).generate(any());
         assertThatThrownBy(() -> service.complete(attempt, false))
                 .isInstanceOf(PracticeProcessingException.class);
-        assertThat(answers.get("mc:v1").getStatus()).isNull();
+        assertThat(answers.get("mc").getStatus()).isNull();
         assertThat(attempt.getResult()).isNull();
     }
 
@@ -454,8 +453,7 @@ class PracticeSubmissionServiceTest {
                             return PracticeFixtures.answers(false).stream()
                                     .filter(
                                             a ->
-                                                    a.getQuestion()
-                                                            .id()
+                                                    a.getId()
                                                             .equals(
                                                                     call.getArgument(
                                                                                     0,
@@ -535,7 +533,7 @@ class PracticeSubmissionServiceTest {
                                 assertThat(((PracticeProcessingException) failure).getCode())
                                         .isEqualTo("ANSWER_INVALID"));
         assertThat(attempt.getResult()).isNull();
-        assertThat(answers.get("mc:v1").getGenerationStatus()).isEqualTo("FAILED");
+        assertThat(answers.get("mc").getGenerationStatus()).isEqualTo("FAILED");
     }
 
     @Test

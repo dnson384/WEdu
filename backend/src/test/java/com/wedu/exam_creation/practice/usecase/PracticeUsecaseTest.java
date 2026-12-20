@@ -298,7 +298,7 @@ class PracticeUsecaseTest {
                         PracticeFixtures.answers(false),
                         Instant.EPOCH);
         attempt.setResult(saved);
-        attempt.setHistory(List.of(saved));
+
         Answer displayed =
                 AnswerContentService.withContent(
                         saved.scores().get(0).answer(),
@@ -307,7 +307,6 @@ class PracticeUsecaseTest {
         when(repo.findAttempt("owner", "attempt")).thenReturn(attempt);
         AttemptDetail detail = usecase.detail("owner", "attempt");
         assertThat(detail.result().scores().get(0).answer()).isEqualTo(displayed);
-        assertThat(detail.history().get(0).scores().get(0).answer()).isEqualTo(displayed);
         assertThat(attempt.getResult()).isSameAs(saved);
         assertThat(saved.scores().get(0).answer().content()).isNull();
     }

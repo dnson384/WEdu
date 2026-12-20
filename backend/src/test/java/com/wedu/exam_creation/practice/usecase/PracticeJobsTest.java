@@ -7,7 +7,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
@@ -112,6 +111,6 @@ class PracticeJobsTest {
                 .when(grading)
                 .grade(any(), anyList(), any(), anyLong());
         jobs.gradeAttempts();
-        verify(repo).finishAttempt(eq("attempt"), eq("claim"), same(previous), anyString(), any());
+        verify(repo).finishAttempt(eq("attempt"), eq("claim"), isNull(), anyString(), any());
     }
 }
