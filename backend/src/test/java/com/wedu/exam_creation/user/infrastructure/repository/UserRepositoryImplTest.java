@@ -1,9 +1,17 @@
 package com.wedu.exam_creation.user.infrastructure.repository;
 
-import static org.assertj.core.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.mongodb.client.result.DeleteResult;
+import com.mongodb.client.result.UpdateResult;
 import com.wedu.exam_creation.common.dto.user.request.UserUpdateFields;
 import com.wedu.exam_creation.common.exception.ConflictException;
 import com.wedu.exam_creation.common.exception.InternalServerException;
@@ -293,6 +301,40 @@ class UserRepositoryImplTest {
         assertThat(captureSearchCriteria())
                 .hasSize(3)
                 .contains(new Document("_id", new ObjectId(ID)));
+    }
+
+    @Test
+    @DisplayName("trả về số tài khoản chuyển thành FREE khi chỉ cập nhật PLUS có hạn đã hết")
+    void test_expirePlusAccounts_021() {
+        when(mongo.updateMulti(any(Query.class), any(Update.class), eq(UserDocument.class)))
+                .thenReturn(UpdateResult.acknowledged(2, 2L, null));
+
+        assertThat(users.expirePlusAccounts(EXPIRES_AT)).isEqualTo(2);
+
+        ArgumentCaptor<Query> query = ArgumentCaptor.forClass(Query.class);
+        ArgumentCaptor<Update> update = ArgumentCaptor.forClass(Update.class);
+        verify(mongo).updateMulti(query.capture(), update.capture(), eq(UserDocument.class));
+        assertThat(query.getValue().getQueryObject())
+                .isEqualTo(
+                        new Document("accountType", "PLUS")
+                                .append(
+                                        "plusExpiresAt",
+                                        new Document("$ne", null).append("$lte", EXPIRES_AT)));
+        assertThat(update.getValue().getUpdateObject())
+                .isEqualTo(
+                        new Document(
+                                "$set",
+                                new Document("accountType", "FREE")
+                                        .append("updatedAt", EXPIRES_AT)));
+    }
+
+    @Test
+    @DisplayName("trả về 0 khi chạy lại và không còn tài khoản PLUS hết hạn đủ điều kiện")
+    void test_expirePlusAccounts_022() {
+        when(mongo.updateMulti(any(Query.class), any(Update.class), eq(UserDocument.class)))
+                .thenReturn(UpdateResult.acknowledged(0, 0L, null));
+
+        assertThat(users.expirePlusAccounts(EXPIRES_AT)).isZero();
     }
 
     private List<Document> captureSearchCriteria() {
