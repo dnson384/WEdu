@@ -1,6 +1,10 @@
 package com.wedu.exam_creation.practice.dto;
 
-import com.wedu.exam_creation.practice.domain.PracticeModels.*;
+import com.wedu.exam_creation.practice.domain.PracticeModels.Answer;
+import com.wedu.exam_creation.practice.domain.PracticeModels.Question;
+import com.wedu.exam_creation.practice.domain.PracticeModels.Response;
+import com.wedu.exam_creation.practice.domain.PracticeModels.Result;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
@@ -18,9 +22,9 @@ public final class PracticeDTOs {
 
     public record ProcessingError(String attemptId, String code, String message) {}
 
-    public record Revision(long revision) {}
+    public record Review(Instant updatedAt) {}
 
-    public record Edit(long revision, Answer answer) {}
+    public record Edit(Instant updatedAt, Answer answer) {}
 
     public record Page<T>(List<T> items, long total, int page, int pageSize) {}
 
@@ -30,7 +34,7 @@ public final class PracticeDTOs {
             String examName,
             Instant submittedAt,
             String status,
-            java.math.BigDecimal total) {}
+            BigDecimal total) {}
 
     public record AttemptDetail(
             String id,
@@ -41,7 +45,6 @@ public final class PracticeDTOs {
             List<Response> responses,
             String status,
             Result result,
-            List<Result> history,
             String message) {}
 
     public record AnswerDetail(
@@ -50,7 +53,7 @@ public final class PracticeDTOs {
             Answer answer,
             String status,
             String generationStatus,
-            long revision,
+            Instant updatedAt,
             String reviewedBy,
             Instant reviewedAt,
             String message) {}

@@ -1,16 +1,21 @@
 package com.wedu.exam_creation.practice.infrastructure;
 
 import com.wedu.exam_creation.practice.domain.ExamAttemptEntity;
+import com.wedu.exam_creation.practice.domain.ExamResultEntity;
 import com.wedu.exam_creation.practice.domain.IPracticeRepository;
 import com.wedu.exam_creation.practice.domain.PracticeModels.Answer;
 import com.wedu.exam_creation.practice.domain.PracticeModels.Question;
 import com.wedu.exam_creation.practice.domain.PracticeModels.Result;
+import com.wedu.exam_creation.practice.domain.PracticeModels.Score;
 import com.wedu.exam_creation.practice.domain.PracticeModels.ShortAnswerEvaluation;
 import com.wedu.exam_creation.practice.domain.QuestionAnswerEntity;
 import com.wedu.exam_creation.practice.infrastructure.document.ExamAttemptDocument;
+import com.wedu.exam_creation.practice.infrastructure.document.ExamResultDocument;
 import com.wedu.exam_creation.practice.infrastructure.document.QuestionAnswerDocument;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,6 +28,7 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class PracticeRepositoryImpl implements IPracticeRepository {
@@ -33,6 +39,17 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
             MongoTemplate mongo, @Value("${ai.deepseek.model}") String model) {
         this.mongo = mongo;
         this.model = model;
+        if (mongo.exists(
+                        Query.query(Criteria.where("question").exists(true)),
+                        QuestionAnswerDocument.class)
+                || mongo.exists(
+                        Query.query(Criteria.where("history").exists(true)),
+                        ExamAttemptDocument.class)) {
+            throw new IllegalStateException(
+                    "Legacy practice data requires maintenance reset before startup");
+        }
+        mongo.indexOps(QuestionAnswerDocument.class)
+                .ensureIndex(new Index().on("needsRegrade", Sort.Direction.ASC));
         mongo.indexOps(ExamAttemptDocument.class)
                 .ensureIndex(
                         new Index()
@@ -47,8 +64,10 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
         mongo.indexOps(ExamAttemptDocument.class)
                 .ensureIndex(
                         new Index()
-                                .on("status", Sort.Direction.ASC)
+                                .on("needsRegrade", Sort.Direction.ASC)
                                 .on("nextProcessAt", Sort.Direction.ASC));
+        mongo.indexOps(ExamAttemptDocument.class)
+                .ensureIndex(new Index().on("questions._id", Sort.Direction.ASC));
         mongo.indexOps(QuestionAnswerDocument.class)
                 .ensureIndex(
                         new Index()
@@ -60,6 +79,23 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
         if (doc == null) return null;
         ExamAttemptEntity entity = new ExamAttemptEntity();
         BeanUtils.copyProperties(doc, entity);
+        if (doc.getResultId() != null) {
+            ExamResultDocument persisted =
+                    mongo.findById(doc.getResultId(), ExamResultDocument.class);
+            if (persisted == null) throw new IllegalStateException("Missing practice result");
+            ExamResultEntity result =
+                    new ExamResultEntity(
+                            persisted.id(),
+                            persisted.totalScore(),
+                            persisted.status(),
+                            persisted.gradedAt());
+            entity.setResult(
+                    new Result(
+                            result.status(),
+                            result.totalScore(),
+                            doc.getScores(),
+                            result.gradedAt()));
+        }
         return entity;
     }
 
@@ -76,6 +112,7 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
         return new Query(criteria);
     }
 
+    @Transactional(readOnly = true)
     public ExamAttemptEntity findAttempt(String user, String id) {
         return attempt(
                 mongo.findOne(
@@ -83,6 +120,7 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
                         ExamAttemptDocument.class));
     }
 
+    @Transactional(readOnly = true)
     public ExamAttemptEntity findSubmission(String user, String key) {
         return attempt(
                 mongo.findOne(
@@ -100,6 +138,7 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
         }
     }
 
+    @Transactional(readOnly = true)
     public List<ExamAttemptEntity> listAttempts(String user, String exam, int page) {
         return mongo
                 .find(
@@ -123,8 +162,7 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
 
     public void ensureAnswer(Question q) {
         QuestionAnswerDocument doc = new QuestionAnswerDocument();
-        doc.setId(q.id() + ":" + q.version());
-        doc.setQuestion(q);
+        doc.setId(q.id());
         doc.setGenerationStatus("QUEUED");
         doc.setSource("AI");
         try {
@@ -159,16 +197,24 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
     }
 
     public boolean reviseAnswer(
-            String id, long revision, Answer value, String status, String reviewer, Instant now) {
+            String id,
+            Instant updatedAt,
+            Answer value,
+            String status,
+            String reviewer,
+            Instant now) {
         Criteria criteria =
                 Criteria.where("_id")
                         .is(id)
-                        .and("revision")
-                        .is(revision)
+                        .and("updatedAt")
+                        .is(updatedAt)
                         .and("status")
                         .ne("APPROVED")
                         .and("generationStatus")
                         .nin("QUEUED", "RUNNING");
+        if (updatedAt == null) return false;
+        Instant nextUpdatedAt = now.truncatedTo(ChronoUnit.MILLIS);
+        if (!nextUpdatedAt.isAfter(updatedAt)) nextUpdatedAt = updatedAt.plusMillis(1);
         Update update =
                 new Update()
                         .set("answer", value)
@@ -177,11 +223,32 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
                         .set("message", null)
                         .set("reviewedBy", reviewer)
                         .set("reviewedAt", now)
-                        .inc("revision", 1);
+                        .set("updatedAt", nextUpdatedAt)
+                        .set("needsRegrade", true);
         if ("PENDING_REVIEW".equals(status)) update.set("source", "MODERATOR");
         return mongo.updateFirst(Query.query(criteria), update, QuestionAnswerDocument.class)
                         .getModifiedCount()
                 == 1;
+    }
+
+    @Transactional
+    public boolean scheduleRegrade() {
+        QuestionAnswerDocument answer =
+                mongo.findAndModify(
+                        Query.query(Criteria.where("needsRegrade").is(true)),
+                        new Update().set("needsRegrade", false),
+                        FindAndModifyOptions.options().returnNew(true),
+                        QuestionAnswerDocument.class);
+        if (answer == null) return false;
+        mongo.updateMulti(
+                Query.query(
+                        Criteria.where("questions.id")
+                                .is(answer.getId())
+                                .and("status")
+                                .ne("OFFICIAL")),
+                new Update().set("needsRegrade", true),
+                ExamAttemptDocument.class);
+        return true;
     }
 
     public void retryAnswer(String id) {
@@ -226,7 +293,7 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
                         .set("status", value == null ? null : "PENDING_REVIEW")
                         .set("message", message)
                         .set("generatedAt", value == null ? null : Instant.now())
-                        .inc("revision", 1)
+                        .set("updatedAt", Instant.now().truncatedTo(ChronoUnit.MILLIS))
                         .unset("claimToken")
                         .unset("claimExpiresAt"),
                 QuestionAnswerDocument.class);
@@ -254,11 +321,14 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
                         Query.query(
                                         Criteria.where("status")
                                                 .in("PROVISIONAL", "WAITING_ANSWERS")
+                                                .and("needsRegrade")
+                                                .is(true)
                                                 .and("nextProcessAt")
                                                 .lte(now))
                                 .with(Sort.by("nextProcessAt")),
                         new Update()
                                 .set("nextProcessAt", now.plusSeconds(360))
+                                .set("needsRegrade", false)
                                 .set("claimToken", UUID.randomUUID().toString()),
                         FindAndModifyOptions.options().returnNew(true),
                         ExamAttemptDocument.class));
@@ -285,6 +355,7 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
                         Query.query(criteria),
                         new Update()
                                 .set("status", "PROCESSING")
+                                .set("needsRegrade", false)
                                 .set("claimToken", UUID.randomUUID().toString())
                                 .set("nextProcessAt", now.plusSeconds(360)),
                         FindAndModifyOptions.options().returnNew(true),
@@ -297,7 +368,18 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
                 new Update()
                         .set("status", "WAITING_ANSWERS")
                         .set("message", "Bài đã lưu nhưng xử lý bị gián đoạn. Vui lòng thử lại.")
+                        .set("needsRegrade", true)
                         .unset("claimToken"),
+                ExamAttemptDocument.class);
+        mongo.updateMulti(
+                Query.query(
+                        Criteria.where("claimToken")
+                                .ne(null)
+                                .and("status")
+                                .in("PROVISIONAL", "WAITING_ANSWERS")
+                                .and("nextProcessAt")
+                                .lte(now)),
+                new Update().set("needsRegrade", true).unset("claimToken"),
                 ExamAttemptDocument.class);
     }
 
@@ -317,33 +399,62 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
                 == 1;
     }
 
+    @Transactional
     public ExamAttemptEntity finishAttempt(
             String id, String token, Result result, String message, Instant now) {
-        ExamAttemptDocument current =
-                mongo.findOne(
-                        Query.query(Criteria.where("_id").is(id).and("claimToken").is(token)),
-                        ExamAttemptDocument.class);
+        Query ownedClaim =
+                Query.query(
+                        Criteria.where("_id")
+                                .is(id)
+                                .and("claimToken")
+                                .is(token)
+                                .and("nextProcessAt")
+                                .gt(now));
+        ExamAttemptDocument current = mongo.findOne(ownedClaim, ExamAttemptDocument.class);
         if (current == null) return null;
-        if (result != null
-                && current.getResult() != null
-                && current.getResult().signature().equals(result.signature())) {
-            result = current.getResult();
+        ExamAttemptEntity previous = attempt(current);
+        boolean stale = current.isNeedsRegrade();
+        if (result != null && !stale) {
+            for (Score score : result.scores()) {
+                QuestionAnswerEntity reference = findAnswer(score.questionId());
+                if (reference == null
+                        || !"READY".equals(reference.getGenerationStatus())
+                        || "NEEDS_ATTENTION".equals(reference.getStatus())
+                        || !Objects.equals(reference.getAnswer(), score.answer())
+                        || score.official() != "APPROVED".equals(reference.getStatus())) {
+                    stale = true;
+                    break;
+                }
+            }
         }
+        boolean success = result != null && !stale;
         Update update =
                 new Update()
-                        .set("status", result == null ? "WAITING_ANSWERS" : result.status())
-                        .set("result", result)
-                        .set("message", message)
-                        .set("nextProcessAt", now.plusSeconds(message == null ? 15 : 60))
+                        .set(
+                                "status",
+                                success
+                                        ? result.status()
+                                        : previous.getResult() == null
+                                                ? "WAITING_ANSWERS"
+                                                : previous.getResult().status())
+                        .set("message", success ? null : message)
+                        .set("needsRegrade", !success)
+                        .set("nextProcessAt", success || stale ? now : now.plusSeconds(60))
                         .unset("claimToken");
-        if (current.getResult() != null
-                && (result == null || !current.getResult().signature().equals(result.signature())))
-            update.push("history", current.getResult());
-        return attempt(
+        if (success) {
+            update.set("resultId", id).set("scores", result.scores());
+        }
+        ExamAttemptDocument saved =
                 mongo.findAndModify(
-                        Query.query(Criteria.where("_id").is(id).and("claimToken").is(token)),
+                        ownedClaim,
                         update,
                         FindAndModifyOptions.options().returnNew(true),
-                        ExamAttemptDocument.class));
+                        ExamAttemptDocument.class);
+        if (saved == null) return null;
+        if (success) {
+            mongo.save(
+                    new ExamResultDocument(id, result.total(), result.status(), result.gradedAt()));
+        }
+        return stale ? null : attempt(saved);
     }
 }

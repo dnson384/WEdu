@@ -2,7 +2,7 @@ package com.wedu.exam_creation.practice.infrastructure.document;
 
 import com.wedu.exam_creation.practice.domain.PracticeModels.Question;
 import com.wedu.exam_creation.practice.domain.PracticeModels.Response;
-import com.wedu.exam_creation.practice.domain.PracticeModels.Result;
+import com.wedu.exam_creation.practice.domain.PracticeModels.Score;
 import com.wedu.exam_creation.practice.domain.PracticeModels.ShortAnswerEvaluation;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -31,8 +31,9 @@ public class ExamAttemptDocument {
     private List<Response> responses;
     private Instant submittedAt;
     private String status;
-    private Result result;
-    private List<Result> history = new ArrayList<>();
+    private String resultId;
+    private List<Score> scores;
+    private boolean needsRegrade;
     private String message;
     private Instant nextProcessAt;
     private String claimToken;

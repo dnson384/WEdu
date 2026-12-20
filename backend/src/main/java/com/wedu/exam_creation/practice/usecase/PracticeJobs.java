@@ -31,6 +31,9 @@ public class PracticeJobs {
     public void gradeAttempts() {
         repo.expireAnswerClaims(Instant.now());
         repo.expireAttemptClaims(Instant.now());
+        for (int i = 0; i < 20 && repo.scheduleRegrade(); i++) {
+            // Each committed answer change schedules its affected attempts.
+        }
         for (int i = 0; i < 20; i++) {
             ExamAttemptEntity a = null;
             try {
@@ -38,7 +41,7 @@ public class PracticeJobs {
                 if (a == null) return;
                 List<QuestionAnswerEntity> answers = new ArrayList<>();
                 for (Question q : a.getQuestions()) {
-                    answers.add(repo.findAnswer(q.id() + ":" + q.version()));
+                    answers.add(repo.findAnswer(q.id()));
                 }
                 Result result =
                         grading.grade(a, answers, Instant.now(), TimeUnit.MINUTES.toNanos(5));
@@ -60,7 +63,7 @@ public class PracticeJobs {
                     repo.finishAttempt(
                             a.getId(),
                             a.getClaimToken(),
-                            a.getResult(),
+                            null,
                             "Chưa thể chấm bài; hệ thống sẽ kiểm tra lại.",
                             Instant.now());
             }

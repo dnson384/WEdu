@@ -5,7 +5,11 @@ import com.wedu.exam_creation.common.dto.exam.response.ExamPracticeSourceDTO.Que
 import com.wedu.exam_creation.common.dto.question.response.ContentDTO;
 import com.wedu.exam_creation.common.dto.question.response.VariablesDTO;
 import com.wedu.exam_creation.common.dto.user.response.CommonUserResponseAllDTO;
-import com.wedu.exam_creation.common.exception.*;
+import com.wedu.exam_creation.common.exception.BadRequestException;
+import com.wedu.exam_creation.common.exception.ConflictException;
+import com.wedu.exam_creation.common.exception.ForbiddenException;
+import com.wedu.exam_creation.common.exception.InternalServerException;
+import com.wedu.exam_creation.common.exception.NotFoundException;
 import com.wedu.exam_creation.exam.usecase.ExamService;
 import com.wedu.exam_creation.practice.domain.ExamAttemptEntity;
 import com.wedu.exam_creation.practice.domain.IPracticeRepository;
@@ -14,15 +18,25 @@ import com.wedu.exam_creation.practice.domain.PracticeModels.Answer;
 import com.wedu.exam_creation.practice.domain.PracticeModels.Question;
 import com.wedu.exam_creation.practice.domain.PracticeModels.Result;
 import com.wedu.exam_creation.practice.domain.PracticeModels.Score;
-import com.wedu.exam_creation.practice.dto.PracticeDTOs.*;
+import com.wedu.exam_creation.practice.dto.PracticeDTOs.AttemptDetail;
+import com.wedu.exam_creation.practice.dto.PracticeDTOs.AttemptSummary;
+import com.wedu.exam_creation.practice.dto.PracticeDTOs.Page;
+import com.wedu.exam_creation.practice.dto.PracticeDTOs.Prepared;
+import com.wedu.exam_creation.practice.dto.PracticeDTOs.Submission;
 import com.wedu.exam_creation.storage.service.S3Service;
 import com.wedu.exam_creation.user.usecase.UserService;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Instant;
-import java.util.*;
 
 @Service
 public class PracticeUsecase {
@@ -62,7 +76,7 @@ public class PracticeUsecase {
                 && "ROLE_TEACHER".equals(user.getRole())
                 && "PLUS".equals(user.getAccountType())
                 && (user.getPlusExpiresAt() == null
-                || user.getPlusExpiresAt().isAfter(Instant.now()));
+                        || user.getPlusExpiresAt().isAfter(Instant.now()));
     }
 
     private void requirePlus(String userId) {
@@ -91,11 +105,11 @@ public class PracticeUsecase {
                     || q.question().getTemplate().isBlank()
                     || q.options() == null
                     || q.options().stream()
-                    .anyMatch(
-                            option ->
-                                    option == null
-                                            || option.getTemplate() == null
-                                            || option.getTemplate().isBlank())
+                            .anyMatch(
+                                    option ->
+                                            option == null
+                                                    || option.getTemplate() == null
+                                                    || option.getTemplate().isBlank())
                     || (!"Trả lời ngắn".equals(q.type()) && q.options().isEmpty())) {
                 reasons.add("Có câu hỏi thiếu nội dung hoặc phương án");
                 continue;
@@ -111,7 +125,7 @@ public class PracticeUsecase {
         if (ids.size() != new HashSet<>(ids).size()) reasons.add("Đề có câu hỏi trùng lặp");
         if (!snapshot.stream()
                 .map(Question::type)
-                .collect(java.util.stream.Collectors.toSet())
+                .collect(Collectors.toSet())
                 .equals(new HashSet<>(PracticeModels.TYPES)))
             reasons.add("Đề phải có đủ ba loại: Nhiều lựa chọn, Đúng sai và Trả lời ngắn");
         snapshot.sort(
@@ -229,13 +243,10 @@ public class PracticeUsecase {
                                                 score.questionId(),
                                                 score.earned(),
                                                 score.maximum(),
-                                                score.answerId(),
-                                                score.answerRevision(),
                                                 score.official(),
                                                 displayAnswer(score.answer())))
                         .toList(),
-                result.gradedAt(),
-                result.signature());
+                result.gradedAt());
     }
 
     private AttemptDetail toDetail(ExamAttemptEntity a) {
@@ -248,7 +259,6 @@ public class PracticeUsecase {
                 a.getResponses(),
                 a.getStatus(),
                 displayResult(a.getResult()),
-                a.getHistory().stream().map(this::displayResult).toList(),
                 a.getMessage());
     }
 
@@ -273,8 +283,7 @@ public class PracticeUsecase {
                 20);
     }
 
-    @org.springframework.transaction.annotation.Transactional(
-            propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public AttemptDetail retry(String userId, String id) {
         requirePlus(userId);
         ExamAttemptEntity a = owned(userId, id);

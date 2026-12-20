@@ -27,7 +27,14 @@ public interface IPracticeRepository {
     long countAnswers();
 
     boolean reviseAnswer(
-            String id, long revision, Answer answer, String status, String reviewer, Instant now);
+            String id,
+            Instant updatedAt,
+            Answer answer,
+            String status,
+            String reviewer,
+            Instant now);
+
+    boolean scheduleRegrade();
 
     void retryAnswer(String id);
 

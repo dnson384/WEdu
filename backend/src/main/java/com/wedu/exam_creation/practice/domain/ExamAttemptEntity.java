@@ -22,7 +22,7 @@ public class ExamAttemptEntity {
     private Instant submittedAt;
     private String status;
     private Result result;
-    private List<Result> history = new ArrayList<>();
+    private boolean needsRegrade;
     private List<ShortAnswerEvaluation> shortAnswerEvaluations = new ArrayList<>();
     private String message;
     private Instant nextProcessAt;
