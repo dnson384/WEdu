@@ -96,7 +96,17 @@ export default function useSelectLessonPage(chapters: ChapterEntity[]) {
   };
 
   const handleBackClick = () => {
-    router.push(`/generate/${draftId}/chapter`);
+    if (isSubmitting || isNavigating) return;
+
+    const currentChapterIndex = draft.chapters.findIndex(
+      (chapter) => chapter.id === chapterId,
+    );
+    const previousChapter = draft.chapters[currentChapterIndex - 1];
+    const previousUrl = previousChapter
+      ? `/generate/${draftId}/${previousChapter.id}`
+      : `/generate/${draftId}/chapter`;
+
+    startNavigation(() => router.push(previousUrl));
   };
 
   const handleContinueClick = async () => {

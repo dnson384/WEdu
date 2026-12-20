@@ -15,8 +15,6 @@ const stateLabels = {
 export default function PracticeQuestionTracker({
   items,
   complete,
-  partial,
-  unanswered,
   percent,
   activeId,
   onNavigate,
@@ -58,12 +56,6 @@ export default function PracticeQuestionTracker({
           style={{ width: `${percent}%` }}
         />
       </div>
-      <p
-        className="mt-3 text-xs leading-relaxed text-gray-500"
-        aria-live="polite"
-      >
-        {unanswered} chưa làm · {partial} làm một phần
-      </p>
       <QuestionTrackerGrid
         items={items}
         activeId={activeId}
@@ -84,10 +76,6 @@ export default function PracticeQuestionTracker({
         }}
         legendStates={["unanswered", "partial", "complete"]}
       />
-      <p className="mt-4 text-xs leading-relaxed text-gray-500">
-        Nhấn số câu để di chuyển. Câu đúng/sai hoàn thành khi đã chọn đủ các
-        mệnh đề.
-      </p>
     </section>
   );
 }

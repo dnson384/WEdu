@@ -29,7 +29,7 @@ export default function useMatrixDetails(accountType: string) {
     error: fetchError,
     isLoading: isLoadingDraft,
   } = useQuery<DraftEntity, AxiosError<ApiError>>({
-    queryKey: ["draft-generated-matrix-detail", draftId],
+    queryKey: ["draft", draftId],
     queryFn: async () => draftService.get(draftId),
     staleTime: 1000 * 60 * 5,
     retry: false,
@@ -37,8 +37,8 @@ export default function useMatrixDetails(accountType: string) {
     enabled: Boolean(draftId),
   });
 
-  const [draft, setDraft] = useState<DraftEntity>(initalDraftEntity);
-  const [changesChapters, setChangesChapters] = useState<ChapterDraft[]>([]);
+  const draft = fetchedDraft ?? initalDraftEntity();
+  const changesChapters: ChapterDraft[] = draft.chapters;
   const [selectedChapterId, setSelectedChapterId] = useState<string>("");
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -48,12 +48,7 @@ export default function useMatrixDetails(accountType: string) {
   const [syncedDraftId, setSyncedDraftId] = useState<string | null>(null);
   if (fetchedDraft && fetchedDraft.id !== syncedDraftId) {
     setSyncedDraftId(fetchedDraft.id);
-    setDraft(fetchedDraft);
-    setChangesChapters(fetchedDraft.chapters || []);
-
-    if (fetchedDraft.chapters && fetchedDraft.chapters.length > 0) {
-      setSelectedChapterId(fetchedDraft.chapters[0].id);
-    }
+    setSelectedChapterId(fetchedDraft.chapters[0]?.id ?? "");
   }
 
   const curChapter = useMemo(() => {

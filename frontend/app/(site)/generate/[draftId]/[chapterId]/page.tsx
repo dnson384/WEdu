@@ -48,9 +48,7 @@ export default function SelectLesson() {
           <NavBar avatarUrl={user.avatarUrl} username={user.username} />
           <main className="ml-60">
             <section className="bg-white rounded-2xl shadow-lg w-4xl mx-auto py-10 px-15">
-              <h1 className="text-4xl font-bold">
-                Nội dung / Đơn vị kiến thức
-              </h1>
+              <h1 className="text-4xl font-bold">Bài học / Nội dung</h1>
               <h2 className="mt-10 text-3xl font-bold text-blue-600">
                 {currentChapter?.name}
               </h2>

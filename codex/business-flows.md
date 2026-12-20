@@ -1,5 +1,11 @@
 # Luồng nghiệp vụ và trạng thái WEdu
 
+## Quay lại trong luồng tạo đề — 2026-12-02
+
+Nút Quay lại đi theo thứ tự: ma trận chi tiết → ma trận → chọn bài của chương cuối → chọn bài của chương liền trước → chọn chương (khi đang ở chương đầu) → cấu hình nháp. [useMatrix.handleBackClick](../frontend/presentation/hooks/Generate/Child/useMatrix.ts) dùng route `/generate/{draftId}/{chapterId}`, không có đuôi `/lesson`; nháp chưa có chương thì về chọn chương. [useSelectLessonPage.handleBackClick](../frontend/presentation/hooks/Generate/Child/useSelectLessonPage.ts) cũng về chọn chương nếu chapterId không còn trong nháp. Handler quay lại bỏ qua thao tác khi đang lưu/sinh dữ liệu.
+
+Chọn chương/bài và hai trang ma trận dùng chung cache `["draft", draftId]`. Lưu chương/bài tiếp tục refetch nháp như trước; `useMatrix.handleContinueClick` refetch sau sinh ma trận chi tiết trước khi chuyển trang, lỗi refetch giữ trang và cho thử lại. `useMatrix` nhận snapshot mới cùng ID, giữ chương đang xem nếu còn tồn tại và giữ chỉnh sửa cục bộ khi snapshot chương không đổi; `useMatrixDetails` đọc trực tiếp snapshot cache thay vì giữ bản sao chỉ đồng bộ theo ID. Không thay API/schema/backend, không đổi thuật toán ma trận, không tự lưu lựa chọn khi nhấn Quay lại và chưa sửa lưu tên/số câu tại cấu hình nháp. [Trạng thái và kiểm tra](current-status.md#quay-lại-và-cache-trong-generate--2026-12-02).
+
 ## Chuẩn hóa email đầu vào và OTP email — 2026-12-02
 
 Đăng ký/đăng nhập dùng normalizedEmail trong frontend auth.schema.ts để trim/lowercase trước validation. Backend NewUserRequestDTO.setEmail/LoginUserRequestDTO.setEmail dùng EmailNormalizer trước Bean Validation; null giữ nguyên để validation từ chối. AuthUsecase.login chuẩn hóa trước lookup; VerificationUsecase.register và UserRepositoryImpl giữ bảo vệ hiện có. Không bỏ dấu chấm/+tag, không chấp nhận khoảng trắng bên trong. Đăng nhập không ghi lại email Users. OTP lưu email tường minh cùng _id; không đổi quota/cooldown.

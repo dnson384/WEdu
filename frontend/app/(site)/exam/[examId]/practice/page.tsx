@@ -1,13 +1,7 @@
 "use client";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import {
-  AlertCircle,
-  ArrowRight,
-  CheckCircle2,
-  LoaderCircle,
-  Send,
-} from "lucide-react";
+import { AlertCircle, ArrowRight, LoaderCircle, Send } from "lucide-react";
 import Loader from "@/presentation/components/layout/Loader";
 import PracticeShell from "@/presentation/components/Exam/PracticeShell";
 import PracticeStartDialog from "@/presentation/components/Exam/PracticeStartDialog";
@@ -86,17 +80,6 @@ export default function PracticePage() {
             />
           </aside>
           <div className="min-w-0 space-y-5 xl:col-start-1 xl:row-start-1">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-gray-500">
-              <p className="flex items-center gap-2">
-                <CheckCircle2
-                  size={17}
-                  className="text-blue-600"
-                  aria-hidden="true"
-                />
-                {progress.complete}/{progress.total} câu hoàn thành
-              </p>
-              <span>Bạn có thể nộp khi còn câu bỏ trống.</span>
-            </div>
             {progress.sections.map((section) => (
               <section
                 key={section.type}

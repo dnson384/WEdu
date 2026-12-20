@@ -27,8 +27,9 @@ export default function useMatrix() {
     data: fetchedDraft,
     error: fetchError,
     isLoading: isLoadingDraft,
+    refetch: refetchDraft,
   } = useQuery<DraftEntity, AxiosError<ApiError>>({
-    queryKey: ["draft-generated-matrix", draftId],
+    queryKey: ["draft", draftId],
     queryFn: async () => draftService.get(draftId),
     staleTime: 1000 * 60 * 5,
     retry: false,
@@ -43,14 +44,21 @@ export default function useMatrix() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  const [syncedDraftId, setSyncedDraftId] = useState<string | null>(null);
-  if (fetchedDraft && fetchedDraft.id !== syncedDraftId) {
-    setSyncedDraftId(fetchedDraft.id);
+  if (fetchedDraft && fetchedDraft !== draft) {
     setDraft(fetchedDraft);
-    setChangesChapters(fetchedDraft.chapters || []);
 
-    if (fetchedDraft.chapters && fetchedDraft.chapters.length > 0) {
-      setSelectedChapterId(fetchedDraft.chapters[0].id);
+    if (
+      fetchedDraft.id !== draft.id ||
+      fetchedDraft.chapters !== draft.chapters
+    ) {
+      setChangesChapters(fetchedDraft.chapters);
+    }
+
+    if (
+      fetchedDraft.id !== draft.id ||
+      !fetchedDraft.chapters.some((chapter) => chapter.id === selectedChapterId)
+    ) {
+      setSelectedChapterId(fetchedDraft.chapters[0]?.id ?? "");
     }
   }
 
@@ -67,7 +75,7 @@ export default function useMatrix() {
 
   useEffect(() => {
     if (fetchError?.response?.status === 404) {
-      router.replace("/generate/exam");
+      router.replace("/generate");
     }
   }, [fetchError, router]);
 
@@ -109,21 +117,24 @@ export default function useMatrix() {
 
   // Handle BTN
   const handleBackClick = () => {
-    const lastestChapterId = draft.chapters[draft.chapters.length - 1].id;
+    if (isSubmitting) return;
+    const lastChapterId = draft.chapters[draft.chapters.length - 1]?.id;
 
-    if (lastestChapterId) {
-      router.push(`/generate/${draftId}/${lastestChapterId}/lesson`);
+    if (lastChapterId) {
+      router.push(`/generate/${draftId}/${lastChapterId}`);
     } else {
       router.push(`/generate/${draftId}/chapter`);
     }
   };
 
   const handleContinueClick = async () => {
+    if (isSubmitting) return;
     setErrorMessage(null);
     setIsSubmitting(true);
 
     try {
       await draftService.generateMatrixDetails(draftId);
+      await refetchDraft({ throwOnError: true });
       router.push(`/generate/${draftId}/details`);
     } catch (err: unknown) {
       if (isAxiosError(err)) {

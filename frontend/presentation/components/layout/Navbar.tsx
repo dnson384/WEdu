@@ -104,7 +104,7 @@ export default function NavBar({ avatarUrl, username }: Data) {
             icon: <Activity size={20} />,
           },
           {
-            name: "Quản lý giao dịch",
+            name: "Tra cứu giao dịch",
             href: "/admin/transactions",
             icon: <CreditCard size={20} />,
           },

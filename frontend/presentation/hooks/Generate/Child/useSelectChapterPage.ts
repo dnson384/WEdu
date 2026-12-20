@@ -66,7 +66,7 @@ export default function useSelectChapterPage(chapters: ChapterEntity[]) {
 
   useEffect(() => {
     if (fetchError?.response?.status === 404) {
-      router.replace("/generate/exam");
+      router.replace("/generate");
     }
   }, [fetchError, router]);
 
@@ -76,7 +76,7 @@ export default function useSelectChapterPage(chapters: ChapterEntity[]) {
         setErrorMessage(null);
 
         if (fetchError?.response?.status === 404) {
-          router.replace("/generate/exam");
+          router.replace("/generate");
         }
       }, 3000);
 
@@ -141,6 +141,7 @@ export default function useSelectChapterPage(chapters: ChapterEntity[]) {
   };
 
   const handleBackClick = () => {
+    if (isSubmitting) return;
     router.push(`/generate/${draftId}`);
   };
 
