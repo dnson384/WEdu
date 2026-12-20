@@ -144,7 +144,99 @@ Chỉ sử dụng 4 trạng thái:
 - Nếu không xác định được ngày thực thi, để trống.
 - Không tự điền ngày hiện tại cho test Pending chưa chạy.
 
-### 5. Markdown styling
+### 5. Content Writing Standards
+
+#### General principles
+
+- Báo cáo kiểm thử phải mô tả hành vi và kết quả kiểm thử, không phải tài liệu giải thích source code.
+- Chuyển đổi test code thành nội dung nghiệp vụ ngắn gọn, rõ ràng và dễ hiểu.
+- Viết nội dung bằng tiếng Việt.
+- Ưu tiên diễn đạt theo góc nhìn người kiểm thử thay vì góc nhìn lập trình viên.
+- Người đọc phải hiểu được test case mà không cần đọc source code Java.
+- Chỉ giữ lại thông tin có ảnh hưởng trực tiếp đến hành vi được kiểm thử.
+- Không sao chép nguyên văn source code vào bất kỳ trường nào.
+- Không liệt kê toàn bộ class setup, import, annotation, dependency injection, constructor hoặc helper method.
+- Không sao chép các biểu thức Mockito, JUnit, AssertJ hoặc MockMvc.
+- Không sao chép toàn bộ JSON request hoặc response.
+- Không đưa fully qualified class name vào nội dung mô tả.
+- Không lặp lại cùng một thông tin giữa Description, Pre-condition, Step và Expected output nếu không cần thiết.
+- Không sử dụng các câu dẫn thừa như "Thực hiện lần lượt các lệnh trong test", "Điều kiện kiểm chứng từ assertion/verification" hoặc "Dữ liệu và mock/stub riêng".
+- Không rút gọn đến mức làm mất business rule, điều kiện biên, security rule hoặc kết quả quan trọng được assertion xác nhận.
+
+#### Description
+
+- Mô tả ngắn gọn mục tiêu kiểm thử.
+- Sử dụng @DisplayName làm nguồn thông tin, không bắt buộc sao chép nguyên văn.
+- Có thể chuẩn hóa @DisplayName để nội dung tự nhiên và dễ hiểu hơn.
+- Ưu tiên cấu trúc: "Kiểm tra [chức năng] khi [điều kiện]".
+- Chỉ sử dụng một câu.
+- Độ dài khuyến nghị: 10–25 từ.
+- Không liệt kê assertion hoặc implementation detail.
+
+#### Pre-condition
+
+- Chỉ mô tả các điều kiện cần thiết trước khi thực hiện test.
+- Chuyển đổi mock, stub, fixture và setup thành trạng thái nghiệp vụ tương ứng.
+- Chỉ giữ lại điều kiện có ảnh hưởng đến kết quả kiểm thử.
+- Không sao chép @BeforeEach hoặc toàn bộ thiết lập chung của test class.
+- Không liệt kê dependency được mock nếu dependency đó không liên quan trực tiếp đến test case.
+- Không đưa dữ liệu mẫu như ID, email, timestamp hoặc tên người dùng nếu chúng không ảnh hưởng đến mục tiêu kiểm thử.
+- Ưu tiên từ 1–3 điều kiện ngắn gọn.
+- Nếu không có tiền điều kiện đặc biệt, ghi "Không có".
+
+#### Step
+
+- Mô tả hành động kiểm thử bằng ngôn ngữ tự nhiên.
+- Mỗi bước chỉ mô tả một hành động chính.
+- Đánh số thứ tự từng bước.
+- Ưu tiên từ 1–3 bước, tối đa 5 bước khi thực sự cần thiết.
+- Không sao chép câu lệnh Java.
+- Không đưa assertion hoặc kết quả mong đợi vào Step.
+- Không mô tả việc tạo mock, khai báo biến hoặc khởi tạo DTO nếu các thao tác đó đã được thể hiện trong Pre-condition.
+- Với controller test, ưu tiên mô tả HTTP method, API endpoint và dữ liệu đầu vào liên quan.
+- Với usecase/service test, ưu tiên mô tả thao tác gọi chức năng và dữ liệu đầu vào liên quan.
+- Chỉ giữ lại giá trị đầu vào cụ thể khi cần kiểm chứng validation hoặc boundary condition.
+
+#### Expected output
+
+- Diễn giải các assertion và verification thành kết quả có thể quan sát hoặc kiểm chứng.
+- Không sao chép assertEquals, assertThrows, verify, andExpect hoặc jsonPath.
+- Không sao chép toàn bộ JSON response.
+- Ưu tiên mô tả kết quả nghiệp vụ, HTTP status, exception, trạng thái dữ liệu và side effect quan trọng.
+- Gộp các assertion có cùng mục đích thành một kết quả dễ hiểu.
+- Phải giữ lại các điều kiện kiểm chứng quan trọng, đặc biệt là authorization, ownership, validation, bảo mật dữ liệu và tính toàn vẹn dữ liệu.
+- Ưu tiên từ 1–3 câu ngắn gọn.
+- Không sử dụng mô tả chung chung như "Kết quả đúng", "Test thành công" hoặc "Tất cả assertion đều đạt".
+
+#### Actual Output
+
+- Nếu Result là Passed, sao chép nguyên văn nội dung Expected output đã được chuẩn hóa.
+- Actual Output và Expected output phải giống nhau hoàn toàn khi Result là Passed.
+- Nếu Result là Failed, mô tả ngắn gọn sự khác biệt giữa kết quả thực tế và kết quả mong đợi.
+- Nếu Result là Blocked, ghi ngắn gọn nguyên nhân cản trở.
+- Nếu Result là Pending, để trống.
+- Không sao chép stack trace đầy đủ.
+- Không sao chép toàn bộ log thực thi.
+- Không thêm câu "Tất cả assertion đều đạt" vào Actual Output.
+- Chỉ sử dụng kết quả đã được xác nhận từ lần thực thi test.
+
+#### Content length
+
+Độ dài khuyến nghị:
+
+| Field | Recommended length |
+|---|---|
+| Description | 10–25 từ |
+| Pre-condition | 1–3 điều kiện |
+| Step | 1–3 bước |
+| Expected output | 1–3 câu |
+| Actual Output | Giống Expected output nếu Passed |
+
+Các giới hạn trên là hướng dẫn về độ dài, không phải lý do để loại bỏ điều kiện kiểm thử quan trọng.
+
+Ưu tiên tính chính xác, sau đó là tính dễ hiểu và ngắn gọn.
+
+### 6. Markdown styling
 
 - Sử dụng Markdown chuẩn.
 - Tiêu đề tài liệu sử dụng H1.
@@ -159,7 +251,7 @@ Chỉ sử dụng 4 trạng thái:
 - Không gộp nhiều test case thành một dòng.
 - Giữ thứ tự test case tăng dần theo số thứ tự trong ID.
 
-### 6. Validation
+### 7. Validation
 
 Trước khi hoàn thành:
 
@@ -201,7 +293,7 @@ Nếu không thể chạy test, vẫn sinh báo cáo từ source code nhưng ph�
 
 Không tự sửa source code, test code hoặc cấu hình để ép test chạy thành công.
 
-### 7. Restrictions
+### 8. Restrictions
 
 - Không tạo file `.xlsx`, `.xls`, `.csv` hoặc `.docx`.
 - Không sử dụng `openpyxl`.
