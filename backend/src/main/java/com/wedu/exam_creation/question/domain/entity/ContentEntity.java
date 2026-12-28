@@ -12,6 +12,5 @@ import lombok.NoArgsConstructor;
 public class ContentEntity {
     private String template;
 
-    @Builder.Default
-    private VariablesEntity variables = new VariablesEntity();
+    @Builder.Default private VariablesEntity variables = new VariablesEntity();
 }

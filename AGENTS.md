@@ -6,11 +6,11 @@
 
 | Task                                      | Tài liệu phải đọc                                                                                                                                                                                          |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bắt đầu task, đánh giá phạm vi            | Đọc bảng snapshot/section liên quan trong [development-decisions](codex/development-decisions.md), rồi phần liên quan trong [current-status](codex/current-status.md) và [module-map](codex/module-map.md) |
-| API/contract, tìm symbol cụ thể           | [api-reference](codex/api-reference.md), [source-catalog](codex/source-catalog.md) theo module cần sửa                                                                                                     |
-| Kiến trúc, liên service, auth/security    | [architecture](codex/architecture.md), [business-flows](codex/business-flows.md)                                                                                                                           |
-| Dependency, setup, build/run/lint/test    | [tech-stack](codex/tech-stack.md)                                                                                                                                                                          |
-| Model, persistence, query, index          | [database-schema](codex/database-schema.md), module-map                                                                                                                                                    |
+| Bắt đầu task, đánh giá phạm vi            | Đọc bảng snapshot/section liên quan trong [development-decisions](context/development-decisions.md), rồi phần liên quan trong [current-status](context/current-status.md) và [module-map](context/module-map.md) |
+| API/contract, tìm symbol cụ thể           | [api-reference](context/api-reference.md), [source-catalog](context/source-catalog.md) theo module cần sửa                                                                                                     |
+| Kiến trúc, liên service, auth/security    | [architecture](context/architecture.md), [business-flows](context/business-flows.md)                                                                                                                           |
+| Dependency, setup, build/run/lint/test    | [tech-stack](context/tech-stack.md)                                                                                                                                                                          |
+| Model, persistence, query, index          | [database-schema](context/database-schema.md), module-map                                                                                                                                                    |
 | Nghiệp vụ, role, review, AI, PLUS/payment | business-flows, current-status                                                                                                                                                                             |
 
 Theo link bằng chứng và đọc source hiện tại trước khi triển khai; nếu docs lệch code, cập nhật theo bằng chứng. `implemented` có code xử lý; `partial` có mắt xích thiếu/lệch; `missing` không tìm thấy trong source khảo sát; `unknown` chưa đủ bằng chứng. Không coi UI “chờ duyệt”/Telegram message là trạng thái database hoặc suy ra payment/PLUS provisioning đã có từ accountType.
@@ -95,7 +95,7 @@ Mỗi test method bắt buộc có @DisplayName bằng tiếng Việt theo forma
 
 Commit message dùng Conventional Commits với format `<type>(<module>/<feature>): <description>`. `<module>` bắt buộc là `backend`, `frontend`, `exporter-service` hoặc `repo`; `<feature>` phải mô tả rõ tính năng/module đang thay đổi, không dùng scope chung chung hoặc chỉ có module. Mặc định commit body gồm các gạch đầu dòng tóm tắt thay đổi chính; nếu người dùng yêu cầu commit một dòng thì chỉ dùng tiêu đề.
 
-Ví dụ: `feat(backend/question-file-management): add file approval`, `fix(frontend/auth): handle expired access token`, `refactor(exporter-service/document-export): simplify image handling`, `chore(repo/codex-guidelines): update commit safety rules`.
+Ví dụ: `feat(backend/question-file-management): add file approval`, `fix(frontend/auth): handle expired access token`, `refactor(exporter-service/document-export): simplify image handling`, `chore(repo/context-guidelines): update commit safety rules`.
 
 PR mô tả hành vi, module/contract bị ảnh hưởng, kết quả kiểm tra, issue và ảnh nếu đổi UI.
 

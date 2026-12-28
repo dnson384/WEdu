@@ -1,0 +1,42 @@
+{
+    "$schema": "https://opencode.ai/config.json",
+    "share": "disabled",
+    "permission": {
+        "read": {
+            "*": "allow",
+            "*.env": "deny",
+            "*.env.*": "deny",
+            "**/.env": "deny",
+            "**/.env.*": "deny",
+            "*.env.example": "allow",
+            "application*.properties": "ask",
+            "application*.yml": "ask"
+        },
+        "edit": "ask",
+        "bash": {
+            "*": "ask",
+            "git status*": "allow",
+            "git diff*": "allow",
+            "git push*": "deny",
+            "rm *": "deny"
+        },
+        "webfetch": "ask"
+    },
+    "instructions": [
+        "AGENTS.md"
+    ],
+    "context": {
+        "autoLoad": false,
+        "include": [
+            "context/api-reference.md",
+            "context/architecture.md",
+            "context/business-flows.md",
+            "context/current-status.md",
+            "context/database-schema.md",
+            "context/development-decisions.md",
+            "context/module-map.md",
+            "context/source-catalog.md",
+            "context/tech-stack.md"
+        ]
+    }
+}

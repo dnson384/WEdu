@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
@@ -20,12 +21,20 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.wedu.exam_creation.ai.usecase.AIAnswerGenerationService;
-import com.wedu.exam_creation.common.dto.ai.request.GenerateAnswerRequestDTO;
+import com.wedu.exam_creation.ai.domain.entity.AiUsageEntity;
+import com.wedu.exam_creation.ai.dto.AiAgentAnswerGenerationResultDTO;
+import com.wedu.exam_creation.ai.dto.AiAgentAnswerItemDTO;
+import com.wedu.exam_creation.ai.dto.AiAgentAnswerRequestDTO;
+import com.wedu.exam_creation.ai.dto.AiAgentUsageDTO;
+import com.wedu.exam_creation.ai.infrastructure.AIImageService;
+import com.wedu.exam_creation.ai.properties.DeepSeekProperties;
+import com.wedu.exam_creation.ai.usecase.AiAgentAnswerGenerationAdapter;
+import com.wedu.exam_creation.ai.usecase.AiUsageService;
 import com.wedu.exam_creation.common.dto.ai.response.AIAnswerResponseDTO;
 import com.wedu.exam_creation.common.dto.question.response.ContentDTO;
 import com.wedu.exam_creation.common.dto.question.response.VariablesDTO;
 import com.wedu.exam_creation.common.exception.AiAccessException;
+import com.wedu.exam_creation.common.exception.BadRequestException;
 import com.wedu.exam_creation.common.exception.NotFoundException;
 import com.wedu.exam_creation.exam.usecase.ExamTransactionTestSupport;
 import com.wedu.exam_creation.practice.PracticeFixtures;
@@ -40,6 +49,7 @@ import com.wedu.exam_creation.practice.domain.QuestionAnswerEntity;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -62,7 +72,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Timeout(10)
 class PracticeSubmissionServiceTest {
     private final IPracticeRepository repo = mock(IPracticeRepository.class);
-    private final AIAnswerGenerationService ai = mock(AIAnswerGenerationService.class);
+    private final AiAgentAnswerGenerationAdapter aiAgent =
+            mock(AiAgentAnswerGenerationAdapter.class);
+    private final AIImageService images = mock(AIImageService.class);
+    private final AiUsageService usage = mock(AiUsageService.class);
+    private final DeepSeekProperties modelProperties = new DeepSeekProperties();
     private final ExecutorService executor = mock(ExecutorService.class);
     private final PracticeGradingService grading = mock(PracticeGradingService.class);
     private final PracticeRules rules = new PracticeRules(new ObjectMapper());
@@ -74,11 +88,23 @@ class PracticeSubmissionServiceTest {
 
     private PracticeSubmissionService service(Runnable pause) {
         return new PracticeSubmissionService(
-                repo, ai, rules, grading, executor, clock, nanos::get, pause);
+                repo,
+                aiAgent,
+                images,
+                usage,
+                modelProperties,
+                rules,
+                grading,
+                executor,
+                clock,
+                nanos::get,
+                pause);
     }
 
     @BeforeEach
     void setup() {
+        modelProperties.setModel("deepseek-flash");
+        lenient().when(usage.begin(anyString())).thenReturn(new AiUsageEntity());
         lenient()
                 .when(grading.grade(any(), anyList(), any(), anyLong()))
                 .thenAnswer(
@@ -108,7 +134,6 @@ class PracticeSubmissionServiceTest {
                                     id -> {
                                         QuestionAnswerEntity a = new QuestionAnswerEntity();
                                         a.setId(id);
-
                                         a.setGenerationStatus("QUEUED");
                                         return a;
                                     });
@@ -151,27 +176,32 @@ class PracticeSubmissionServiceTest {
                         })
                 .when(repo)
                 .retryAnswer(anyString());
-        when(ai.generate(any()))
-                .thenAnswer(
-                        call ->
-                                PracticeFixtures.answers(false).stream()
-                                        .filter(
-                                                a ->
-                                                        a.getId()
-                                                                .equals(
-                                                                        call.getArgument(
-                                                                                        0,
-                                                                                        GenerateAnswerRequestDTO
-                                                                                                .class)
-                                                                                .id()))
-                                        .findFirst()
-                                        .map(a -> generated(a.getAnswer()))
-                                        .orElseThrow());
-        when(executor.submit(ArgumentMatchers.<Callable<AIAnswerResponseDTO>>any()))
+        lenient().when(images.dataUrl(anyString())).thenReturn("data:image/png;base64,aGVsbG8=");
+        lenient()
+                .when(aiAgent.generateAnswers(anyList()))
                 .thenAnswer(
                         call -> {
-                            Callable<AIAnswerResponseDTO> work = call.getArgument(0);
-                            FutureTask<AIAnswerResponseDTO> future = new FutureTask<>(work);
+                            List<AiAgentAnswerRequestDTO> requests = call.getArgument(0);
+                            List<AiAgentAnswerItemDTO> items = new ArrayList<>();
+                            for (AiAgentAnswerRequestDTO request : requests) {
+                                Answer value =
+                                        PracticeFixtures.answers(false).stream()
+                                                .filter(a -> a.getId().equals(request.id()))
+                                                .findFirst()
+                                                .orElseThrow()
+                                                .getAnswer();
+                                items.add(new AiAgentAnswerItemDTO(request.id(), generated(value)));
+                            }
+                            return new AiAgentAnswerGenerationResultDTO(
+                                    items,
+                                    new AiAgentUsageDTO("deepseek-flash", 10L, 20L, 30L, 1L, 1));
+                        });
+        when(executor.submit(ArgumentMatchers.<Callable<AiAgentAnswerGenerationResultDTO>>any()))
+                .thenAnswer(
+                        call -> {
+                            Callable<AiAgentAnswerGenerationResultDTO> work = call.getArgument(0);
+                            FutureTask<AiAgentAnswerGenerationResultDTO> future =
+                                    new FutureTask<>(work);
                             future.run();
                             return future;
                         });
@@ -211,7 +241,7 @@ class PracticeSubmissionServiceTest {
         assertThat(result.getResult().total()).isEqualByComparingTo("10");
         assertThat(result.getStatus()).isEqualTo("OFFICIAL");
         assertThat(result.getResult().scores()).hasSize(3);
-        verifyNoInteractions(ai, executor);
+        verifyNoInteractions(aiAgent, executor, usage);
     }
 
     @Test
@@ -225,11 +255,11 @@ class PracticeSubmissionServiceTest {
         assertThat(result.getResult().scores())
                 .extracting(Score::official)
                 .containsExactly(true, false, false);
-        verifyNoInteractions(ai);
+        verifyNoInteractions(aiAgent, usage);
     }
 
     @Test
-    @DisplayName("trả về đủ đáp án dự kiến và điểm sau khi AI tạo xong các đáp án thiếu")
+    @DisplayName("trả về đủ đáp án dự kiến và điểm sau khi AI Agent tạo xong một batch đáp án")
     void test_complete_003() {
         ExamAttemptEntity result = service.complete(attempt, false);
         assertThat(result.getResult().scores()).hasSize(3);
@@ -241,17 +271,24 @@ class PracticeSubmissionServiceTest {
                             assertThat(a.getStatus()).isEqualTo("PENDING_REVIEW");
                             assertThat(a.getGenerationStatus()).isEqualTo("READY");
                         });
-        verify(ai, times(3)).generate(any());
+        verify(aiAgent, times(1)).generateAnswers(anyList());
+        verify(usage, times(1)).begin("deepseek-flash");
+        verify(usage, times(1)).complete(any(), eq(10L), eq(20L), eq(30L), eq(1L));
     }
 
     @Test
     @DisplayName(
-            "trả về kết quả và chỉ gọi AI cho câu thiếu khi các câu khác đã có đáp án cùng phiên bản")
+            "trả về kết quả và chỉ gửi câu thiếu trong một batch khi các câu khác đã có đáp án cùng phiên bản")
     void test_complete_004() {
         existing(false);
         answers.remove("short");
         service.complete(attempt, false);
-        verify(ai, times(1)).generate(argThat(q -> q.id().equals("short")));
+        verify(aiAgent, times(1))
+                .generateAnswers(
+                        argThat(
+                                requests ->
+                                        requests.size() == 1
+                                                && "short".equals(requests.get(0).id())));
         verify(repo).claimAnswer(eq("short"), any());
     }
 
@@ -270,7 +307,7 @@ class PracticeSubmissionServiceTest {
                             a.setGenerationStatus("READY");
                         });
         assertThat(waiting.complete(attempt, false).getResult()).isNotNull();
-        verifyNoInteractions(ai, executor);
+        verifyNoInteractions(aiAgent, executor, usage);
     }
 
     @Test
@@ -280,7 +317,7 @@ class PracticeSubmissionServiceTest {
         attempt.setStatus("OFFICIAL");
         assertThat(service.complete(attempt, true)).isSameAs(attempt);
         verify(repo, never()).claimSubmission(anyString(), anyString(), any());
-        verifyNoInteractions(ai);
+        verifyNoInteractions(aiAgent, usage);
     }
 
     @Test
@@ -289,13 +326,16 @@ class PracticeSubmissionServiceTest {
         when(repo.claimSubmission(anyString(), anyString(), any())).thenReturn(null);
         PracticeSubmissionService waiting = service(() -> attempt.setResult(existingResult(false)));
         assertThat(waiting.complete(attempt, true).getResult()).isNotNull();
-        verifyNoInteractions(ai);
+        verifyNoInteractions(aiAgent, usage);
     }
 
     @Test
-    @DisplayName("trả về lỗi và giữ bài đã lưu khi AI không khả dụng mà không tính điểm 0")
+    @DisplayName(
+            "trả về lỗi và đánh dấu cả batch UNKNOWN khi AI Agent không khả dụng mà không tính điểm 0")
     void test_complete_008() {
-        doThrow(new IllegalStateException("provider unavailable")).when(ai).generate(any());
+        doThrow(new IllegalStateException("provider unavailable"))
+                .when(aiAgent)
+                .generateAnswers(anyList());
         assertThatThrownBy(() -> service.complete(attempt, false))
                 .isInstanceOf(PracticeProcessingException.class)
                 .satisfies(
@@ -305,16 +345,18 @@ class PracticeSubmissionServiceTest {
         assertThat(attempt.getStatus()).isEqualTo("WAITING_ANSWERS");
         assertThat(attempt.getResult()).isNull();
         assertThat(attempt.getResponses()).isEqualTo(PracticeFixtures.responses());
-        assertThat(answers.get("mc").getGenerationStatus()).isEqualTo("UNKNOWN");
-        verify(ai, times(1)).generate(any());
+        assertThat(answers.values())
+                .allSatisfy(a -> assertThat(a.getGenerationStatus()).isEqualTo("UNKNOWN"));
+        verify(aiAgent, times(1)).generateAnswers(anyList());
+        verify(usage).complete(any(), isNull(), isNull(), isNull(), isNull());
     }
 
     @Test
-    @DisplayName("trả về mã hết ngân sách và không có tổng điểm khi quyền gọi AI bị chặn")
+    @DisplayName("trả về mã hết ngân sách và không gọi AI Agent khi quyền gọi AI bị chặn")
     void test_complete_009() {
         doThrow(new AiAccessException("AI_BUDGET_EXCEEDED", 429, "Hết ngân sách"))
-                .when(ai)
-                .generate(any());
+                .when(usage)
+                .begin(anyString());
         assertThatThrownBy(() -> service.complete(attempt, false))
                 .isInstanceOf(PracticeProcessingException.class)
                 .satisfies(
@@ -322,6 +364,9 @@ class PracticeSubmissionServiceTest {
                                 assertThat(((PracticeProcessingException) error).getCode())
                                         .isEqualTo("AI_BUDGET_EXCEEDED"));
         assertThat(attempt.getResult()).isNull();
+        assertThat(answers.values())
+                .allSatisfy(a -> assertThat(a.getGenerationStatus()).isEqualTo("FAILED"));
+        verifyNoInteractions(aiAgent);
     }
 
     @Test
@@ -332,7 +377,11 @@ class PracticeSubmissionServiceTest {
         a.setAnswer(null);
         a.setGenerationStatus("FAILED");
         assertThat(service.complete(attempt, true).getResult()).isNotNull();
-        verify(ai, times(1)).generate(any());
+        verify(aiAgent, times(1))
+                .generateAnswers(
+                        argThat(
+                                requests ->
+                                        requests.size() == 1 && "mc".equals(requests.get(0).id())));
     }
 
     @Test
@@ -344,28 +393,29 @@ class PracticeSubmissionServiceTest {
         a.setGenerationStatus("FAILED");
         assertThatThrownBy(() -> service.complete(attempt, false))
                 .isInstanceOf(PracticeProcessingException.class);
-        verifyNoInteractions(ai);
+        verifyNoInteractions(aiAgent, usage);
     }
 
     @Test
     @DisplayName("trả về timeout và hủy future khi thời gian tạo đáp án vượt giới hạn")
     void test_complete_012() {
-        CompletableFuture<AIAnswerResponseDTO> timeout =
+        CompletableFuture<AiAgentAnswerGenerationResultDTO> timeout =
                 new CompletableFuture<>() {
                     @Override
-                    public AIAnswerResponseDTO get(long time, TimeUnit unit)
+                    public AiAgentAnswerGenerationResultDTO get(long time, TimeUnit unit)
                             throws TimeoutException {
                         throw new TimeoutException("simulated");
                     }
                 };
         doReturn(timeout)
                 .when(executor)
-                .submit(ArgumentMatchers.<Callable<AIAnswerResponseDTO>>any());
+                .submit(ArgumentMatchers.<Callable<AiAgentAnswerGenerationResultDTO>>any());
         assertThatThrownBy(() -> service.complete(attempt, false))
                 .isInstanceOf(PracticeProcessingException.class);
         assertThat(timeout.isCancelled()).isTrue();
         assertThat(attempt.getResult()).isNull();
-        assertThat(answers.get("mc").getGenerationStatus()).isEqualTo("UNKNOWN");
+        assertThat(answers.values())
+                .allSatisfy(a -> assertThat(a.getGenerationStatus()).isEqualTo("UNKNOWN"));
     }
 
     @Test
@@ -373,11 +423,12 @@ class PracticeSubmissionServiceTest {
     void test_complete_013() {
         doThrow(new RejectedExecutionException())
                 .when(executor)
-                .submit(ArgumentMatchers.<Callable<AIAnswerResponseDTO>>any());
+                .submit(ArgumentMatchers.<Callable<AiAgentAnswerGenerationResultDTO>>any());
         assertThatThrownBy(() -> service.complete(attempt, false))
                 .isInstanceOf(PracticeProcessingException.class);
-        verifyNoInteractions(ai);
-        assertThat(answers.get("mc").getGenerationStatus()).isEqualTo("FAILED");
+        verifyNoInteractions(aiAgent);
+        assertThat(answers.values())
+                .allSatisfy(a -> assertThat(a.getGenerationStatus()).isEqualTo("FAILED"));
     }
 
     @Test
@@ -388,7 +439,7 @@ class PracticeSubmissionServiceTest {
         assertThatThrownBy(() -> service.complete(attempt, false))
                 .isInstanceOf(PracticeProcessingException.class);
         assertThat(attempt.getResult()).isNull();
-        verifyNoInteractions(ai);
+        verifyNoInteractions(aiAgent, usage);
     }
 
     @Test
@@ -404,7 +455,7 @@ class PracticeSubmissionServiceTest {
                         });
         assertThatThrownBy(() -> waiting.complete(attempt, true))
                 .isInstanceOf(PracticeProcessingException.class);
-        verifyNoInteractions(ai);
+        verifyNoInteractions(aiAgent, usage);
         verify(repo, never()).finishAttempt(anyString(), any(), any(), any(), any());
     }
 
@@ -416,16 +467,23 @@ class PracticeSubmissionServiceTest {
         PracticeSubmissionService waiting = service(() -> nanos.set(TimeUnit.MINUTES.toNanos(6)));
         assertThatThrownBy(() -> waiting.complete(attempt, true))
                 .isInstanceOf(PracticeProcessingException.class);
-        verifyNoInteractions(ai);
+        verifyNoInteractions(aiAgent, usage);
     }
 
     @Test
     @DisplayName("trả về lỗi kiểm tra cấu trúc khi AI trả đáp án rỗng mà không đưa vào review")
     void test_complete_017() {
-        doReturn(null).when(ai).generate(any());
+        doReturn(new AiAgentAnswerGenerationResultDTO(List.of(), null))
+                .when(aiAgent)
+                .generateAnswers(anyList());
         assertThatThrownBy(() -> service.complete(attempt, false))
                 .isInstanceOf(PracticeProcessingException.class);
-        assertThat(answers.get("mc").getStatus()).isNull();
+        assertThat(answers.values())
+                .allSatisfy(
+                        a -> {
+                            assertThat(a.getStatus()).isNull();
+                            assertThat(a.getGenerationStatus()).isEqualTo("FAILED");
+                        });
         assertThat(attempt.getResult()).isNull();
     }
 
@@ -435,7 +493,7 @@ class PracticeSubmissionServiceTest {
         when(repo.findAttempt("owner", "attempt")).thenReturn(null);
         assertThatThrownBy(() -> service.complete(attempt, false))
                 .isInstanceOf(NotFoundException.class);
-        verifyNoInteractions(ai);
+        verifyNoInteractions(aiAgent, usage);
     }
 
     @Test
@@ -450,22 +508,21 @@ class PracticeSubmissionServiceTest {
         doAnswer(
                         call -> {
                             assertThat(manager.active).isFalse();
-                            return PracticeFixtures.answers(false).stream()
-                                    .filter(
-                                            a ->
-                                                    a.getId()
-                                                            .equals(
-                                                                    call.getArgument(
-                                                                                    0,
-                                                                                    GenerateAnswerRequestDTO
-                                                                                            .class)
-                                                                            .id()))
-                                    .findFirst()
-                                    .map(a -> generated(a.getAnswer()))
-                                    .orElseThrow();
+                            List<AiAgentAnswerRequestDTO> requests = call.getArgument(0);
+                            List<AiAgentAnswerItemDTO> items = new ArrayList<>();
+                            for (AiAgentAnswerRequestDTO request : requests) {
+                                Answer value =
+                                        PracticeFixtures.answers(false).stream()
+                                                .filter(a -> a.getId().equals(request.id()))
+                                                .findFirst()
+                                                .orElseThrow()
+                                                .getAnswer();
+                                items.add(new AiAgentAnswerItemDTO(request.id(), generated(value)));
+                            }
+                            return new AiAgentAnswerGenerationResultDTO(items, null);
                         })
-                .when(ai)
-                .generate(any());
+                .when(aiAgent)
+                .generateAnswers(anyList());
         new TransactionTemplate(manager)
                 .executeWithoutResult(
                         status -> {
@@ -480,20 +537,22 @@ class PracticeSubmissionServiceTest {
             "trả về đủ metadata đáp án khi chuyển snapshot sang DTO AI và kết quả AI về domain")
     void test_complete_020() {
         ExamAttemptEntity completed = service.complete(attempt, false);
-        ArgumentCaptor<GenerateAnswerRequestDTO> requests =
-                ArgumentCaptor.forClass(GenerateAnswerRequestDTO.class);
-        verify(ai, times(3)).generate(requests.capture());
+        ArgumentCaptor<List<AiAgentAnswerRequestDTO>> requests = answerRequestsCaptor();
+        verify(aiAgent, times(1)).generateAnswers(requests.capture());
+        List<AiAgentAnswerRequestDTO> sent = requests.getValue();
+        assertThat(sent).hasSize(attempt.getQuestions().size());
         for (int index = 0; index < attempt.getQuestions().size(); index++) {
             Question question = attempt.getQuestions().get(index);
-            GenerateAnswerRequestDTO request = requests.getAllValues().get(index);
+            AiAgentAnswerRequestDTO request = sent.get(index);
             assertThat(request)
                     .isEqualTo(
-                            new GenerateAnswerRequestDTO(
+                            new AiAgentAnswerRequestDTO(
                                     question.id(),
                                     question.type(),
                                     question.version(),
                                     question.question(),
-                                    question.options()));
+                                    question.options(),
+                                    Map.of()));
             Answer original = PracticeFixtures.answers(false).get(index).getAnswer();
             AIAnswerResponseDTO dto = generated(original);
             assertThat(completed.getResult().scores().get(index).answer())
@@ -511,7 +570,8 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi không lưu điểm khi DTO AI chứa ảnh ngoài snapshot")
+    @DisplayName(
+            "trả về lỗi không lưu điểm và không lưu partial khi DTO AI chứa ảnh ngoài snapshot")
     void test_complete_021() {
         AIAnswerResponseDTO invalid =
                 new AIAnswerResponseDTO(
@@ -525,7 +585,11 @@ class PracticeSubmissionServiceTest {
                         new ContentDTO(
                                 "<img_0>",
                                 new VariablesDTO(Map.of(), Map.of("img_0", "media/foreign.png"))));
-        doReturn(invalid).when(ai).generate(any());
+        doReturn(
+                        new AiAgentAnswerGenerationResultDTO(
+                                List.of(new AiAgentAnswerItemDTO("mc", invalid)), null))
+                .when(aiAgent)
+                .generateAnswers(anyList());
         assertThatThrownBy(() -> service.complete(attempt, false))
                 .isInstanceOf(PracticeProcessingException.class)
                 .satisfies(
@@ -533,7 +597,12 @@ class PracticeSubmissionServiceTest {
                                 assertThat(((PracticeProcessingException) failure).getCode())
                                         .isEqualTo("ANSWER_INVALID"));
         assertThat(attempt.getResult()).isNull();
-        assertThat(answers.get("mc").getGenerationStatus()).isEqualTo("FAILED");
+        assertThat(answers.values())
+                .allSatisfy(
+                        a -> {
+                            assertThat(a.getAnswer()).isNull();
+                            assertThat(a.getGenerationStatus()).isEqualTo("FAILED");
+                        });
     }
 
     @Test
@@ -553,7 +622,135 @@ class PracticeSubmissionServiceTest {
                                 assertThat(((PracticeProcessingException) failure).getAttemptId())
                                         .isEqualTo("attempt"));
         assertThat(attempt.getResult()).isNull();
-        verify(ai, never()).generate(any());
+        verify(aiAgent, never()).generateAnswers(anyList());
+    }
+
+    @Test
+    @DisplayName("trả về lỗi không lưu partial khi AI Agent thiếu đáp án của một câu")
+    void test_complete_023() {
+        doAnswer(
+                        call -> {
+                            List<AiAgentAnswerRequestDTO> requests = call.getArgument(0);
+                            return new AiAgentAnswerGenerationResultDTO(
+                                    List.of(
+                                            new AiAgentAnswerItemDTO(
+                                                    requests.get(0).id(),
+                                                    generated(
+                                                            PracticeFixtures.answers(false)
+                                                                    .get(0)
+                                                                    .getAnswer()))),
+                                    null);
+                        })
+                .when(aiAgent)
+                .generateAnswers(anyList());
+        assertThatThrownBy(() -> service.complete(attempt, false))
+                .isInstanceOf(PracticeProcessingException.class)
+                .satisfies(
+                        failure ->
+                                assertThat(((PracticeProcessingException) failure).getCode())
+                                        .isEqualTo("ANSWER_INVALID"));
+        assertThat(answers.values())
+                .allSatisfy(a -> assertThat(a.getGenerationStatus()).isEqualTo("FAILED"));
+        assertThat(attempt.getResult()).isNull();
+    }
+
+    @Test
+    @DisplayName("trả về lỗi không lưu partial khi AI Agent trả trùng ID câu hỏi")
+    void test_complete_024() {
+        AIAnswerResponseDTO answer = generated(PracticeFixtures.answers(false).get(0).getAnswer());
+        doReturn(
+                        new AiAgentAnswerGenerationResultDTO(
+                                List.of(
+                                        new AiAgentAnswerItemDTO("mc", answer),
+                                        new AiAgentAnswerItemDTO("mc", answer),
+                                        new AiAgentAnswerItemDTO("tf", answer)),
+                                null))
+                .when(aiAgent)
+                .generateAnswers(anyList());
+        assertThatThrownBy(() -> service.complete(attempt, false))
+                .isInstanceOf(PracticeProcessingException.class)
+                .satisfies(
+                        failure ->
+                                assertThat(((PracticeProcessingException) failure).getCode())
+                                        .isEqualTo("ANSWER_INVALID"));
+        assertThat(answers.values())
+                .allSatisfy(
+                        a -> {
+                            assertThat(a.getAnswer()).isNull();
+                            assertThat(a.getGenerationStatus()).isEqualTo("FAILED");
+                        });
+    }
+
+    @Test
+    @DisplayName("trả về usage tổng hợp và ghi nhận đúng một lần cho cả batch")
+    void test_complete_025() {
+        service.complete(attempt, false);
+        verify(usage, times(1)).begin("deepseek-flash");
+        verify(usage, times(1)).complete(any(), eq(10L), eq(20L), eq(30L), eq(1L));
+    }
+
+    @Test
+    @DisplayName("trả về kết quả và ghi usage FAILED khi AI Agent không trả usage")
+    void test_complete_026() {
+        doAnswer(
+                        call -> {
+                            List<AiAgentAnswerRequestDTO> requests = call.getArgument(0);
+                            List<AiAgentAnswerItemDTO> items = new ArrayList<>();
+                            for (AiAgentAnswerRequestDTO request : requests) {
+                                Answer value =
+                                        PracticeFixtures.answers(false).stream()
+                                                .filter(a -> a.getId().equals(request.id()))
+                                                .findFirst()
+                                                .orElseThrow()
+                                                .getAnswer();
+                                items.add(new AiAgentAnswerItemDTO(request.id(), generated(value)));
+                            }
+                            return new AiAgentAnswerGenerationResultDTO(items, null);
+                        })
+                .when(aiAgent)
+                .generateAnswers(anyList());
+        assertThat(service.complete(attempt, false).getResult()).isNotNull();
+        verify(usage).complete(any(), isNull(), isNull(), isNull(), isNull());
+    }
+
+    @Test
+    @DisplayName("trả về kết quả và gửi data URL ảnh S3 trong request batch tới AI Agent")
+    void test_complete_027() {
+        for (Question q : attempt.getQuestions())
+            q.question().getVariables().setImage(Map.of("img_0", "media/" + q.id() + ".png"));
+        service.complete(attempt, false);
+        ArgumentCaptor<List<AiAgentAnswerRequestDTO>> captor = answerRequestsCaptor();
+        verify(aiAgent).generateAnswers(captor.capture());
+        assertThat(captor.getValue())
+                .allSatisfy(
+                        request ->
+                                assertThat(request.imageDataUrls())
+                                        .containsEntry(
+                                                "media/" + request.id() + ".png",
+                                                "data:image/png;base64,aGVsbG8="));
+    }
+
+    @Test
+    @DisplayName("trả về lỗi không gọi usage hay AI khi không đọc được ảnh S3")
+    void test_complete_028() {
+        for (Question q : attempt.getQuestions())
+            q.question().getVariables().setImage(Map.of("img_0", "media/bad.png"));
+        when(images.dataUrl(anyString())).thenThrow(new BadRequestException("Ảnh lỗi"));
+        assertThatThrownBy(() -> service.complete(attempt, false))
+                .isInstanceOf(PracticeProcessingException.class)
+                .satisfies(
+                        failure ->
+                                assertThat(((PracticeProcessingException) failure).getCode())
+                                        .isEqualTo("ANSWER_INVALID"));
+        verifyNoInteractions(aiAgent, usage);
+        assertThat(answers.values())
+                .allSatisfy(a -> assertThat(a.getGenerationStatus()).isEqualTo("FAILED"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ArgumentCaptor<List<AiAgentAnswerRequestDTO>> answerRequestsCaptor() {
+        return ArgumentCaptor.forClass(
+                (Class<List<AiAgentAnswerRequestDTO>>) (Class<?>) List.class);
     }
 
     private Result existingResult(boolean approved) {

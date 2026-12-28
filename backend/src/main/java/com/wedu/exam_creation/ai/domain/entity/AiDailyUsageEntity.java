@@ -1,7 +1,7 @@
 package com.wedu.exam_creation.ai.domain.entity;
 
-import lombok.Data;
 import java.math.BigDecimal;
+import lombok.Data;
 
 @Data
 public class AiDailyUsageEntity {

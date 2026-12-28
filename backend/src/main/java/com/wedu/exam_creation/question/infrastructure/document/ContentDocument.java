@@ -12,6 +12,5 @@ import lombok.NoArgsConstructor;
 public class ContentDocument {
     private String template;
 
-    @Builder.Default
-    private VariablesDocument variables = new VariablesDocument();
+    @Builder.Default private VariablesDocument variables = new VariablesDocument();
 }

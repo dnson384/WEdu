@@ -261,7 +261,7 @@ public class PracticeRepositoryImpl implements IPracticeRepository {
                                 .set("generationStatus", "RUNNING")
                                 .set("model", model)
                                 .set("claimToken", UUID.randomUUID().toString())
-                                .set("claimExpiresAt", now.plusSeconds(60)),
+                                .set("claimExpiresAt", now.plusSeconds(150)),
                         FindAndModifyOptions.options().returnNew(true),
                         QuestionAnswerDocument.class));
     }

@@ -1,22 +1,24 @@
 package com.wedu.exam_creation.ai.dto;
 
+import java.time.Instant;
+import java.util.List;
 import lombok.Data;
 import tools.jackson.core.JsonParser;
 import tools.jackson.core.JsonToken;
 import tools.jackson.databind.DeserializationContext;
 import tools.jackson.databind.ValueDeserializer;
 import tools.jackson.databind.annotation.JsonDeserialize;
-import java.time.Instant;
-import java.util.List;
 
 public final class AiManagementDTO {
-    private AiManagementDTO() { }
+    private AiManagementDTO() {}
 
     @Data
     public static class BudgetDTO {
         @JsonDeserialize(using = IntegerDeserializer.class)
         private Long revision;
+
         private String monthlyBudgetUsd;
+
         @JsonDeserialize(using = IntegerDeserializer.class)
         private Long monthlyTokenQuota;
     }

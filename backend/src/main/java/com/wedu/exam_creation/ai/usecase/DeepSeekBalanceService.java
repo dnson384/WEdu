@@ -5,16 +5,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.wedu.exam_creation.ai.dto.AiManagementDTO.BalanceDTO;
 import com.wedu.exam_creation.ai.dto.AiManagementDTO.BalanceInfoDTO;
 import com.wedu.exam_creation.ai.properties.DeepSeekProperties;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
-
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 
 @Service
 public class DeepSeekBalanceService {
@@ -41,8 +40,11 @@ public class DeepSeekBalanceService {
         factory.setConnectTimeout(5000);
         factory.setReadTimeout(5000);
 
-        return RestClient.builder().baseUrl(properties.getBaseUrl()).requestFactory(factory)
-                .defaultHeader("Authorization", "Bearer " + properties.getApiKey()).build();
+        return RestClient.builder()
+                .baseUrl(properties.getBaseUrl())
+                .requestFactory(factory)
+                .defaultHeader("Authorization", "Bearer " + properties.getApiKey())
+                .build();
     }
 
     public synchronized BalanceDTO getBalance() {
@@ -54,10 +56,10 @@ public class DeepSeekBalanceService {
         lastAttempt = now;
 
         try {
-            JsonNode root = objectMapper.readTree(client.get().uri("/user/balance").retrieve().body(String.class));
-            if (!root.path("is_available").isBoolean() ||
-                    !root.path("balance_infos").isArray()
-            ) {
+            JsonNode root =
+                    objectMapper.readTree(
+                            client.get().uri("/user/balance").retrieve().body(String.class));
+            if (!root.path("is_available").isBoolean() || !root.path("balance_infos").isArray()) {
                 throw new IllegalArgumentException("Invalid balance response");
             }
 
@@ -70,9 +72,12 @@ public class DeepSeekBalanceService {
 
                 BalanceInfoDTO info = new BalanceInfoDTO();
                 info.setCurrency(currency);
-                info.setTotalBalance(new BigDecimal(item.path("total_balance").asText()).toPlainString());
-                info.setGrantedBalance(new BigDecimal(item.path("granted_balance").asText()).toPlainString());
-                info.setToppedUpBalance(new BigDecimal(item.path("topped_up_balance").asText()).toPlainString());
+                info.setTotalBalance(
+                        new BigDecimal(item.path("total_balance").asText()).toPlainString());
+                info.setGrantedBalance(
+                        new BigDecimal(item.path("granted_balance").asText()).toPlainString());
+                info.setToppedUpBalance(
+                        new BigDecimal(item.path("topped_up_balance").asText()).toPlainString());
 
                 balances.add(info);
             }

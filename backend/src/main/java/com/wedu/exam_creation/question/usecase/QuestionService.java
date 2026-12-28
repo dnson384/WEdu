@@ -1,7 +1,12 @@
 package com.wedu.exam_creation.question.usecase;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.wedu.exam_creation.ai.usecase.AIQuestionGenerationService;
+import com.wedu.exam_creation.ai.domain.entity.AiUsageEntity;
+import com.wedu.exam_creation.ai.dto.AiAgentGenerationResultDTO;
+import com.wedu.exam_creation.ai.dto.AiAgentUsageDTO;
+import com.wedu.exam_creation.ai.properties.DeepSeekProperties;
+import com.wedu.exam_creation.ai.usecase.AiAgentQuestionGenerationAdapter;
+import com.wedu.exam_creation.ai.usecase.AiUsageService;
 import com.wedu.exam_creation.common.dto.ai.request.GenerateQuestionRequestDTO;
 import com.wedu.exam_creation.common.dto.ai.response.AIQuestionResponseDTO;
 import com.wedu.exam_creation.common.dto.chapter.response.ChapterResponseDTO;
@@ -45,7 +50,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class QuestionService {
     private final IQuestionRepository repo;
     private final QuestionDTOMapper mapper;
-    private final AIQuestionGenerationService aiQuestionGenerationService;
+    private final AiAgentQuestionGenerationAdapter aiAgentQuestionGenerationAdapter;
+    private final AiUsageService aiUsageService;
+    private final DeepSeekProperties deepSeekProperties;
     private final TelegramNotificationService telegramNotificationService;
     private final QuestionReviewService questionReviewService;
     @Autowired private UserService users;
@@ -53,12 +60,16 @@ public class QuestionService {
     public QuestionService(
             IQuestionRepository repo,
             QuestionDTOMapper mapper,
-            AIQuestionGenerationService aiQuestionGenerationService,
+            AiAgentQuestionGenerationAdapter aiAgentQuestionGenerationAdapter,
+            AiUsageService aiUsageService,
+            DeepSeekProperties deepSeekProperties,
             TelegramNotificationService telegramNotificationService,
             QuestionReviewService questionReviewService) {
         this.repo = repo;
         this.mapper = mapper;
-        this.aiQuestionGenerationService = aiQuestionGenerationService;
+        this.aiAgentQuestionGenerationAdapter = aiAgentQuestionGenerationAdapter;
+        this.aiUsageService = aiUsageService;
+        this.deepSeekProperties = deepSeekProperties;
         this.telegramNotificationService = telegramNotificationService;
         this.questionReviewService = questionReviewService;
     }
@@ -245,21 +256,7 @@ public class QuestionService {
 
             // Lọc câu hỏi khớp với điều kiện
             List<QuestionEntity> matchingQuestions =
-                    availablePool.stream()
-                            .filter(
-                                    q ->
-                                            q.getLessonId().equals(detail.getLessonId())
-                                                    && Objects.equals(
-                                                            q.getChapterId(), detail.getChapterId())
-                                                    && q.getExerciseType()
-                                                            .equals(detail.getExerciseType())
-                                                    && q.getDifficultyLevel()
-                                                            .equals(detail.getDifficultyLevel())
-                                                    && q.getQuestionType()
-                                                            .equals(detail.getQuestionType())
-                                                    && q.getLearningOutcomes()
-                                                            .contains(detail.getLearningOutcome()))
-                            .toList();
+                    availablePool.stream().filter(q -> matchesConfig(q, detail)).toList();
 
             List<QuestionEntity> shuffledMatches = new ArrayList<>(matchingQuestions);
             Collections.shuffle(shuffledMatches);
@@ -313,7 +310,14 @@ public class QuestionService {
                                 detail.getExerciseType(),
                                 detail.getQuestionType(),
                                 detail.getDifficultyLevel(),
-                                detail.getLearningOutcome());
+                                detail.getLearningOutcome(),
+                                List.of());
+
+                // Tách câu cùng cấu hình từ snapshot ban đầu, kể cả câu đã chọn vào đề
+                List<QuestionEntity> duplicateConfigQuestions =
+                        findQuestionsWithSameConfig(allQuestionsInLessons, requestDTO);
+                requestDTO.setExistingQuestions(
+                        duplicateConfigQuestions.stream().map(mapper::entityToCommonDTO).toList());
 
                 aiRequests.add(requestDTO);
             }
@@ -352,8 +356,7 @@ public class QuestionService {
                             "Quyền PLUS không còn hiệu lực. Vui lòng tải lại tài khoản.");
                 }
             }
-            List<AIQuestionResponseDTO> generatedQuestions =
-                    aiQuestionGenerationService.generateQuestions(aiRequests);
+            List<AIQuestionResponseDTO> generatedQuestions = generateQuestionsViaAgent(aiRequests);
             validateGeneratedQuestions(aiRequests, generatedQuestions);
 
             List<NewQuestionDTO> aiQuestions = toNewQuestionDTO(generatedQuestions);
@@ -382,6 +385,54 @@ public class QuestionService {
 
         return new ExamGeneratedDTO(
                 new ArrayList<>(groupedResult.values()), errors, pendingQuestions);
+    }
+
+    List<QuestionEntity> findQuestionsWithSameConfig(
+            List<QuestionEntity> questions, GenerateQuestionRequestDTO request) {
+        if (request == null) {
+            return List.of();
+        }
+        return questions.stream()
+                .filter(
+                        question ->
+                                matchesConfig(
+                                        question,
+                                        request.getChapterId(),
+                                        request.getLessonId(),
+                                        request.getExerciseType(),
+                                        request.getDifficultyLevel(),
+                                        request.getQuestionType(),
+                                        request.getLearningOutcome()))
+                .toList();
+    }
+
+    private boolean matchesConfig(QuestionEntity question, ExamMatrixDetailDTO detail) {
+        return matchesConfig(
+                question,
+                detail.getChapterId(),
+                detail.getLessonId(),
+                detail.getExerciseType(),
+                detail.getDifficultyLevel(),
+                detail.getQuestionType(),
+                detail.getLearningOutcome());
+    }
+
+    private boolean matchesConfig(
+            QuestionEntity question,
+            String chapterId,
+            String lessonId,
+            String exerciseType,
+            String difficultyLevel,
+            String questionType,
+            String learningOutcome) {
+        return Objects.equals(question.getChapterId(), chapterId)
+                && Objects.equals(question.getLessonId(), lessonId)
+                && Objects.equals(question.getExerciseType(), exerciseType)
+                && Objects.equals(question.getDifficultyLevel(), difficultyLevel)
+                && Objects.equals(question.getQuestionType(), questionType)
+                && learningOutcome != null
+                && question.getLearningOutcomes() != null
+                && question.getLearningOutcomes().contains(learningOutcome);
     }
 
     private void validateGeneratedQuestions(
@@ -428,6 +479,30 @@ public class QuestionService {
             log.warn(
                     "Đề đã lưu nhưng chưa gửi được thông báo câu hỏi chờ duyệt; loại lỗi: {}",
                     failure.getClass().getSimpleName());
+        }
+    }
+
+    private List<AIQuestionResponseDTO> generateQuestionsViaAgent(
+            List<GenerateQuestionRequestDTO> aiRequests) {
+        AiUsageEntity usage = aiUsageService.begin(deepSeekProperties.getModel());
+        try {
+            AiAgentGenerationResultDTO result =
+                    aiAgentQuestionGenerationAdapter.generateQuestions(aiRequests);
+            AiAgentUsageDTO usageDTO = result.getUsage();
+            if (usageDTO == null) {
+                aiUsageService.complete(usage, null, null, null, null);
+            } else {
+                aiUsageService.complete(
+                        usage,
+                        usageDTO.getPromptTokens(),
+                        usageDTO.getCompletionTokens(),
+                        usageDTO.getTotalTokens(),
+                        usageDTO.getCacheHitTokens());
+            }
+            return result.getQuestions();
+        } catch (RuntimeException failure) {
+            aiUsageService.complete(usage, null, null, null, null);
+            throw failure;
         }
     }
 

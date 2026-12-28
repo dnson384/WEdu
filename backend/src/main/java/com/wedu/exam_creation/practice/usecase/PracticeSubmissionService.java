@@ -1,8 +1,17 @@
 package com.wedu.exam_creation.practice.usecase;
 
-import com.wedu.exam_creation.ai.usecase.AIAnswerGenerationService;
-import com.wedu.exam_creation.common.dto.ai.request.GenerateAnswerRequestDTO;
+import com.wedu.exam_creation.ai.domain.entity.AiUsageEntity;
+import com.wedu.exam_creation.ai.dto.AiAgentAnswerGenerationResultDTO;
+import com.wedu.exam_creation.ai.dto.AiAgentAnswerItemDTO;
+import com.wedu.exam_creation.ai.dto.AiAgentAnswerRequestDTO;
+import com.wedu.exam_creation.ai.dto.AiAgentUsageDTO;
+import com.wedu.exam_creation.ai.infrastructure.AIImageService;
+import com.wedu.exam_creation.ai.properties.DeepSeekProperties;
+import com.wedu.exam_creation.ai.usecase.AiAgentAnswerGenerationAdapter;
+import com.wedu.exam_creation.ai.usecase.AiUsageService;
 import com.wedu.exam_creation.common.dto.ai.response.AIAnswerResponseDTO;
+import com.wedu.exam_creation.common.dto.question.response.ContentDTO;
+import com.wedu.exam_creation.common.exception.AIGenerationException;
 import com.wedu.exam_creation.common.exception.AiAccessException;
 import com.wedu.exam_creation.common.exception.BadRequestException;
 import com.wedu.exam_creation.common.exception.NotFoundException;
@@ -15,7 +24,13 @@ import com.wedu.exam_creation.practice.domain.PracticeProcessingException;
 import com.wedu.exam_creation.practice.domain.QuestionAnswerEntity;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
@@ -36,9 +51,14 @@ import org.springframework.web.client.RestClientResponseException;
 public class PracticeSubmissionService {
     private static final Logger LOG = LoggerFactory.getLogger(PracticeSubmissionService.class);
     private static final long REQUEST_NANOS = TimeUnit.MINUTES.toNanos(5);
-    private static final long ANSWER_NANOS = TimeUnit.SECONDS.toNanos(45);
+    private static final long ANSWER_NANOS = TimeUnit.SECONDS.toNanos(120);
+    private static final int MAX_IMAGES_PER_QUESTION = 12;
+    private static final int MAX_ENCODED_IMAGE_SIZE = 24 * 1024 * 1024;
     private final IPracticeRepository repo;
-    private final AIAnswerGenerationService ai;
+    private final AiAgentAnswerGenerationAdapter aiAgent;
+    private final AIImageService images;
+    private final AiUsageService usage;
+    private final DeepSeekProperties modelProperties;
     private final PracticeRules rules;
     private final PracticeGradingService grading;
     private final ExecutorService executor;
@@ -49,13 +69,19 @@ public class PracticeSubmissionService {
     @Autowired
     public PracticeSubmissionService(
             IPracticeRepository repo,
-            AIAnswerGenerationService ai,
+            AiAgentAnswerGenerationAdapter aiAgent,
+            AIImageService images,
+            AiUsageService usage,
+            DeepSeekProperties modelProperties,
             PracticeRules rules,
             PracticeGradingService grading,
             @Qualifier("aiAnswerExecutor") ExecutorService executor) {
         this(
                 repo,
-                ai,
+                aiAgent,
+                images,
+                usage,
+                modelProperties,
                 rules,
                 grading,
                 executor,
@@ -72,7 +98,10 @@ public class PracticeSubmissionService {
 
     PracticeSubmissionService(
             IPracticeRepository repo,
-            AIAnswerGenerationService ai,
+            AiAgentAnswerGenerationAdapter aiAgent,
+            AIImageService images,
+            AiUsageService usage,
+            DeepSeekProperties modelProperties,
             PracticeRules rules,
             PracticeGradingService grading,
             ExecutorService executor,
@@ -80,7 +109,10 @@ public class PracticeSubmissionService {
             LongSupplier nanoTime,
             Runnable pause) {
         this.repo = repo;
-        this.ai = ai;
+        this.aiAgent = aiAgent;
+        this.images = images;
+        this.usage = usage;
+        this.modelProperties = modelProperties;
         this.rules = rules;
         this.grading = grading;
         this.executor = executor;
@@ -116,9 +148,8 @@ public class PracticeSubmissionService {
     private ExamAttemptEntity process(
             ExamAttemptEntity attempt, boolean retryExisting, long deadline) {
         try {
-            List<QuestionAnswerEntity> answers = new ArrayList<>();
-            for (Question question : attempt.getQuestions())
-                answers.add(resolve(question, attempt.getId(), retryExisting, deadline));
+            List<QuestionAnswerEntity> answers =
+                    resolve(attempt.getQuestions(), attempt.getId(), retryExisting, deadline);
             Result result = grading.grade(attempt, answers, clock.instant(), remaining(deadline));
             if (result == null)
                 throw failure(
@@ -148,79 +179,95 @@ public class PracticeSubmissionService {
         }
     }
 
-    private QuestionAnswerEntity resolve(
-            Question question, String attemptId, boolean retryExisting, long deadline) {
-        String id = question.id();
-        repo.ensureAnswer(question);
-        if (retryExisting) repo.retryAnswer(id);
-        while (remaining(deadline) > 0) {
-            QuestionAnswerEntity answer = repo.findAnswer(id);
-            if (answer == null)
-                throw failure(
-                        attemptId, "ANSWER_UNAVAILABLE", "Chưa thể đọc đáp án. Bài đã được lưu.");
-            if ("NEEDS_ATTENTION".equals(answer.getStatus()))
-                throw failure(
-                        attemptId,
-                        "ANSWER_REVIEW_REQUIRED",
-                        "Đáp án đang cần moderator xử lý. Bài của bạn đã được lưu.");
-            if ("READY".equals(answer.getGenerationStatus()) && answer.getAnswer() != null)
-                return answer;
-            if ("FAILED".equals(answer.getGenerationStatus())
-                    || "UNKNOWN".equals(answer.getGenerationStatus()))
-                throw failure(attemptId, "ANSWER_GENERATION_FAILED", answer.getMessage());
-            QuestionAnswerEntity claimed = repo.claimAnswer(id, clock.instant());
-            if (claimed != null) generate(claimed, question, attemptId, deadline);
-            else waitForChange(attemptId);
+    private List<QuestionAnswerEntity> resolve(
+            List<Question> questions, String attemptId, boolean retryExisting, long deadline) {
+        Map<String, Question> byId = new LinkedHashMap<>();
+        for (Question question : questions) {
+            byId.putIfAbsent(question.id(), question);
+            repo.ensureAnswer(question);
+            if (retryExisting) repo.retryAnswer(question.id());
         }
-        throw failure(
-                attemptId,
-                "PROCESSING_TIMEOUT",
-                "Xử lý vượt thời gian chờ. Bài đã lưu; thử lại sẽ dùng các đáp án đã tạo thành công.");
+        Map<String, QuestionAnswerEntity> ready = new LinkedHashMap<>();
+        Map<String, QuestionAnswerEntity> claimed = new LinkedHashMap<>();
+        while (remaining(deadline) > 0) {
+            for (String id : byId.keySet()) {
+                if (ready.containsKey(id) || claimed.containsKey(id)) continue;
+                QuestionAnswerEntity answer = repo.findAnswer(id);
+                if (answer == null)
+                    throw failure(
+                            attemptId,
+                            "ANSWER_UNAVAILABLE",
+                            "Chưa thể đọc đáp án. Bài đã được lưu.");
+                if ("NEEDS_ATTENTION".equals(answer.getStatus()))
+                    throw failure(
+                            attemptId,
+                            "ANSWER_REVIEW_REQUIRED",
+                            "Đáp án đang cần moderator xử lý. Bài của bạn đã được lưu.");
+                if ("READY".equals(answer.getGenerationStatus()) && answer.getAnswer() != null) {
+                    ready.put(id, answer);
+                    continue;
+                }
+                if ("FAILED".equals(answer.getGenerationStatus())
+                        || "UNKNOWN".equals(answer.getGenerationStatus()))
+                    throw failure(attemptId, "ANSWER_GENERATION_FAILED", answer.getMessage());
+                QuestionAnswerEntity taken = repo.claimAnswer(id, clock.instant());
+                if (taken != null) claimed.put(id, taken);
+            }
+            if (ready.size() + claimed.size() == byId.size()) break;
+            waitForChange(attemptId);
+        }
+        if (ready.size() + claimed.size() != byId.size())
+            throw failure(
+                    attemptId,
+                    "PROCESSING_TIMEOUT",
+                    "Xử lý vượt thời gian chờ. Bài đã lưu; thử lại sẽ dùng các đáp án đã tạo thành công.");
+        if (!claimed.isEmpty()) generateBatch(claimed, byId, ready, attemptId, deadline);
+        List<QuestionAnswerEntity> ordered = new ArrayList<>();
+        for (Question question : questions) ordered.add(ready.get(question.id()));
+        return ordered;
     }
 
-    private void generate(
-            QuestionAnswerEntity answer, Question question, String attemptId, long deadline) {
-        Future<AIAnswerResponseDTO> future;
+    private void generateBatch(
+            Map<String, QuestionAnswerEntity> claimed,
+            Map<String, Question> byId,
+            Map<String, QuestionAnswerEntity> ready,
+            String attemptId,
+            long deadline) {
+        List<AiAgentAnswerRequestDTO> requests;
         try {
-            GenerateAnswerRequestDTO request =
-                    new GenerateAnswerRequestDTO(
-                            question.id(),
-                            question.type(),
-                            question.version(),
-                            question.question(),
-                            question.options());
-            future = executor.submit(() -> ai.generate(request));
+            requests = buildRequests(claimed, byId);
+        } catch (BadRequestException invalid) {
+            throw failAll(claimed, attemptId, "FAILED", "ANSWER_INVALID", invalid.getMessage());
+        }
+        AiUsageEntity started;
+        try {
+            started = usage.begin(modelProperties.getModel());
+        } catch (AiAccessException denied) {
+            throw failAll(claimed, attemptId, "FAILED", denied.getCode(), denied.getMessage());
+        }
+        Future<AiAgentAnswerGenerationResultDTO> future;
+        try {
+            future = executor.submit(() -> aiAgent.generateAnswers(requests));
         } catch (RejectedExecutionException busy) {
-            throw failAnswer(
-                    answer,
+            usage.complete(started, null, null, null, null);
+            throw failAll(
+                    claimed,
                     attemptId,
                     "FAILED",
                     "AI_BUSY",
                     "Dịch vụ tạo đáp án đang bận. Bài đã lưu; vui lòng thử lại sau.");
         }
+        AiAgentAnswerGenerationResultDTO response;
         try {
-            AIAnswerResponseDTO response =
+            response =
                     future.get(
                             Math.min(ANSWER_NANOS, Math.max(1, remaining(deadline))),
                             TimeUnit.NANOSECONDS);
-            Answer value =
-                    response == null
-                            ? null
-                            : new Answer(
-                                    response.choice(),
-                                    response.statements(),
-                                    response.accepted(),
-                                    response.numericValue(),
-                                    response.tolerance(),
-                                    response.unit(),
-                                    response.explanation(),
-                                    response.content());
-            rules.validateGeneratedAnswer(question, value);
-            repo.finishAnswer(answer.getId(), answer.getClaimToken(), value, "READY", null);
         } catch (TimeoutException timeout) {
             future.cancel(true);
-            throw failAnswer(
-                    answer,
+            usage.complete(started, null, null, null, null);
+            throw failAll(
+                    claimed,
                     attemptId,
                     "UNKNOWN",
                     "AI_TIMEOUT",
@@ -228,45 +275,140 @@ public class PracticeSubmissionService {
         } catch (InterruptedException interrupted) {
             future.cancel(true);
             Thread.currentThread().interrupt();
-            throw failAnswer(
-                    answer,
+            usage.complete(started, null, null, null, null);
+            throw failAll(
+                    claimed,
                     attemptId,
                     "UNKNOWN",
                     "PROCESSING_INTERRUPTED",
                     "Xử lý bị gián đoạn. Bài đã được lưu.");
         } catch (ExecutionException failed) {
+            usage.complete(started, null, null, null, null);
             Throwable cause = failed.getCause();
             if (cause instanceof AiAccessException denied)
-                throw failAnswer(
-                        answer, attemptId, "FAILED", denied.getCode(), denied.getMessage());
+                throw failAll(claimed, attemptId, "FAILED", denied.getCode(), denied.getMessage());
             if (cause instanceof BadRequestException invalid)
-                throw failAnswer(
-                        answer, attemptId, "FAILED", "ANSWER_INVALID", invalid.getMessage());
-            if (cause instanceof RestClientResponseException)
-                throw failAnswer(
-                        answer,
+                throw failAll(claimed, attemptId, "FAILED", "ANSWER_INVALID", invalid.getMessage());
+            if (cause instanceof RestClientResponseException
+                    || cause instanceof AIGenerationException)
+                throw failAll(
+                        claimed,
                         attemptId,
                         "FAILED",
                         "AI_REJECTED",
                         "Dịch vụ AI chưa thể tạo đáp án. Bài đã lưu; vui lòng thử lại.");
-            throw failAnswer(
-                    answer,
+            throw failAll(
+                    claimed,
                     attemptId,
                     "UNKNOWN",
                     "AI_UNAVAILABLE",
                     "Kết nối tạo đáp án bị gián đoạn. Bài đã lưu; bạn có thể yêu cầu thử lại.");
+        }
+
+        AiAgentUsageDTO usageDTO = response == null ? null : response.usage();
+        usage.complete(
+                started,
+                usageDTO == null ? null : usageDTO.getPromptTokens(),
+                usageDTO == null ? null : usageDTO.getCompletionTokens(),
+                usageDTO == null ? null : usageDTO.getTotalTokens(),
+                usageDTO == null ? null : usageDTO.getCacheHitTokens());
+        Map<String, Answer> validated = new LinkedHashMap<>();
+        try {
+            if (response == null
+                    || response.answers() == null
+                    || response.answers().size() != claimed.size())
+                throw new BadRequestException("AI Agent trả thiếu hoặc thừa đáp án");
+            Set<String> seen = new HashSet<>();
+            for (AiAgentAnswerItemDTO item : response.answers()) {
+                if (item == null
+                        || item.id() == null
+                        || !claimed.containsKey(item.id())
+                        || !seen.add(item.id())
+                        || item.answer() == null)
+                    throw new BadRequestException("AI Agent trả đáp án không khớp câu hỏi");
+                AIAnswerResponseDTO dto = item.answer();
+                Answer value =
+                        new Answer(
+                                dto.choice(),
+                                dto.statements(),
+                                dto.accepted(),
+                                dto.numericValue(),
+                                dto.tolerance(),
+                                dto.unit(),
+                                dto.explanation(),
+                                dto.content());
+                rules.validateGeneratedAnswer(byId.get(item.id()), value);
+                validated.put(item.id(), value);
+            }
         } catch (BadRequestException invalid) {
-            throw failAnswer(answer, attemptId, "FAILED", "ANSWER_INVALID", invalid.getMessage());
+            throw failAll(claimed, attemptId, "FAILED", "ANSWER_INVALID", invalid.getMessage());
+        } catch (RuntimeException invalid) {
+            throw failAll(
+                    claimed,
+                    attemptId,
+                    "FAILED",
+                    "ANSWER_INVALID",
+                    "Đáp án AI không đúng cấu trúc; cần kiểm tra");
+        }
+        for (Map.Entry<String, Answer> entry : validated.entrySet()) {
+            QuestionAnswerEntity answer = claimed.get(entry.getKey());
+            repo.finishAnswer(
+                    answer.getId(), answer.getClaimToken(), entry.getValue(), "READY", null);
+            answer.setAnswer(entry.getValue());
+            answer.setGenerationStatus("READY");
+            answer.setStatus("PENDING_REVIEW");
+            answer.setClaimToken(null);
+            ready.put(entry.getKey(), answer);
         }
     }
 
-    private PracticeProcessingException failAnswer(
-            QuestionAnswerEntity answer,
+    private List<AiAgentAnswerRequestDTO> buildRequests(
+            Map<String, QuestionAnswerEntity> claimed, Map<String, Question> byId) {
+        List<AiAgentAnswerRequestDTO> requests = new ArrayList<>();
+        for (String id : claimed.keySet()) {
+            Question question = byId.get(id);
+            List<ContentDTO> contents = new ArrayList<>();
+            contents.add(question.question());
+            contents.addAll(question.options());
+            Map<String, String> imageDataUrls = new TreeMap<>();
+            int encodedSize = 0;
+            for (ContentDTO content : contents) {
+                if (content == null
+                        || content.getVariables() == null
+                        || content.getVariables().getImage() == null) continue;
+                for (String key : new TreeSet<>(content.getVariables().getImage().values())) {
+                    if (imageDataUrls.containsKey(key)) continue;
+                    if (imageDataUrls.size() >= MAX_IMAGES_PER_QUESTION)
+                        throw new BadRequestException(
+                                "Câu có quá nhiều ảnh; cần moderator nhập đáp án");
+                    String data = images.dataUrl(key);
+                    encodedSize += data.length();
+                    if (encodedSize > MAX_ENCODED_IMAGE_SIZE)
+                        throw new BadRequestException(
+                                "Tổng dữ liệu ảnh vượt giới hạn; cần moderator nhập đáp án");
+                    imageDataUrls.put(key, data);
+                }
+            }
+            requests.add(
+                    new AiAgentAnswerRequestDTO(
+                            id,
+                            question.type(),
+                            question.version(),
+                            question.question(),
+                            question.options(),
+                            imageDataUrls));
+        }
+        return requests;
+    }
+
+    private PracticeProcessingException failAll(
+            Map<String, QuestionAnswerEntity> claimed,
             String attemptId,
             String state,
             String code,
             String message) {
-        repo.finishAnswer(answer.getId(), answer.getClaimToken(), null, state, message);
+        for (QuestionAnswerEntity answer : claimed.values())
+            repo.finishAnswer(answer.getId(), answer.getClaimToken(), null, state, message);
         return failure(attemptId, code, message);
     }
 

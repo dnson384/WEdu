@@ -156,4 +156,33 @@ class AIAnswerGenerationServiceTest {
         assertThat(service.generate(question()).content().getVariables().getImage())
                 .containsEntry("img_0", "media/foreign.png");
     }
+
+    @Test
+    @DisplayName(
+            "trả về BadRequestException AI chưa trả lời đầy đủ và vẫn ghi usage khi finish_reason là length")
+    void test_generate_009() throws Exception {
+        String truncated =
+                mapper.writeValueAsString(
+                        Map.of(
+                                "choices",
+                                java.util.List.of(
+                                        Map.of(
+                                                "finish_reason",
+                                                "length",
+                                                "message",
+                                                Map.of("content", "{\"answer\":"))),
+                                "usage",
+                                Map.of(
+                                        "prompt_tokens",
+                                        10,
+                                        "completion_tokens",
+                                        20,
+                                        "total_tokens",
+                                        30)));
+        server.expect(anything()).andRespond(withSuccess(truncated, MediaType.APPLICATION_JSON));
+        assertThatThrownBy(() -> service.generate(question()))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("AI chưa trả lời đầy đủ");
+        verify(usage).complete(any(), notNull());
+    }
 }

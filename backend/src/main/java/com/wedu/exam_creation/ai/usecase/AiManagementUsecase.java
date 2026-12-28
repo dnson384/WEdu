@@ -10,10 +10,6 @@ import com.wedu.exam_creation.ai.dto.AiManagementDTO.StatusDTO;
 import com.wedu.exam_creation.ai.dto.AiManagementDTO.UsageReportDTO;
 import com.wedu.exam_creation.ai.properties.DeepSeekProperties;
 import com.wedu.exam_creation.common.exception.BadRequestException;
-import org.jspecify.annotations.NonNull;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
@@ -22,6 +18,9 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import org.jspecify.annotations.NonNull;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
 @Service
 public class AiManagementUsecase {
@@ -32,11 +31,18 @@ public class AiManagementUsecase {
     private final Clock clock;
 
     @Autowired
-    public AiManagementUsecase(IAiUsageRepository repository, DeepSeekProperties properties, DeepSeekBalanceService balanceService) {
+    public AiManagementUsecase(
+            IAiUsageRepository repository,
+            DeepSeekProperties properties,
+            DeepSeekBalanceService balanceService) {
         this(repository, properties, balanceService, Clock.systemUTC());
     }
 
-    AiManagementUsecase(IAiUsageRepository repository, DeepSeekProperties properties, DeepSeekBalanceService balanceService, Clock clock) {
+    AiManagementUsecase(
+            IAiUsageRepository repository,
+            DeepSeekProperties properties,
+            DeepSeekBalanceService balanceService,
+            Clock clock) {
         this.repository = repository;
         this.properties = properties;
         this.balanceService = balanceService;
@@ -83,9 +89,11 @@ public class AiManagementUsecase {
             throw new BadRequestException("Model không hợp lệ");
         }
 
-        List<AiDailyUsageEntity> entries = repository.findDaily(
-                start.atStartOfDay(ZONE).toInstant(),
-                end.plusDays(1).atStartOfDay(ZONE).toInstant(), model);
+        List<AiDailyUsageEntity> entries =
+                repository.findDaily(
+                        start.atStartOfDay(ZONE).toInstant(),
+                        end.plusDays(1).atStartOfDay(ZONE).toInstant(),
+                        model);
 
         Map<String, AiDailyUsageEntity> byDay = new HashMap<>();
         entries.forEach(item -> byDay.put(item.getDay(), item));
@@ -99,7 +107,8 @@ public class AiManagementUsecase {
             days.add(toDTO(entry));
 
             total.setRequests(total.getRequests() + entry.getRequests());
-            total.setUnknownUsageRequests(total.getUnknownUsageRequests() + entry.getUnknownUsageRequests());
+            total.setUnknownUsageRequests(
+                    total.getUnknownUsageRequests() + entry.getUnknownUsageRequests());
             total.setInputTokens(total.getInputTokens() + entry.getInputTokens());
             total.setOutputTokens(total.getOutputTokens() + entry.getOutputTokens());
             total.setTotalTokens(total.getTotalTokens() + entry.getTotalTokens());
@@ -125,13 +134,12 @@ public class AiManagementUsecase {
     }
 
     public BudgetDTO updateBudget(BudgetDTO input) {
-        if (input == null ||
-                input.getRevision() == null ||
-                input.getRevision() < 0 ||
-                (input.getMonthlyTokenQuota() != null &&
-                        (input.getMonthlyTokenQuota() <= 0 ||
-                                input.getMonthlyTokenQuota() > 9007199254740991L))
-        ) {
+        if (input == null
+                || input.getRevision() == null
+                || input.getRevision() < 0
+                || (input.getMonthlyTokenQuota() != null
+                        && (input.getMonthlyTokenQuota() <= 0
+                                || input.getMonthlyTokenQuota() > 9007199254740991L))) {
             throw new BadRequestException("Hạn mức hoặc phiên bản cấu hình không hợp lệ");
         }
 
@@ -142,7 +150,8 @@ public class AiManagementUsecase {
 
     public StatusDTO status() {
         LocalDate today = LocalDate.now(clock.withZone(ZONE));
-        AiManagementDTO.UsageReportDTO report = report(today.withDayOfMonth(1).toString(), today.toString(), null);
+        AiManagementDTO.UsageReportDTO report =
+                report(today.withDayOfMonth(1).toString(), today.toString(), null);
         BudgetDTO budget = getBudget();
         DailyUsageDTO usage = report.getTotals();
 
@@ -168,10 +177,15 @@ public class AiManagementUsecase {
         if (budget.getMonthlyTokenQuota() != null) {
             long limit = budget.getMonthlyTokenQuota();
             status.setRemainingTokens(Math.max(0, limit - usage.getTotalTokens()));
-            status.setTokensUsedPercent(percent(BigDecimal.valueOf(usage.getTotalTokens()), BigDecimal.valueOf(limit)));
+            status.setTokensUsedPercent(
+                    percent(BigDecimal.valueOf(usage.getTotalTokens()), BigDecimal.valueOf(limit)));
 
-            warning |= BigDecimal.valueOf(usage.getTotalTokens())
-                    .compareTo(BigDecimal.valueOf(limit).multiply(new BigDecimal("0.8"))) >= 0;
+            warning |=
+                    BigDecimal.valueOf(usage.getTotalTokens())
+                                    .compareTo(
+                                            BigDecimal.valueOf(limit)
+                                                    .multiply(new BigDecimal("0.8")))
+                            >= 0;
 
             if (usage.getTotalTokens() >= limit) {
                 reasons.add("AI_TOKEN_QUOTA_EXCEEDED");
@@ -191,13 +205,18 @@ public class AiManagementUsecase {
     }
 
     private double percent(BigDecimal used, BigDecimal limit) {
-        return used.multiply(BigDecimal.valueOf(100)).divide(limit, 2, RoundingMode.HALF_UP).doubleValue();
+        return used.multiply(BigDecimal.valueOf(100))
+                .divide(limit, 2, RoundingMode.HALF_UP)
+                .doubleValue();
     }
 
     private BudgetDTO toDTO(AiBudgetEntity entity) {
         BudgetDTO dto = new BudgetDTO();
         dto.setRevision(entity.getRevision());
-        dto.setMonthlyBudgetUsd(entity.getMonthlyBudgetUsd() == null ? null : entity.getMonthlyBudgetUsd().toPlainString());
+        dto.setMonthlyBudgetUsd(
+                entity.getMonthlyBudgetUsd() == null
+                        ? null
+                        : entity.getMonthlyBudgetUsd().toPlainString());
         dto.setMonthlyTokenQuota(entity.getMonthlyTokenQuota());
         return dto;
     }

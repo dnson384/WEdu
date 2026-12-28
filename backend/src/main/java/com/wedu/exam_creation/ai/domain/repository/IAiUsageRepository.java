@@ -3,7 +3,6 @@ package com.wedu.exam_creation.ai.domain.repository;
 import com.wedu.exam_creation.ai.domain.entity.AiBudgetEntity;
 import com.wedu.exam_creation.ai.domain.entity.AiDailyUsageEntity;
 import com.wedu.exam_creation.ai.domain.entity.AiUsageEntity;
-
 import java.time.Instant;
 import java.util.List;
 

@@ -24,21 +24,29 @@ public class AiManagementController {
             @RequestParam String from,
             @RequestParam String to,
             @RequestParam(required = false) String model) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(aiManagementUsecase.report(from, to, model));
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(aiManagementUsecase.report(from, to, model));
     }
 
     @GetMapping("/status")
     public ResponseEntity<StatusDTO> status() {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(aiManagementUsecase.status());
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(aiManagementUsecase.status());
     }
 
     @GetMapping("/budget")
     public ResponseEntity<BudgetDTO> budget() {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(aiManagementUsecase.getBudget());
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(aiManagementUsecase.getBudget());
     }
 
     @PutMapping("/budget")
     public ResponseEntity<BudgetDTO> updateBudget(@RequestBody BudgetDTO input) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(aiManagementUsecase.updateBudget(input));
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(aiManagementUsecase.updateBudget(input));
     }
 }

@@ -17,7 +17,12 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.wedu.exam_creation.ai.usecase.AIQuestionGenerationService;
+import com.wedu.exam_creation.ai.domain.entity.AiUsageEntity;
+import com.wedu.exam_creation.ai.dto.AiAgentGenerationResultDTO;
+import com.wedu.exam_creation.ai.dto.AiAgentUsageDTO;
+import com.wedu.exam_creation.ai.properties.DeepSeekProperties;
+import com.wedu.exam_creation.ai.usecase.AiAgentQuestionGenerationAdapter;
+import com.wedu.exam_creation.ai.usecase.AiUsageService;
 import com.wedu.exam_creation.common.dto.ai.request.GenerateQuestionRequestDTO;
 import com.wedu.exam_creation.common.dto.ai.response.AIQuestionResponseDTO;
 import com.wedu.exam_creation.common.dto.chapter.response.ChapterResponseDTO;
@@ -58,12 +63,16 @@ import org.springframework.test.util.ReflectionTestUtils;
 class QuestionServiceTest {
     private final IQuestionRepository repository = mock(IQuestionRepository.class);
     private final QuestionDTOMapper mapper = mock(QuestionDTOMapper.class);
-    private final AIQuestionGenerationService ai = mock(AIQuestionGenerationService.class);
+    private final AiAgentQuestionGenerationAdapter ai =
+            mock(AiAgentQuestionGenerationAdapter.class);
+    private final AiUsageService aiUsageService = mock(AiUsageService.class);
+    private final DeepSeekProperties deepSeekProperties = new DeepSeekProperties();
     private final TelegramNotificationService telegram = mock(TelegramNotificationService.class);
     private final QuestionReviewService reviews = mock(QuestionReviewService.class);
     private final UserService users = mock(UserService.class);
     private final QuestionService service =
-            new QuestionService(repository, mapper, ai, telegram, reviews);
+            new QuestionService(
+                    repository, mapper, ai, aiUsageService, deepSeekProperties, telegram, reviews);
     private final List<ChapterResponseDTO> chapters =
             List.of(
                     new ChapterResponseDTO(
@@ -79,6 +88,16 @@ class QuestionServiceTest {
     @BeforeEach
     void wireUserService() {
         ReflectionTestUtils.setField(service, "users", users);
+        deepSeekProperties.setModel("deepseek-chat");
+        when(aiUsageService.begin(any())).thenReturn(new AiUsageEntity());
+        when(ai.generateQuestions(anyList()))
+                .thenAnswer(
+                        invocation -> {
+                            List<AIQuestionResponseDTO> requested = invocation.getArgument(0);
+                            return new AiAgentGenerationResultDTO(
+                                    requested,
+                                    new AiAgentUsageDTO("deepseek-chat", 1L, 1L, 2L, 0L, 1));
+                        });
     }
 
     @Test
@@ -310,7 +329,11 @@ class QuestionServiceTest {
                         "type",
                         new ContentDTO(),
                         List.of());
-        when(ai.generateQuestions(anyList())).thenReturn(List.of(generated));
+        when(ai.generateQuestions(anyList()))
+                .thenReturn(
+                        new AiAgentGenerationResultDTO(
+                                List.of(generated),
+                                new AiAgentUsageDTO("deepseek-chat", 1L, 1L, 2L, 0L, 1)));
         ExamGeneratedDTO result =
                 service.generateExamQuestions("PLUS", chapters, matrix, "teacher");
         assertThat(result.getPendingQuestions()).hasSize(1);
@@ -531,16 +554,14 @@ class QuestionServiceTest {
                         "type",
                         new ContentDTO(),
                         List.of());
-        try {
-            when(ai.generateQuestions(anyList()))
-                    .thenAnswer(
-                            call -> {
-                                assertThat(manager.active).isFalse();
-                                return List.of(generated);
-                            });
-        } catch (JsonProcessingException failure) {
-            throw new AssertionError(failure);
-        }
+        when(ai.generateQuestions(anyList()))
+                .thenAnswer(
+                        call -> {
+                            assertThat(manager.active).isFalse();
+                            return new AiAgentGenerationResultDTO(
+                                    List.of(generated),
+                                    new AiAgentUsageDTO("deepseek-chat", 1L, 1L, 2L, 0L, 1));
+                        });
         new org.springframework.transaction.support.TransactionTemplate(manager)
                 .executeWithoutResult(
                         status -> {
@@ -612,7 +633,11 @@ class QuestionServiceTest {
                         "Đúng sai",
                         new ContentDTO(),
                         List.of());
-        when(ai.generateQuestions(anyList())).thenReturn(List.of(generated));
+        when(ai.generateQuestions(anyList()))
+                .thenReturn(
+                        new AiAgentGenerationResultDTO(
+                                List.of(generated),
+                                new AiAgentUsageDTO("deepseek-chat", 1L, 1L, 2L, 0L, 1)));
         ExamGeneratedDTO result = service.generateExamQuestions("PLUS", chapters, trueFalseMatrix);
         assertThat(result.getQuestions())
                 .singleElement()
@@ -648,7 +673,11 @@ class QuestionServiceTest {
                         "type",
                         new ContentDTO(),
                         List.of());
-        when(ai.generateQuestions(anyList())).thenReturn(List.of(), List.of(generated, generated));
+        when(ai.generateQuestions(anyList()))
+                .thenReturn(
+                        new AiAgentGenerationResultDTO(
+                                List.of(generated, generated),
+                                new AiAgentUsageDTO("deepseek-chat", 1L, 1L, 2L, 0L, 1)));
         for (int i = 0; i < 2; i++) {
             assertThatThrownBy(() -> service.generateExamQuestions("PLUS", chapters, matrix))
                     .isInstanceOf(AIGenerationException.class);
@@ -670,9 +699,307 @@ class QuestionServiceTest {
                         "Đúng sai",
                         new ContentDTO(),
                         List.of());
-        when(ai.generateQuestions(anyList())).thenReturn(List.of(generated));
+        when(ai.generateQuestions(anyList()))
+                .thenReturn(
+                        new AiAgentGenerationResultDTO(
+                                List.of(generated),
+                                new AiAgentUsageDTO("deepseek-chat", 1L, 1L, 2L, 0L, 1)));
         assertThatThrownBy(() -> service.generateExamQuestions("PLUS", chapters, matrix))
                 .isInstanceOf(AIGenerationException.class);
         verify(repository, never()).saveQuestions(anyList());
+    }
+
+    @Test
+    @DisplayName(
+            "trả về đúng các câu khớp sáu trường cấu hình khi bỏ qua tên, số lượng và trạng thái")
+    void test_findQuestionsWithSameConfig_033() {
+        GenerateQuestionRequestDTO request =
+                new GenerateQuestionRequestDTO(
+                        2,
+                        "chapter",
+                        "Chapter",
+                        "lesson",
+                        "Lesson",
+                        "exercise",
+                        "Đúng sai",
+                        "Nhận biết",
+                        "outcome",
+                        List.of());
+        QuestionEntity matching =
+                bankQuestion(
+                        "q1",
+                        "chapter",
+                        "lesson",
+                        "exercise",
+                        "Đúng sai",
+                        "Nhận biết",
+                        List.of("other", "outcome"));
+        QuestionEntity pendingMatching =
+                bankQuestion(
+                        "q2",
+                        "chapter",
+                        "lesson",
+                        "exercise",
+                        "Đúng sai",
+                        "Nhận biết",
+                        List.of("outcome"));
+        pendingMatching.setStatus("PENDING_REVIEW");
+
+        List<QuestionEntity> bank =
+                List.of(
+                        matching,
+                        pendingMatching,
+                        bankQuestion(
+                                "q3",
+                                "other-chapter",
+                                "lesson",
+                                "exercise",
+                                "Đúng sai",
+                                "Nhận biết",
+                                List.of("outcome")),
+                        bankQuestion(
+                                "q4",
+                                "chapter",
+                                "other-lesson",
+                                "exercise",
+                                "Đúng sai",
+                                "Nhận biết",
+                                List.of("outcome")),
+                        bankQuestion(
+                                "q5",
+                                "chapter",
+                                "lesson",
+                                "other-exercise",
+                                "Đúng sai",
+                                "Nhận biết",
+                                List.of("outcome")),
+                        bankQuestion(
+                                "q6",
+                                "chapter",
+                                "lesson",
+                                "exercise",
+                                "Trả lời ngắn",
+                                "Nhận biết",
+                                List.of("outcome")),
+                        bankQuestion(
+                                "q7",
+                                "chapter",
+                                "lesson",
+                                "exercise",
+                                "Đúng sai",
+                                "Thông hiểu",
+                                List.of("outcome")),
+                        bankQuestion(
+                                "q8",
+                                "chapter",
+                                "lesson",
+                                "exercise",
+                                "Đúng sai",
+                                "Nhận biết",
+                                List.of("other")),
+                        bankQuestion(
+                                "q9",
+                                "chapter",
+                                "lesson",
+                                "exercise",
+                                "Đúng sai",
+                                "Nhận biết",
+                                null));
+
+        assertThat(service.findQuestionsWithSameConfig(bank, request))
+                .containsExactly(matching, pendingMatching);
+    }
+
+    @Test
+    @DisplayName("trả về danh sách rỗng khi không có câu hỏi nào trùng cấu hình")
+    void test_findQuestionsWithSameConfig_034() {
+        GenerateQuestionRequestDTO request =
+                new GenerateQuestionRequestDTO(
+                        1,
+                        "chapter",
+                        "Chapter",
+                        "lesson",
+                        "Lesson",
+                        "exercise",
+                        "Đúng sai",
+                        "Nhận biết",
+                        "outcome",
+                        List.of());
+        QuestionEntity other =
+                bankQuestion(
+                        "q1",
+                        "chapter",
+                        "lesson",
+                        "exercise",
+                        "Đúng sai",
+                        "Thông hiểu",
+                        List.of("outcome"));
+
+        assertThat(service.findQuestionsWithSameConfig(List.of(other), request)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("trả về danh sách rỗng khi yêu cầu null hoặc thiếu yêu cầu cần đạt")
+    void test_findQuestionsWithSameConfig_035() {
+        QuestionEntity matching =
+                bankQuestion(
+                        "q1",
+                        "chapter",
+                        "lesson",
+                        "exercise",
+                        "Đúng sai",
+                        "Nhận biết",
+                        List.of("outcome"));
+        GenerateQuestionRequestDTO missingOutcome =
+                new GenerateQuestionRequestDTO(
+                        1,
+                        "chapter",
+                        "Chapter",
+                        "lesson",
+                        "Lesson",
+                        "exercise",
+                        "Đúng sai",
+                        "Nhận biết",
+                        null,
+                        List.of());
+
+        assertThat(service.findQuestionsWithSameConfig(List.of(matching), null)).isEmpty();
+        assertThat(service.findQuestionsWithSameConfig(List.of(matching), missingOutcome))
+                .isEmpty();
+    }
+
+    @Test
+    @DisplayName("trả về yêu cầu AI kèm các câu DTO cùng cấu hình khi có câu đã chọn vào đề")
+    void test_generateExamQuestions_036() throws Exception {
+        List<ExamMatrixDetailDTO> matrixNeedThree =
+                List.of(
+                        new ExamMatrixDetailDTO(
+                                "chapter",
+                                "lesson",
+                                "exercise",
+                                "Nhận biết",
+                                "outcome",
+                                "Đúng sai",
+                                3));
+        QuestionEntity first =
+                bankQuestion(
+                        "q1",
+                        "chapter",
+                        "lesson",
+                        "exercise",
+                        "Đúng sai",
+                        "Nhận biết",
+                        List.of("outcome"));
+        QuestionEntity second =
+                bankQuestion(
+                        "q2",
+                        "chapter",
+                        "lesson",
+                        "exercise",
+                        "Đúng sai",
+                        "Nhận biết",
+                        List.of("outcome"));
+        QuestionEntity irrelevant =
+                bankQuestion(
+                        "q3",
+                        "chapter",
+                        "lesson",
+                        "exercise",
+                        "Đúng sai",
+                        "Thông hiểu",
+                        List.of("outcome"));
+        when(repository.findByLessonIds(List.of("lesson")))
+                .thenReturn(List.of(first, second, irrelevant));
+        QuestionDTO firstDto = new QuestionDTO();
+        firstDto.setId("q1");
+        QuestionDTO secondDto = new QuestionDTO();
+        secondDto.setId("q2");
+        when(mapper.entityToCommonDTO(first)).thenReturn(firstDto);
+        when(mapper.entityToCommonDTO(second)).thenReturn(secondDto);
+        AIQuestionResponseDTO generated =
+                new AIQuestionResponseDTO(
+                        "chapter",
+                        "lesson",
+                        "exercise",
+                        "Nhận biết",
+                        "outcome",
+                        "Đúng sai",
+                        new ContentDTO(),
+                        List.of());
+        when(ai.generateQuestions(anyList()))
+                .thenReturn(
+                        new AiAgentGenerationResultDTO(
+                                List.of(generated),
+                                new AiAgentUsageDTO("deepseek-chat", 1L, 1L, 2L, 0L, 1)));
+
+        ExamGeneratedDTO result = service.generateExamQuestions("PLUS", chapters, matrixNeedThree);
+
+        assertThat(result.getQuestions())
+                .singleElement()
+                .satisfies(
+                        group ->
+                                assertThat(group.getQuestionIds()).hasSize(3).contains("q1", "q2"));
+        ArgumentCaptor<List<GenerateQuestionRequestDTO>> requests = ArgumentCaptor.captor();
+        verify(ai).generateQuestions(requests.capture());
+        assertThat(requests.getValue())
+                .singleElement()
+                .satisfies(
+                        request -> {
+                            assertThat(request.getNumberOfQuestions()).isEqualTo(1);
+                            assertThat(request.getExistingQuestions())
+                                    .containsExactly(firstDto, secondDto);
+                        });
+        verify(mapper, never()).entityToCommonDTO(irrelevant);
+    }
+
+    @Test
+    @DisplayName("trả về yêu cầu AI với existingQuestions rỗng khi không có câu DB cùng cấu hình")
+    void test_generateExamQuestions_037() throws Exception {
+        givenBankWithoutMatch();
+        AIQuestionResponseDTO generated =
+                new AIQuestionResponseDTO(
+                        "chapter",
+                        "lesson",
+                        "exercise",
+                        "difficulty",
+                        "outcome",
+                        "type",
+                        new ContentDTO(),
+                        List.of());
+        when(ai.generateQuestions(anyList()))
+                .thenReturn(
+                        new AiAgentGenerationResultDTO(
+                                List.of(generated),
+                                new AiAgentUsageDTO("deepseek-chat", 1L, 1L, 2L, 0L, 1)));
+
+        ExamGeneratedDTO result = service.generateExamQuestions("PLUS", chapters, matrix);
+
+        assertThat(result.getPendingQuestions()).hasSize(1);
+        ArgumentCaptor<List<GenerateQuestionRequestDTO>> requests = ArgumentCaptor.captor();
+        verify(ai).generateQuestions(requests.capture());
+        assertThat(requests.getValue())
+                .singleElement()
+                .satisfies(request -> assertThat(request.getExistingQuestions()).isEmpty());
+        verifyNoInteractions(mapper);
+    }
+
+    private QuestionEntity bankQuestion(
+            String id,
+            String chapterId,
+            String lessonId,
+            String exerciseType,
+            String questionType,
+            String difficultyLevel,
+            List<String> learningOutcomes) {
+        return QuestionEntity.builder()
+                .id(id)
+                .chapterId(chapterId)
+                .lessonId(lessonId)
+                .exerciseType(exerciseType)
+                .questionType(questionType)
+                .difficultyLevel(difficultyLevel)
+                .learningOutcomes(learningOutcomes)
+                .status("APPROVED")
+                .build();
     }
 }

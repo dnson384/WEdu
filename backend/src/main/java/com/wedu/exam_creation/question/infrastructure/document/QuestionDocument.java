@@ -1,5 +1,8 @@
 package com.wedu.exam_creation.question.infrastructure.document;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -13,10 +16,6 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.mongodb.core.mapping.FieldType;
 
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-
 @Data
 @Builder
 @NoArgsConstructor
@@ -24,8 +23,7 @@ import java.util.List;
 @Document(collection = "Questions")
 @CompoundIndex(name = "chapter_lesson_idx", def = "{'chapterId': 1, 'lessonId': 1}", unique = true)
 public class QuestionDocument {
-    @Id
-    private String id;
+    @Id private String id;
 
     @Field(targetType = FieldType.OBJECT_ID)
     private String chapterId;
@@ -33,28 +31,21 @@ public class QuestionDocument {
     @Field(targetType = FieldType.OBJECT_ID)
     private String lessonId;
 
-    @Indexed
-    private String exerciseType;
+    @Indexed private String exerciseType;
 
-    @Indexed
-    private String difficultyLevel;
+    @Indexed private String difficultyLevel;
 
-    @Builder.Default
-    private List<String> learningOutcomes = new ArrayList<>();
+    @Builder.Default private List<String> learningOutcomes = new ArrayList<>();
 
-    @Indexed
-    private String questionType;
+    @Indexed private String questionType;
 
     private String status;
 
     private ContentDocument question;
 
-    @Builder.Default
-    private List<ContentDocument> options = new ArrayList<>();
+    @Builder.Default private List<ContentDocument> options = new ArrayList<>();
 
-    @CreatedDate
-    private Instant createdAt;
+    @CreatedDate private Instant createdAt;
 
-    @LastModifiedDate
-    private Instant updatedAt;
+    @LastModifiedDate private Instant updatedAt;
 }

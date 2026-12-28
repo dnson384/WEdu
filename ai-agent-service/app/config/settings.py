@@ -1,0 +1,73 @@
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+INTERNAL_API_KEY_ENV = "AI_AGENT_INTERNAL_API_KEY"
+DEEPSEEK_API_KEY_ENV = "DEEPSEEK_API_KEY"
+DEEPSEEK_BASE_URL_ENV = "DEEPSEEK_BASE_URL"
+DEEPSEEK_MODEL_ENV = "DEEPSEEK_MODEL"
+AI_AGENT_TIMEOUT_SECONDS_ENV = "AI_AGENT_TIMEOUT_SECONDS"
+AI_AGENT_MAX_REGEN_ROUNDS_ENV = "AI_AGENT_MAX_REGEN_ROUNDS"
+AI_AGENT_MAX_TOTAL_LLM_CALLS_ENV = "AI_AGENT_MAX_TOTAL_LLM_CALLS"
+AI_AGENT_ANSWER_TIMEOUT_SECONDS_ENV = "AI_AGENT_ANSWER_TIMEOUT_SECONDS"
+AI_AGENT_ANSWER_BATCH_TIMEOUT_SECONDS_ENV = "AI_AGENT_ANSWER_BATCH_TIMEOUT_SECONDS"
+AI_AGENT_ANSWER_MAX_WORKERS_ENV = "AI_AGENT_ANSWER_MAX_WORKERS"
+AI_AGENT_ANSWER_MAX_TOTAL_LLM_CALLS_ENV = "AI_AGENT_ANSWER_MAX_TOTAL_LLM_CALLS"
+
+
+@dataclass(frozen=True)
+class Settings:
+    internal_api_key: str
+    deepseek_api_key: str
+    deepseek_base_url: str
+    deepseek_model: str
+    timeout_seconds: float
+    max_regen_rounds: int
+    max_total_llm_calls_per_batch: int
+    answer_timeout_seconds: float = 60.0
+    answer_batch_timeout_seconds: float = 105.0
+    answer_max_workers: int = 8
+    answer_max_total_llm_calls: int | None = None
+
+    @classmethod
+    def from_env(cls) -> "Settings":
+        load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=False)
+        api_key = os.environ.get(INTERNAL_API_KEY_ENV, "").strip()
+        if not api_key:
+            raise RuntimeError(f"{INTERNAL_API_KEY_ENV} must be configured")
+        deepseek_api_key = os.environ.get(DEEPSEEK_API_KEY_ENV, "").strip()
+        if not deepseek_api_key:
+            raise RuntimeError(f"{DEEPSEEK_API_KEY_ENV} must be configured")
+        base_url = os.environ.get(DEEPSEEK_BASE_URL_ENV, "https://api.deepseek.com").strip()
+        model = os.environ.get(DEEPSEEK_MODEL_ENV, "deepseek-chat").strip()
+        timeout_seconds = float(os.environ.get(AI_AGENT_TIMEOUT_SECONDS_ENV, "30"))
+        max_regen_rounds = int(os.environ.get(AI_AGENT_MAX_REGEN_ROUNDS_ENV, "2"))
+        max_total_llm_calls = int(os.environ.get(AI_AGENT_MAX_TOTAL_LLM_CALLS_ENV, "30"))
+        answer_timeout_seconds = float(
+            os.environ.get(AI_AGENT_ANSWER_TIMEOUT_SECONDS_ENV, "60")
+        )
+        answer_batch_timeout_seconds = float(
+            os.environ.get(AI_AGENT_ANSWER_BATCH_TIMEOUT_SECONDS_ENV, "105")
+        )
+        answer_max_workers = int(os.environ.get(AI_AGENT_ANSWER_MAX_WORKERS_ENV, "8"))
+        answer_max_total_llm_calls_env = os.environ.get(
+            AI_AGENT_ANSWER_MAX_TOTAL_LLM_CALLS_ENV, ""
+        ).strip()
+        answer_max_total_llm_calls = (
+            int(answer_max_total_llm_calls_env) if answer_max_total_llm_calls_env else None
+        )
+        return cls(
+            internal_api_key=api_key,
+            deepseek_api_key=deepseek_api_key,
+            deepseek_base_url=base_url,
+            deepseek_model=model,
+            timeout_seconds=timeout_seconds,
+            max_regen_rounds=max_regen_rounds,
+            max_total_llm_calls_per_batch=max_total_llm_calls,
+            answer_timeout_seconds=answer_timeout_seconds,
+            answer_batch_timeout_seconds=answer_batch_timeout_seconds,
+            answer_max_workers=answer_max_workers,
+            answer_max_total_llm_calls=answer_max_total_llm_calls,
+        )
