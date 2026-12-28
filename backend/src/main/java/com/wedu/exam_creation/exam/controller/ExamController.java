@@ -7,11 +7,10 @@ import com.wedu.exam_creation.exam.dto.response.ExamGeneratedResponseDTO;
 import com.wedu.exam_creation.exam.usecase.ExamService;
 import com.wedu.exam_creation.exam.usecase.ExamUsecase;
 import com.wedu.exam_creation.security.infrastructure.principal.CustomUserDetails;
+import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/exam")
@@ -26,42 +25,36 @@ public class ExamController {
 
     @PostMapping("/generate/{draftId}")
     public ResponseEntity<ExamGeneratedResponseDTO> generateExam(
-            @AuthenticationPrincipal CustomUserDetails principal,
-            @PathVariable String draftId
-    ) throws JsonProcessingException {
-        return ResponseEntity.ok(examUsecase.generateExam(
-                draftId,
-                principal.getUser().getId(),
-                principal.getUser().getAccountType()
-        ));
+            @AuthenticationPrincipal CustomUserDetails principal, @PathVariable String draftId)
+            throws JsonProcessingException {
+        return ResponseEntity.ok(
+                examUsecase.generateExam(
+                        draftId,
+                        principal.getUser().getId(),
+                        principal.getUser().getAccountType()));
     }
 
     @GetMapping("/{examId}")
     public ResponseEntity<ExamDetailDTO> getExamById(
-            @AuthenticationPrincipal CustomUserDetails principal,
-            @PathVariable String examId) {
+            @AuthenticationPrincipal CustomUserDetails principal, @PathVariable String examId) {
         return ResponseEntity.ok(examService.getExamById(principal.getUser().getId(), examId));
     }
 
     @GetMapping("/user-exams")
     public ResponseEntity<List<ExamDTO>> getAllExams(
-            @AuthenticationPrincipal CustomUserDetails principal
-    ) {
+            @AuthenticationPrincipal CustomUserDetails principal) {
         return ResponseEntity.ok(examUsecase.getAllUserExams(principal.getUser().getId()));
     }
 
     @GetMapping("/recent")
     public ResponseEntity<List<ExamDTO>> getRecentExam(
-            @AuthenticationPrincipal CustomUserDetails principal
-    ) {
+            @AuthenticationPrincipal CustomUserDetails principal) {
         return ResponseEntity.ok(examUsecase.getRecentExams(principal.getUser().getId()));
     }
 
     @DeleteMapping("/{examId}")
     public ResponseEntity<Boolean> deleteExam(
-            @AuthenticationPrincipal CustomUserDetails principal,
-            @PathVariable String examId
-    ) {
+            @AuthenticationPrincipal CustomUserDetails principal, @PathVariable String examId) {
         return ResponseEntity.ok(examUsecase.deleteExam(principal.getUser().getId(), examId));
     }
 }

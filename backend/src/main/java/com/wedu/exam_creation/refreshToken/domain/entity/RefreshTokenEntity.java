@@ -1,10 +1,9 @@
 package com.wedu.exam_creation.refreshToken.domain.entity;
 
+import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.Instant;
 
 @Data
 @NoArgsConstructor

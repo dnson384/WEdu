@@ -9,9 +9,6 @@ import com.wedu.exam_creation.passwordResetToken.domain.entity.PasswordResetToke
 import com.wedu.exam_creation.passwordResetToken.domain.repository.IPasswordResetTokenRepository;
 import com.wedu.exam_creation.security.service.SecurityService;
 import com.wedu.exam_creation.user.usecase.UserService;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -21,6 +18,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
 
 @Service
 public class PasswordResetTokenUsecase {
@@ -63,14 +62,14 @@ public class PasswordResetTokenUsecase {
         String plainToken = this.generatePlainToken();
         String tokenHash = this.hashToken(plainToken);
 
-        PasswordResetTokenEntity entity = new PasswordResetTokenEntity(
-                null,
-                tokenHash,
-                user.getId(),
-                Instant.now().plus(EXPIRY_MINUTES, ChronoUnit.MINUTES),
-                false,
-                Instant.now()
-        );
+        PasswordResetTokenEntity entity =
+                new PasswordResetTokenEntity(
+                        null,
+                        tokenHash,
+                        user.getId(),
+                        Instant.now().plus(EXPIRY_MINUTES, ChronoUnit.MINUTES),
+                        false,
+                        Instant.now());
 
         repo.save(entity);
 

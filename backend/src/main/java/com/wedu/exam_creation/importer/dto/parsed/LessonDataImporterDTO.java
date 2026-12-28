@@ -7,11 +7,9 @@ public class LessonDataImporterDTO {
     private String name;
     private List<BankStatDTO> bankStats;
 
-    public LessonDataImporterDTO() {
-    }
+    public LessonDataImporterDTO() {}
 
-    public LessonDataImporterDTO(String name,
-                                 List<BankStatDTO> bankStats) {
+    public LessonDataImporterDTO(String name, List<BankStatDTO> bankStats) {
         this.name = name;
         this.bankStats = bankStats;
     }

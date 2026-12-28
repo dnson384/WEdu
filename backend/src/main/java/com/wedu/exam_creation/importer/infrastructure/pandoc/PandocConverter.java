@@ -6,17 +6,16 @@ import com.wedu.exam_creation.importer.dto.pandoc.PandocEleOutput;
 import com.wedu.exam_creation.importer.dto.parsed.*;
 import com.wedu.exam_creation.importer.infrastructure.pandoc.helper.*;
 import com.wedu.exam_creation.storage.service.S3Service;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
-
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 public class PandocConverter {
@@ -31,8 +30,8 @@ public class PandocConverter {
 
     public ParsedDataOutput parse(byte[] fileBuffer) throws Exception {
         String userDir = System.getProperty("user.dir");
-        String workspacePath = Paths.get(userDir, "static", "uploads", "pandoc_"
-                + UUID.randomUUID()).toString();
+        String workspacePath =
+                Paths.get(userDir, "static", "uploads", "pandoc_" + UUID.randomUUID()).toString();
 
         File workspaceFolder = new File(workspacePath);
         if (!workspaceFolder.exists()) {
@@ -46,14 +45,16 @@ public class PandocConverter {
             Files.write(tempFilePath, fileBuffer);
 
             // 2. Chạy lệnh Pandoc bằng ProcessBuilder
-            ProcessBuilder processBuilder = new ProcessBuilder(
-                    "pandoc",
-                    "-f", "docx",
-                    "-t", "json",
-                    "--mathjax",
-                    "--extract-media=" + workspacePath,
-                    tempFilePath.toString()
-            );
+            ProcessBuilder processBuilder =
+                    new ProcessBuilder(
+                            "pandoc",
+                            "-f",
+                            "docx",
+                            "-t",
+                            "json",
+                            "--mathjax",
+                            "--extract-media=" + workspacePath,
+                            tempFilePath.toString());
 
             Process process = processBuilder.start();
 
@@ -101,8 +102,9 @@ public class PandocConverter {
                     JsonNode cNode = meta.get("title").get("c");
 
                     if (cNode.isArray()) {
-                        List<PandocEleOutput> content = mapper.convertValue(cNode, new TypeReference<List<PandocEleOutput>>() {
-                        });
+                        List<PandocEleOutput> content =
+                                mapper.convertValue(
+                                        cNode, new TypeReference<List<PandocEleOutput>>() {});
 
                         chapter = TitleExtractor.execute(content);
                     }
@@ -110,18 +112,19 @@ public class PandocConverter {
                 if (meta.has("subtitle") && meta.get("subtitle").has("c")) {
                     JsonNode cNode = meta.get("subtitle").get("c");
                     if (cNode.isArray()) {
-                        List<PandocEleOutput> content = mapper.convertValue(cNode, new TypeReference<List<PandocEleOutput>>() {
-                        });
+                        List<PandocEleOutput> content =
+                                mapper.convertValue(
+                                        cNode, new TypeReference<List<PandocEleOutput>>() {});
 
                         lesson = TitleExtractor.execute(content);
-
                     }
                 }
             }
 
             // Tạo category cho chương và bài
             chapterRes.setName(chapter);
-            LessonDataImporterDTO lessonData = new LessonDataImporterDTO(lesson, new ArrayList<BankStatDTO>());
+            LessonDataImporterDTO lessonData =
+                    new LessonDataImporterDTO(lesson, new ArrayList<BankStatDTO>());
             chapterRes.getLessons().add(lessonData);
 
             BankStatDTO tempBankStat = new BankStatDTO();
@@ -134,10 +137,13 @@ public class PandocConverter {
                     JsonNode content = ele.get("c");
 
                     if ("Header".equals(type)) {
-                        List<PandocEleOutput> mainContent = mapper.convertValue(content.get(2), new TypeReference<List<PandocEleOutput>>() {
-                        });
+                        List<PandocEleOutput> mainContent =
+                                mapper.convertValue(
+                                        content.get(2),
+                                        new TypeReference<List<PandocEleOutput>>() {});
 
-                        HeaderContent headerContent = new HeaderContent(content.get(0).asInt(), mainContent);
+                        HeaderContent headerContent =
+                                new HeaderContent(content.get(0).asInt(), mainContent);
 
                         ExtractedHeaderResult result = HeaderExtractor.execute(headerContent);
 
@@ -157,7 +163,10 @@ public class PandocConverter {
                         }
                         // Yêu cầu cần đạt
                         else if (level == 3) {
-                            questionsRes.get(questionsRes.size() - 1).getLearningOutcomes().add(text);
+                            questionsRes
+                                    .get(questionsRes.size() - 1)
+                                    .getLearningOutcomes()
+                                    .add(text);
                             tempBankStat.getLearningOutcomes().add(text);
                         }
                         // Loại câu hỏi
@@ -166,24 +175,33 @@ public class PandocConverter {
                             tempBankStat.setQuestionType(text);
                         }
 
-                        boolean isFillTemp = !tempBankStat.getExerciseType().trim().isEmpty() &&
-                                !tempBankStat.getDifficultyLevels().isEmpty() &&
-                                !tempBankStat.getLearningOutcomes().isEmpty() &&
-                                !tempBankStat.getQuestionType().trim().isEmpty();
+                        boolean isFillTemp =
+                                !tempBankStat.getExerciseType().trim().isEmpty()
+                                        && !tempBankStat.getDifficultyLevels().isEmpty()
+                                        && !tempBankStat.getLearningOutcomes().isEmpty()
+                                        && !tempBankStat.getQuestionType().trim().isEmpty();
 
                         // Chỉnh sửa thông số trong danh mục tổng
                         if (isFillTemp) {
                             int curStatIndex = -1;
 
-                            List<BankStatDTO> bankStats = chapterRes.getLessons().get(0).getBankStats();
+                            List<BankStatDTO> bankStats =
+                                    chapterRes.getLessons().get(0).getBankStats();
 
                             for (int i = 0; i < bankStats.size(); i++) {
                                 BankStatDTO stat = bankStats.get(i);
 
-                                boolean isMatch = stat.getExerciseType().equals(tempBankStat.getExerciseType()) &&
-                                        IsArrayEqual.execute(stat.getDifficultyLevels(), tempBankStat.getDifficultyLevels()) &&
-                                        IsArrayEqual.execute(stat.getDifficultyLevels(), tempBankStat.getDifficultyLevels()) &&
-                                        stat.getQuestionType().equals(tempBankStat.getQuestionType());
+                                boolean isMatch =
+                                        stat.getExerciseType()
+                                                        .equals(tempBankStat.getExerciseType())
+                                                && IsArrayEqual.execute(
+                                                        stat.getDifficultyLevels(),
+                                                        tempBankStat.getDifficultyLevels())
+                                                && IsArrayEqual.execute(
+                                                        stat.getDifficultyLevels(),
+                                                        tempBankStat.getDifficultyLevels())
+                                                && stat.getQuestionType()
+                                                        .equals(tempBankStat.getQuestionType());
 
                                 if (isMatch) {
                                     curStatIndex = i;
@@ -207,16 +225,20 @@ public class PandocConverter {
                                 uploadedMediaMap);
                     } else if (hasOptions && "BulletList".equals(type)) {
                         for (JsonNode raw : content) {
-                            questionsRes.get(questionsRes.size() - 1).getOptions().add(new OptionsDataImporterDTO());
+                            questionsRes
+                                    .get(questionsRes.size() - 1)
+                                    .getOptions()
+                                    .add(new OptionsDataImporterDTO());
 
-                            BulletListExtractor.execute(raw.get(0).get("c"),
+                            BulletListExtractor.execute(
+                                    raw.get(0).get("c"),
                                     questionsRes.get(questionsRes.size() - 1),
-                                    questionsRes.get(questionsRes.size() - 1).getOptions().size() - 1,
+                                    questionsRes.get(questionsRes.size() - 1).getOptions().size()
+                                            - 1,
                                     uploadedMediaMap);
                         }
                     }
                 }
-
             }
 
             if (!questionsRes.isEmpty()) {

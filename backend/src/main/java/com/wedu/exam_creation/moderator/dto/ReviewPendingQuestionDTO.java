@@ -1,8 +1,7 @@
 package com.wedu.exam_creation.moderator.dto;
 
-import lombok.Data;
-
 import java.time.Instant;
+import lombok.Data;
 
 @Data
 public class ReviewPendingQuestionDTO {

@@ -1,7 +1,6 @@
 package com.wedu.exam_creation.exam.domain.repository;
 
 import com.wedu.exam_creation.exam.domain.entity.ExamEntity;
-
 import java.util.List;
 
 public interface IExamRepository {

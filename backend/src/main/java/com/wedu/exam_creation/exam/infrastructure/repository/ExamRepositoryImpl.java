@@ -7,14 +7,13 @@ import com.wedu.exam_creation.exam.domain.entity.ExamEntity;
 import com.wedu.exam_creation.exam.domain.repository.IExamRepository;
 import com.wedu.exam_creation.exam.infrastructure.document.ExamDocument;
 import com.wedu.exam_creation.exam.infrastructure.mapper.ExamMapper;
+import java.util.List;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Repository
 public class ExamRepositoryImpl implements IExamRepository {
@@ -35,10 +34,11 @@ public class ExamRepositoryImpl implements IExamRepository {
 
     @Override
     public ExamEntity getExamById(String userId, String examId) {
-        Criteria criteria = new Criteria().andOperator(
-                Criteria.where("_id").is(examId),
-                Criteria.where("userId").is(userId)
-        );
+        Criteria criteria =
+                new Criteria()
+                        .andOperator(
+                                Criteria.where("_id").is(examId),
+                                Criteria.where("userId").is(userId));
 
         Query query = new Query(criteria);
 
@@ -47,7 +47,7 @@ public class ExamRepositoryImpl implements IExamRepository {
         if (exam == null) {
             throw new NotFoundException("Không tồn tại bài kiểm tra");
         }
-        
+
         return mapper.docToEntity(exam);
     }
 
@@ -65,23 +65,24 @@ public class ExamRepositoryImpl implements IExamRepository {
 
     @Override
     public List<ExamEntity> getRecentExams(String userId) {
-        Query query = new Query(Criteria.where("userId").is(userId))
-                .with(Sort.by(Sort.Direction.DESC, "updatedAt"))
-                .limit(5);
+        Query query =
+                new Query(Criteria.where("userId").is(userId))
+                        .with(Sort.by(Sort.Direction.DESC, "updatedAt"))
+                        .limit(5);
 
         List<ExamDocument> examDocuments = mongoTemplate.find(query, ExamDocument.class);
 
         return examDocuments.stream().map(mapper::docToEntity).toList();
-
     }
 
     @Override
     @Transactional
     public boolean deleteExam(String userId, String examId) {
-        Criteria criteria = new Criteria().andOperator(
-                Criteria.where("userId").is(userId),
-                Criteria.where("_id").is(examId)
-        );
+        Criteria criteria =
+                new Criteria()
+                        .andOperator(
+                                Criteria.where("userId").is(userId),
+                                Criteria.where("_id").is(examId));
 
         Query query = new Query(criteria);
         DeleteResult result = mongoTemplate.remove(query, ExamDocument.class);

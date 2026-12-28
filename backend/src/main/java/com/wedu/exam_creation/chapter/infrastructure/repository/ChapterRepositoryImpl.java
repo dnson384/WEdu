@@ -8,15 +8,14 @@ import com.wedu.exam_creation.chapter.infrastructure.document.LessonDataDocument
 import com.wedu.exam_creation.chapter.infrastructure.mapper.ChapterMapper;
 import com.wedu.exam_creation.common.dto.chapter.response.SavedChapterResponse;
 import com.wedu.exam_creation.common.exception.NotFoundException;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 import org.bson.types.ObjectId;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
-
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
 
 @Repository
 public class ChapterRepositoryImpl implements IChapterRepository {
@@ -50,7 +49,11 @@ public class ChapterRepositoryImpl implements IChapterRepository {
         int existingLessonIndex = -1;
 
         for (int index = 0; index < existedChapter.getLessons().size(); index++) {
-            if (existedChapter.getLessons().get(index).getName().equals(chapter.getLessons().get(0).getName())) {
+            if (existedChapter
+                    .getLessons()
+                    .get(index)
+                    .getName()
+                    .equals(chapter.getLessons().get(0).getName())) {
                 existingLessonIndex = index;
                 break;
             }
@@ -67,18 +70,33 @@ public class ChapterRepositoryImpl implements IChapterRepository {
             int lastIndex = existedChapter.getLessons().size() - 1;
             targetLessonId = existedChapter.getLessons().get(lastIndex).getId();
         } else {
-            LessonDataDocument existingLesson = existedChapter.getLessons().get(existingLessonIndex);
+            LessonDataDocument existingLesson =
+                    existedChapter.getLessons().get(existingLessonIndex);
             List<BankStatDocument> newBankStats = newLesson.getBankStats();
 
             if (newBankStats != null && !newBankStats.isEmpty()) {
                 for (BankStatDocument newStat : newBankStats) {
-                    Optional<BankStatDocument> existingStatOpt = existingLesson.getBankStats().stream()
-                            .filter(oldStat ->
-                                    oldStat.getExerciseType().equals(newStat.getExerciseType()) &&
-                                            oldStat.getQuestionType().equals(newStat.getQuestionType()) &&
-                                            oldStat.getDifficultyLevels().equals(newStat.getDifficultyLevels()) &&
-                                            oldStat.getLearningOutcomes().equals(newStat.getLearningOutcomes())
-                            ).findFirst();
+                    Optional<BankStatDocument> existingStatOpt =
+                            existingLesson.getBankStats().stream()
+                                    .filter(
+                                            oldStat ->
+                                                    oldStat.getExerciseType()
+                                                                    .equals(
+                                                                            newStat
+                                                                                    .getExerciseType())
+                                                            && oldStat.getQuestionType()
+                                                                    .equals(
+                                                                            newStat
+                                                                                    .getQuestionType())
+                                                            && oldStat.getDifficultyLevels()
+                                                                    .equals(
+                                                                            newStat
+                                                                                    .getDifficultyLevels())
+                                                            && oldStat.getLearningOutcomes()
+                                                                    .equals(
+                                                                            newStat
+                                                                                    .getLearningOutcomes()))
+                                    .findFirst();
 
                     if (existingStatOpt.isPresent()) {
                         BankStatDocument existingStat = existingStatOpt.get();
@@ -100,9 +118,7 @@ public class ChapterRepositoryImpl implements IChapterRepository {
     @Override
     public List<ChapterEntity> getAll() {
         List<ChapterDocument> categories = mongoTemplate.findAll(ChapterDocument.class);
-        return categories.stream()
-                .map(chapterMapper::toEntity)
-                .toList();
+        return categories.stream().map(chapterMapper::toEntity).toList();
     }
 
     @Override
@@ -124,9 +140,6 @@ public class ChapterRepositoryImpl implements IChapterRepository {
             throw new NotFoundException("Không tồn tại chương này");
         }
 
-        return chapters.stream()
-                .map(chapterMapper::toEntity)
-                .toList();
+        return chapters.stream().map(chapterMapper::toEntity).toList();
     }
-
 }

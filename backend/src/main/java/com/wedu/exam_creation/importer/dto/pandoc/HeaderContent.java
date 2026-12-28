@@ -6,8 +6,7 @@ public class HeaderContent {
     Integer level;
     List<PandocEleOutput> content;
 
-    public HeaderContent() {
-    }
+    public HeaderContent() {}
 
     public HeaderContent(Integer level, List<PandocEleOutput> content) {
         this.level = level;
@@ -22,4 +21,3 @@ public class HeaderContent {
         return content;
     }
 }
-

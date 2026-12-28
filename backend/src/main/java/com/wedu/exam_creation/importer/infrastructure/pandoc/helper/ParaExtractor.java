@@ -1,21 +1,18 @@
 package com.wedu.exam_creation.importer.infrastructure.pandoc.helper;
 
 import com.wedu.exam_creation.importer.dto.parsed.NewQuestionImporterDTO;
-import org.jspecify.annotations.NonNull;
-import tools.jackson.databind.JsonNode;
-
 import java.io.File;
 import java.nio.file.Path;
 import java.util.Map;
+import org.jspecify.annotations.NonNull;
+import tools.jackson.databind.JsonNode;
 
 public class ParaExtractor {
     public static void execute(
             JsonNode content,
             NewQuestionImporterDTO resBase,
-            Map<String, String> uploadedMediaMap
-    ) {
+            Map<String, String> uploadedMediaMap) {
         if (content == null || !content.isArray() || content.isEmpty()) return;
-
 
         JsonNode firstElement = content.get(0);
         String type = firstElement.has("t") ? firstElement.get("t").asString() : "";

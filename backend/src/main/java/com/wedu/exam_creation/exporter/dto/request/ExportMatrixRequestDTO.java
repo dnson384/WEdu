@@ -5,8 +5,6 @@ import lombok.Data;
 
 @Data
 public class ExportMatrixRequestDTO {
-    @NotBlank
-    private String examId;
-    @NotBlank
-    private String examName;
+    @NotBlank private String examId;
+    @NotBlank private String examName;
 }

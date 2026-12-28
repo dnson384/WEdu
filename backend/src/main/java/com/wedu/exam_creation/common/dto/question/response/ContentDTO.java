@@ -12,6 +12,5 @@ import lombok.NoArgsConstructor;
 public class ContentDTO {
     private String template;
 
-    @Builder.Default
-    private VariablesDTO variables = new VariablesDTO();
+    @Builder.Default private VariablesDTO variables = new VariablesDTO();
 }

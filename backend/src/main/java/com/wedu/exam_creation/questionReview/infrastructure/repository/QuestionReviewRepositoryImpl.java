@@ -6,13 +6,12 @@ import com.wedu.exam_creation.questionReview.domain.entity.QuestionReviewEntity;
 import com.wedu.exam_creation.questionReview.domain.repository.IQuestionReviewRepository;
 import com.wedu.exam_creation.questionReview.infrastructure.document.QuestionReviewDocument;
 import com.wedu.exam_creation.questionReview.infrastructure.mapper.QuestionReviewMapper;
+import java.util.List;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
-
-import java.util.List;
 
 @Repository
 public class QuestionReviewRepositoryImpl implements IQuestionReviewRepository {
@@ -30,9 +29,7 @@ public class QuestionReviewRepositoryImpl implements IQuestionReviewRepository {
             return;
         }
 
-        List<QuestionReviewDocument> documents = reviews.stream()
-                .map(mapper::toDocument)
-                .toList();
+        List<QuestionReviewDocument> documents = reviews.stream().map(mapper::toDocument).toList();
         mongoTemplate.insertAll(documents);
     }
 
@@ -52,10 +49,11 @@ public class QuestionReviewRepositoryImpl implements IQuestionReviewRepository {
     @Override
     public void ensureExists(String id) {
         Query query = new Query(Criteria.where("_id").is(id));
-        Update update = new Update()
-                .setOnInsert("regenerationCount", 0)
-                .setOnInsert("revision", 0L)
-                .setOnInsert("regeneratedQuestions", List.of());
+        Update update =
+                new Update()
+                        .setOnInsert("regenerationCount", 0)
+                        .setOnInsert("revision", 0L)
+                        .setOnInsert("regeneratedQuestions", List.of());
 
         mongoTemplate.upsert(query, update, QuestionReviewDocument.class);
     }
@@ -64,9 +62,11 @@ public class QuestionReviewRepositoryImpl implements IQuestionReviewRepository {
         Criteria criteria = Criteria.where("_id").is(id);
 
         if (revision == 0) {
-            criteria.andOperator(new Criteria().orOperator(
-                    Criteria.where("revision").is(0L),
-                    Criteria.where("revision").is(null)));
+            criteria.andOperator(
+                    new Criteria()
+                            .orOperator(
+                                    Criteria.where("revision").is(0L),
+                                    Criteria.where("revision").is(null)));
         } else {
             criteria.and("revision").is(revision);
         }
@@ -77,21 +77,25 @@ public class QuestionReviewRepositoryImpl implements IQuestionReviewRepository {
     @Override
     public boolean update(QuestionReviewEntity review, long expectedRevision) {
         QuestionReviewDocument document = mapper.toDocument(review);
-        Update update = new Update()
-                .set("regeneratedQuestions", document.getRegeneratedQuestions())
-                .set("regenerationCount", review.getRegenerationCount())
-                .set("revision", expectedRevision + 1);
+        Update update =
+                new Update()
+                        .set("regeneratedQuestions", document.getRegeneratedQuestions())
+                        .set("regenerationCount", review.getRegenerationCount())
+                        .set("revision", expectedRevision + 1);
 
-        UpdateResult result = mongoTemplate.updateFirst(
-                versionQuery(review.getId(), expectedRevision),
-                update,
-                QuestionReviewDocument.class);
+        UpdateResult result =
+                mongoTemplate.updateFirst(
+                        versionQuery(review.getId(), expectedRevision),
+                        update,
+                        QuestionReviewDocument.class);
         return result.getMatchedCount() == 1;
     }
 
     @Override
     public boolean delete(String id, long expectedRevision) {
-        DeleteResult result = mongoTemplate.remove(versionQuery(id, expectedRevision), QuestionReviewDocument.class);
+        DeleteResult result =
+                mongoTemplate.remove(
+                        versionQuery(id, expectedRevision), QuestionReviewDocument.class);
         return result.getDeletedCount() == 1;
     }
 }

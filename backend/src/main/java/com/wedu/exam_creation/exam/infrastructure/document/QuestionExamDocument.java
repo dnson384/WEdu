@@ -1,12 +1,11 @@
 package com.wedu.exam_creation.exam.infrastructure.document;
 
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.mongodb.core.mapping.FieldType;
-
-import java.util.List;
 
 @Data
 @NoArgsConstructor

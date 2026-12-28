@@ -1,21 +1,19 @@
 package com.wedu.exam_creation.importer.infrastructure.pandoc.helper;
 
 import com.wedu.exam_creation.importer.dto.parsed.NewQuestionImporterDTO;
-import org.jspecify.annotations.NonNull;
-import tools.jackson.databind.JsonNode;
-
 import java.io.File;
 import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.util.Map;
+import org.jspecify.annotations.NonNull;
+import tools.jackson.databind.JsonNode;
 
 public class BulletListExtractor {
     public static void execute(
             JsonNode content,
             NewQuestionImporterDTO resBase,
             int curOptionIndex,
-            Map<String, String> uploadedMediaMap
-    ) {
+            Map<String, String> uploadedMediaMap) {
         if (content == null || !content.isArray() || content.isEmpty()) return;
 
         JsonNode firstElement = content.get(0);
@@ -23,11 +21,14 @@ public class BulletListExtractor {
 
         // Xử lý ảnh
         if ("Image".equals(type)) {
-            Map<String, String> imageMap = resBase.getOptions().get(curOptionIndex).getVariables().getImage();
+            Map<String, String> imageMap =
+                    resBase.getOptions().get(curOptionIndex).getVariables().getImage();
             int curVarIndex = imageMap.size();
 
             String currentTemplate = resBase.getOptions().get(curOptionIndex).getTemplate();
-            resBase.getOptions().get(curOptionIndex).setTemplate(currentTemplate + "<img_" + curVarIndex + ">");
+            resBase.getOptions()
+                    .get(curOptionIndex)
+                    .setTemplate(currentTemplate + "<img_" + curVarIndex + ">");
 
             String rawSrc = firstElement.get("c").get(2).get(0).asString();
 
@@ -44,8 +45,10 @@ public class BulletListExtractor {
         }
         // Xử lý text & công thức
         else {
-            StringBuilder templateBuilder = new StringBuilder(resBase.getOptions().get(curOptionIndex).getTemplate());
-            Map<String, String> mathMap = resBase.getOptions().get(curOptionIndex).getVariables().getMath();
+            StringBuilder templateBuilder =
+                    new StringBuilder(resBase.getOptions().get(curOptionIndex).getTemplate());
+            Map<String, String> mathMap =
+                    resBase.getOptions().get(curOptionIndex).getVariables().getMath();
 
             for (JsonNode raw : content) {
                 String t = raw.has("t") ? raw.get("t").asString() : "";

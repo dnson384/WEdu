@@ -1,9 +1,7 @@
 package com.wedu.exam_creation.importer.infrastructure.pandoc.helper;
 
 import com.wedu.exam_creation.importer.dto.pandoc.PandocEleOutput;
-
 import java.util.List;
-
 
 public class TitleExtractor {
     public static String execute(List<PandocEleOutput> content) {

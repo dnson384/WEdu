@@ -17,14 +17,13 @@ import com.wedu.exam_creation.storage.dto.response.S3ObjectInfo;
 import com.wedu.exam_creation.storage.service.S3Service;
 import jakarta.mail.internet.AddressException;
 import jakarta.mail.internet.InternetAddress;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
 
 @Service
 public class ModeratorUsecase {
@@ -35,8 +34,12 @@ public class ModeratorUsecase {
     private final ChapterService chapterService;
     private final QuestionService questionService;
 
-    public ModeratorUsecase(ImporterService importerService, S3Service s3Service, MailService mailService,
-                            ChapterService chapterService, QuestionService questionService) {
+    public ModeratorUsecase(
+            ImporterService importerService,
+            S3Service s3Service,
+            MailService mailService,
+            ChapterService chapterService,
+            QuestionService questionService) {
         this.importerService = importerService;
         this.s3Service = s3Service;
         this.mailService = mailService;
@@ -44,7 +47,8 @@ public class ModeratorUsecase {
         this.questionService = questionService;
     }
 
-    public PendingQuestionPageDTO listPendingQuestions(String rawPage, String search, String questionType) {
+    public PendingQuestionPageDTO listPendingQuestions(
+            String rawPage, String search, String questionType) {
         int page;
 
         try {
@@ -68,25 +72,34 @@ public class ModeratorUsecase {
         String term = search.toLowerCase(Locale.ROOT);
         if (!term.isEmpty()) {
             for (ChapterResponseDTO chapter : chapters) {
-                if (chapter.getName() != null && chapter.getName().toLowerCase(Locale.ROOT).contains(term)) {
+                if (chapter.getName() != null
+                        && chapter.getName().toLowerCase(Locale.ROOT).contains(term)) {
                     chapterIds.add(chapter.getId());
                 }
                 if (chapter.getLessons() != null) {
                     chapter.getLessons().stream()
-                            .filter(lesson -> lesson.getName() != null &&
-                                    lesson.getName().toLowerCase(Locale.ROOT).contains(term))
+                            .filter(
+                                    lesson ->
+                                            lesson.getName() != null
+                                                    && lesson.getName()
+                                                            .toLowerCase(Locale.ROOT)
+                                                            .contains(term))
                             .forEach(lesson -> lessonIds.add(lesson.getId()));
                 }
             }
         }
 
-        PendingQuestionPageDTO result = questionService.findPending(page, search, questionType, chapterIds, lessonIds);
+        PendingQuestionPageDTO result =
+                questionService.findPending(page, search, questionType, chapterIds, lessonIds);
         for (PendingQuestionDTO question : result.getItems()) {
             QuestionDTO latest = question.getLatestRegeneratedQuestion();
 
             if (latest != null) {
                 latest.setQuestion(signContent(latest.getQuestion()));
-                latest.setOptions(latest.getOptions() == null ? List.of() : latest.getOptions().stream().map(this::signContent).toList());
+                latest.setOptions(
+                        latest.getOptions() == null
+                                ? List.of()
+                                : latest.getOptions().stream().map(this::signContent).toList());
             }
 
             question.setChapter("Chương không còn tồn tại");
@@ -95,17 +108,25 @@ public class ModeratorUsecase {
             chapters.stream()
                     .filter(chapter -> chapter.getId().equals(question.getChapterId()))
                     .findFirst()
-                    .ifPresent(chapter -> {
-                        question.setChapter(chapter.getName());
-                        if (chapter.getLessons() != null) chapter.getLessons().stream()
-                                .filter(lesson -> lesson.getId().equals(question.getLessonId())).findFirst()
-                                .ifPresent(lesson -> question.setLesson(lesson.getName()));
-                    });
+                    .ifPresent(
+                            chapter -> {
+                                question.setChapter(chapter.getName());
+                                if (chapter.getLessons() != null)
+                                    chapter.getLessons().stream()
+                                            .filter(
+                                                    lesson ->
+                                                            lesson.getId()
+                                                                    .equals(question.getLessonId()))
+                                            .findFirst()
+                                            .ifPresent(
+                                                    lesson -> question.setLesson(lesson.getName()));
+                            });
 
             question.setQuestion(signContent(question.getQuestion()));
-            question.setOptions(question.getOptions() == null ? List.of() : question.getOptions().stream()
-                    .map(this::signContent)
-                    .toList());
+            question.setOptions(
+                    question.getOptions() == null
+                            ? List.of()
+                            : question.getOptions().stream().map(this::signContent).toList());
 
             if (question.getLearningOutcomes() == null) {
                 question.setLearningOutcomes(List.of());
@@ -122,22 +143,32 @@ public class ModeratorUsecase {
         var variables = content.getVariables();
         if (variables.getMath() == null) variables.setMath(new java.util.HashMap<>());
         var images = new java.util.HashMap<String, String>();
-        if (variables.getImage() != null) variables.getImage().forEach((key, value) -> {
-            if (value != null && !value.isBlank()) {
-                images.put(key, QuestionImageReference.isStoredKey(value) ? s3Service.generatePresignedUrl(value) : value);
-            }
-        });
+        if (variables.getImage() != null)
+            variables
+                    .getImage()
+                    .forEach(
+                            (key, value) -> {
+                                if (value != null && !value.isBlank()) {
+                                    images.put(
+                                            key,
+                                            QuestionImageReference.isStoredKey(value)
+                                                    ? s3Service.generatePresignedUrl(value)
+                                                    : value);
+                                }
+                            });
         variables.setImage(images);
         return content;
     }
 
-    public ApproveQuestionFileResponseDTO approveQuestionFile(CommonUserResponseAllDTO moderator, String key, MultipartFile editedFile) throws Exception {
+    public ApproveQuestionFileResponseDTO approveQuestionFile(
+            CommonUserResponseAllDTO moderator, String key, MultipartFile editedFile)
+            throws Exception {
         String[] parts = reviewKeyParts(key);
 
         byte[] original = getQuestionFileContent(key);
 
-        MultipartFile approvedFile = editedFile == null
-                ? new StoredDocumentFile(parts[2], original) : editedFile;
+        MultipartFile approvedFile =
+                editedFile == null ? new StoredDocumentFile(parts[2], original) : editedFile;
         s3Service.validateDocumentFile(approvedFile, 50);
 
         List<String> questionIds;
@@ -147,20 +178,26 @@ public class ModeratorUsecase {
         } catch (ForbiddenException e) {
             throw e;
         } catch (Exception e) {
-            throw new InternalServerException("Không thể nhập câu hỏi từ tài liệu. Tệp gốc được giữ lại");
+            throw new InternalServerException(
+                    "Không thể nhập câu hỏi từ tài liệu. Tệp gốc được giữ lại");
         }
 
         try {
             deleteQuestionFile(key);
-            return new ApproveQuestionFileResponseDTO(questionIds, true, "Đã duyệt và nhập câu hỏi thành công");
+            return new ApproveQuestionFileResponseDTO(
+                    questionIds, true, "Đã duyệt và nhập câu hỏi thành công");
         } catch (InternalServerException e) {
-            return new ApproveQuestionFileResponseDTO(questionIds, false,
+            return new ApproveQuestionFileResponseDTO(
+                    questionIds,
+                    false,
                     "Đã nhập câu hỏi nhưng chưa xóa được tệp gốc. Chỉ thử lại thao tác xóa, không duyệt lại");
         }
     }
 
     public void rejectQuestionFile(RejectQuestionFileDTO request) {
-        if (request == null || request.reason() == null || request.reason().trim().isEmpty()
+        if (request == null
+                || request.reason() == null
+                || request.reason().trim().isEmpty()
                 || request.reason().trim().length() > 2000) {
             throw new BadRequestException("Lý do từ chối phải có từ 1 đến 2000 ký tự");
         }
@@ -179,7 +216,8 @@ public class ModeratorUsecase {
             InternetAddress address = new InternetAddress(email, true);
             address.validate();
 
-            if (!email.equals(address.getAddress()) || !email.contains("@")
+            if (!email.equals(address.getAddress())
+                    || !email.contains("@")
                     || email.chars().anyMatch(Character::isWhitespace)) {
                 throw new AddressException();
             }
@@ -193,7 +231,8 @@ public class ModeratorUsecase {
         try {
             mailService.sendQuestionFileRejectionEmail(email, fileName, request.reason().trim());
         } catch (RuntimeException e) {
-            log.warn("Không gửi được email từ chối tệp câu hỏi sau khi xóa S3; loại lỗi: {}",
+            log.warn(
+                    "Không gửi được email từ chối tệp câu hỏi sau khi xóa S3; loại lỗi: {}",
                     e.getClass().getSimpleName());
         }
     }
@@ -202,7 +241,9 @@ public class ModeratorUsecase {
         validateQuestionFileKey(key);
         String[] parts = key.split("/", -1);
 
-        if (parts.length != 3 || parts[1].isBlank() || parts[2].isBlank()
+        if (parts.length != 3
+                || parts[1].isBlank()
+                || parts[2].isBlank()
                 || !parts[2].toLowerCase(java.util.Locale.ROOT).endsWith(".docx")) {
             throw new BadRequestException("Tệp tin câu hỏi không hợp lệ");
         }
@@ -229,10 +270,12 @@ public class ModeratorUsecase {
     }
 
     private void validateQuestionFileKey(String key) {
-        if (key == null || key.isBlank() || !key.startsWith("question-files/")
+        if (key == null
+                || key.isBlank()
+                || !key.startsWith("question-files/")
                 || key.endsWith("/")
                 || java.util.Arrays.stream(key.split("/", -1))
-                .anyMatch(segment -> segment.equals(".") || segment.equals(".."))) {
+                        .anyMatch(segment -> segment.equals(".") || segment.equals(".."))) {
             throw new BadRequestException("Tệp tin câu hỏi không hợp lệ");
         }
     }
@@ -246,7 +289,8 @@ public class ModeratorUsecase {
             return s3Service.readDocumentFile(key);
         } catch (software.amazon.awssdk.services.s3.model.S3Exception e) {
             if (e.statusCode() == 404) {
-                throw new com.wedu.exam_creation.common.exception.NotFoundException("Tệp tin không còn tồn tại");
+                throw new com.wedu.exam_creation.common.exception.NotFoundException(
+                        "Tệp tin không còn tồn tại");
             }
             throw new InternalServerException("Không thể tải nội dung tệp tin câu hỏi");
         } catch (software.amazon.awssdk.core.exception.SdkException e) {
@@ -254,7 +298,9 @@ public class ModeratorUsecase {
         }
     }
 
-    public List<String> parseDocument(CommonUserResponseAllDTO moderator, MultipartFile file, String subject) throws Exception {
+    public List<String> parseDocument(
+            CommonUserResponseAllDTO moderator, MultipartFile file, String subject)
+            throws Exception {
         if (!moderator.getRole().equals("ROLE_MODERATOR")) {
             throw new ForbiddenException("Không có quyền truy cập");
         }

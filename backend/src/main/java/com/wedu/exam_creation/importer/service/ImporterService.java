@@ -12,11 +12,10 @@ import com.wedu.exam_creation.importer.dto.parsed.NewQuestionImporterDTO;
 import com.wedu.exam_creation.importer.dto.parsed.ParsedDataOutput;
 import com.wedu.exam_creation.importer.infrastructure.pandoc.PandocConverter;
 import com.wedu.exam_creation.question.usecase.QuestionService;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.util.List;
 
 @Service
 public class ImporterService {
@@ -24,7 +23,10 @@ public class ImporterService {
     private final ChapterService chapterService;
     private final QuestionService questionService;
 
-    public ImporterService(ChapterService chapterService, QuestionService questionService, PandocConverter fileParser) {
+    public ImporterService(
+            ChapterService chapterService,
+            QuestionService questionService,
+            PandocConverter fileParser) {
         this.chapterService = chapterService;
         this.questionService = questionService;
         this.fileParser = fileParser;
@@ -43,36 +45,51 @@ public class ImporterService {
 
         ParsedDataOutput parsedData = fileParser.parse(fileBuffer);
 
-        NewChapterDTO newChapterDTO = new NewChapterDTO(
-                subject,
-                parsedData.getChapter().getName(),
-                parsedData.getChapter().getLessons().stream()
-                        .map(lesson -> {
-                            NewLessonDataDTO dto = new NewLessonDataDTO();
-                            dto.setName(lesson.getName());
-                            List<NewBankStatDTO> bankStatsDTO = lesson.getBankStats().stream()
-                                    .map(bankStat ->
-                                            new NewBankStatDTO(
-                                                    bankStat.getExerciseType(),
-                                                    bankStat.getDifficultyLevels(),
-                                                    bankStat.getLearningOutcomes(),
-                                                    bankStat.getQuestionType(),
-                                                    bankStat.getCount())).toList();
+        NewChapterDTO newChapterDTO =
+                new NewChapterDTO(
+                        subject,
+                        parsedData.getChapter().getName(),
+                        parsedData.getChapter().getLessons().stream()
+                                .map(
+                                        lesson -> {
+                                            NewLessonDataDTO dto = new NewLessonDataDTO();
+                                            dto.setName(lesson.getName());
+                                            List<NewBankStatDTO> bankStatsDTO =
+                                                    lesson.getBankStats().stream()
+                                                            .map(
+                                                                    bankStat ->
+                                                                            new NewBankStatDTO(
+                                                                                    bankStat
+                                                                                            .getExerciseType(),
+                                                                                    bankStat
+                                                                                            .getDifficultyLevels(),
+                                                                                    bankStat
+                                                                                            .getLearningOutcomes(),
+                                                                                    bankStat
+                                                                                            .getQuestionType(),
+                                                                                    bankStat
+                                                                                            .getCount()))
+                                                            .toList();
 
-                            dto.setBankStats(bankStatsDTO);
-                            return dto;
-                        })
-                        .toList());
+                                            dto.setBankStats(bankStatsDTO);
+                                            return dto;
+                                        })
+                                .toList());
 
         SavedChapterResponse categoryResponse = chapterService.insert(newChapterDTO);
 
-        List<NewQuestionDTO> newQuestionDTOS = parsedData.getQuestions().stream()
-                .map(question -> mapQuestionToDTO(question, subject, categoryResponse)).toList();
+        List<NewQuestionDTO> newQuestionDTOS =
+                parsedData.getQuestions().stream()
+                        .map(question -> mapQuestionToDTO(question, subject, categoryResponse))
+                        .toList();
 
         return questionService.insertFromDocx(newQuestionDTOS);
     }
 
-    private NewQuestionDTO mapQuestionToDTO(NewQuestionImporterDTO question, String subject, SavedChapterResponse categoryResponse) {
+    private NewQuestionDTO mapQuestionToDTO(
+            NewQuestionImporterDTO question,
+            String subject,
+            SavedChapterResponse categoryResponse) {
         NewQuestionDTO newQuestionDTO = new NewQuestionDTO();
         newQuestionDTO.setChapterId(categoryResponse.getChapterId());
         newQuestionDTO.setLessonId(categoryResponse.getLessonId());
@@ -83,23 +100,28 @@ public class ImporterService {
 
         ContentDTO questionContentDTO = new ContentDTO();
         questionContentDTO.setTemplate(question.getQuestion().getTemplate());
-        questionContentDTO.setVariables(new VariablesDTO(
-                question.getQuestion().getVariables().getMath(),
-                question.getQuestion().getVariables().getImage()));
+        questionContentDTO.setVariables(
+                new VariablesDTO(
+                        question.getQuestion().getVariables().getMath(),
+                        question.getQuestion().getVariables().getImage()));
 
         newQuestionDTO.setQuestion(questionContentDTO);
 
-        List<ContentDTO> newOptionDataDTOS = question.getOptions().stream()
-                .map(option -> {
-                    ContentDTO newOptionDataDTO = new ContentDTO();
+        List<ContentDTO> newOptionDataDTOS =
+                question.getOptions().stream()
+                        .map(
+                                option -> {
+                                    ContentDTO newOptionDataDTO = new ContentDTO();
 
-                    newOptionDataDTO.setTemplate(option.getTemplate());
-                    newOptionDataDTO.setVariables(new VariablesDTO(
-                            option.getVariables().getMath(),
-                            option.getVariables().getImage()));
+                                    newOptionDataDTO.setTemplate(option.getTemplate());
+                                    newOptionDataDTO.setVariables(
+                                            new VariablesDTO(
+                                                    option.getVariables().getMath(),
+                                                    option.getVariables().getImage()));
 
-                    return newOptionDataDTO;
-                }).toList();
+                                    return newOptionDataDTO;
+                                })
+                        .toList();
 
         newQuestionDTO.setOptions(newOptionDataDTOS);
         return newQuestionDTO;

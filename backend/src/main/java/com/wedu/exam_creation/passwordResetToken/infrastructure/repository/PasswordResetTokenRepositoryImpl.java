@@ -14,7 +14,8 @@ public class PasswordResetTokenRepositoryImpl implements IPasswordResetTokenRepo
     private final MongoTemplate mongoTemplate;
     private final PasswordResetTokenMapper mapper;
 
-    public PasswordResetTokenRepositoryImpl(MongoTemplate mongoTemplate, PasswordResetTokenMapper mapper) {
+    public PasswordResetTokenRepositoryImpl(
+            MongoTemplate mongoTemplate, PasswordResetTokenMapper mapper) {
         this.mongoTemplate = mongoTemplate;
         this.mapper = mapper;
     }
@@ -32,9 +33,7 @@ public class PasswordResetTokenRepositoryImpl implements IPasswordResetTokenRepo
     public PasswordResetTokenEntity findByTokenHashAndUsedFalse(String tokenHash) {
         Criteria criteria = new Criteria();
         criteria.andOperator(
-                Criteria.where("tokenHash").is(tokenHash),
-                Criteria.where("used").is(false)
-        );
+                Criteria.where("tokenHash").is(tokenHash), Criteria.where("used").is(false));
 
         Query query = new Query(criteria);
 

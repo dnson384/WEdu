@@ -18,8 +18,7 @@ public class UserController {
 
     @GetMapping("/me")
     public ResponseEntity<CommonUserResponseDTO> getMe(
-            @AuthenticationPrincipal CustomUserDetails principal
-    ) {
+            @AuthenticationPrincipal CustomUserDetails principal) {
         return ResponseEntity.ok(userUsecase.getMe(principal.getUser()));
     }
 

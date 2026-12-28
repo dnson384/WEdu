@@ -7,13 +7,12 @@ import com.wedu.exam_creation.common.exception.UnAuthorizedException;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import java.time.ZoneId;
+import java.util.Date;
+import javax.crypto.SecretKey;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-
-import javax.crypto.SecretKey;
-import java.time.ZoneId;
-import java.util.Date;
 
 @Slf4j
 @Component
@@ -44,24 +43,25 @@ public class JwtTokenProvider {
                 .claim("parentJti", payload.getParentJti())
                 .claim("email", payload.getEmail())
                 .claim("role", payload.getRole())
-                .issuedAt(now).expiration(expiryDate)
+                .issuedAt(now)
+                .expiration(expiryDate)
                 .signWith(accessSecret)
                 .compact();
     }
 
     public ATPayload getPayloadFromAccessToken(String token) {
-        Claims claims = Jwts.parser()
-                .verifyWith(accessSecret)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+        Claims claims =
+                Jwts.parser()
+                        .verifyWith(accessSecret)
+                        .build()
+                        .parseSignedClaims(token)
+                        .getPayload();
 
         return new ATPayload(
                 claims.get("parentJti", String.class),
                 claims.getSubject(),
                 claims.get("email", String.class),
-                claims.get("role", String.class)
-        );
+                claims.get("role", String.class));
     }
 
     // RT
@@ -74,17 +74,19 @@ public class JwtTokenProvider {
                 .subject(payload.getUserId())
                 .claim("email", payload.getEmail())
                 .claim("role", payload.getRole())
-                .issuedAt(now).expiration(expiryDate)
+                .issuedAt(now)
+                .expiration(expiryDate)
                 .signWith(refreshSecret)
                 .compact();
     }
 
     public RTPayload getPayloadFromRefreshToken(String token) {
-        Claims claims = Jwts.parser()
-                .verifyWith(refreshSecret)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+        Claims claims =
+                Jwts.parser()
+                        .verifyWith(refreshSecret)
+                        .build()
+                        .parseSignedClaims(token)
+                        .getPayload();
 
         RTPayload payload = new RTPayload();
         payload.setJti(claims.getId());
@@ -96,21 +98,18 @@ public class JwtTokenProvider {
     }
 
     public NewRTRequestDTO parseNewRefreshToken(String token) {
-        Claims claims = Jwts.parser()
-                .verifyWith(refreshSecret)
-                .build()
-                .parseSignedClaims(token).getPayload();
+        Claims claims =
+                Jwts.parser()
+                        .verifyWith(refreshSecret)
+                        .build()
+                        .parseSignedClaims(token)
+                        .getPayload();
 
         return new NewRTRequestDTO(
                 claims.getId(),
                 claims.getSubject(),
-                claims.getExpiration().toInstant()
-                        .atZone(ZoneId.systemDefault())
-                        .toInstant(),
-                claims.getIssuedAt().toInstant()
-                        .atZone(ZoneId.systemDefault())
-                        .toInstant()
-        );
+                claims.getExpiration().toInstant().atZone(ZoneId.systemDefault()).toInstant(),
+                claims.getIssuedAt().toInstant().atZone(ZoneId.systemDefault()).toInstant());
     }
 
     public void validateAccessToken(String token) {

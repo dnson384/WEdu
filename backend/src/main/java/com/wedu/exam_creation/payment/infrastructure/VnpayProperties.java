@@ -1,10 +1,9 @@
 package com.wedu.exam_creation.payment.infrastructure;
 
+import java.net.URI;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
-
-import java.net.URI;
 
 @Component
 @Data
@@ -20,22 +19,22 @@ public class VnpayProperties {
     private String serverIp = "127.0.0.1";
 
     public boolean available() {
-        return enabled &&
-                !tmnCode.isBlank() &&
-                !hashSecret.isBlank() &&
-                validUrl(paymentUrl) &&
-                validUrl(queryUrl) &&
-                validUrl(returnUrl);
+        return enabled
+                && !tmnCode.isBlank()
+                && !hashSecret.isBlank()
+                && validUrl(paymentUrl)
+                && validUrl(queryUrl)
+                && validUrl(returnUrl);
     }
 
     private boolean validUrl(String url) {
         try {
             URI uri = URI.create(url);
-            return "https".equals(uri.getScheme()) &&
-                    uri.getHost() != null &&
-                    uri.getRawQuery() == null &&
-                    uri.getFragment() == null &&
-                    uri.getUserInfo() == null;
+            return "https".equals(uri.getScheme())
+                    && uri.getHost() != null
+                    && uri.getRawQuery() == null
+                    && uri.getFragment() == null
+                    && uri.getUserInfo() == null;
         } catch (RuntimeException e) {
             return false;
         }

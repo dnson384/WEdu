@@ -1,13 +1,12 @@
 package com.wedu.exam_creation.security.infrastructure.principal;
 
 import com.wedu.exam_creation.common.dto.user.response.CommonUserResponseAllDTO;
+import java.util.Collection;
+import java.util.Collections;
 import lombok.Data;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
-
-import java.util.Collection;
-import java.util.Collections;
 
 @Data
 public class CustomUserDetails implements UserDetails {

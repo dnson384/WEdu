@@ -7,13 +7,12 @@ import com.wedu.exam_creation.refreshToken.domain.entity.RefreshTokenEntity;
 import com.wedu.exam_creation.refreshToken.domain.repository.IRefreshTokenRepository;
 import com.wedu.exam_creation.refreshToken.infrastructure.document.RefreshTokenDocument;
 import com.wedu.exam_creation.refreshToken.infrastructure.mapper.RefreshTokenMapper;
+import java.util.List;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Repository
 public class RefreshTokenRepositoryImpl implements IRefreshTokenRepository {
@@ -35,10 +34,7 @@ public class RefreshTokenRepositoryImpl implements IRefreshTokenRepository {
     @Override
     public RefreshTokenEntity getRefreshTokenByJti(String jti, String userId) {
         Criteria criteria = new Criteria();
-        criteria.andOperator(
-                Criteria.where("jti").is(jti),
-                Criteria.where("userId").is(userId)
-        );
+        criteria.andOperator(Criteria.where("jti").is(jti), Criteria.where("userId").is(userId));
 
         Query query = new Query(criteria);
 
@@ -51,7 +47,8 @@ public class RefreshTokenRepositoryImpl implements IRefreshTokenRepository {
     public List<RefreshTokenEntity> getRefreshTokenByUserId(String userId) {
         Query query = new Query(Criteria.where("userId").is(userId));
 
-        List<RefreshTokenDocument> refreshTokenDocuments = mongoTemplate.find(query, RefreshTokenDocument.class);
+        List<RefreshTokenDocument> refreshTokenDocuments =
+                mongoTemplate.find(query, RefreshTokenDocument.class);
 
         return refreshTokenDocuments.stream().map(mapper::toEntity).toList();
     }

@@ -1,7 +1,6 @@
 package com.wedu.exam_creation.refreshToken.domain.repository;
 
 import com.wedu.exam_creation.refreshToken.domain.entity.RefreshTokenEntity;
-
 import java.util.List;
 
 public interface IRefreshTokenRepository {

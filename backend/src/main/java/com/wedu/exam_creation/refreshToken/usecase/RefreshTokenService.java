@@ -6,9 +6,8 @@ import com.wedu.exam_creation.refreshToken.domain.entity.RefreshTokenEntity;
 import com.wedu.exam_creation.refreshToken.domain.repository.IRefreshTokenRepository;
 import com.wedu.exam_creation.refreshToken.dto.mapper.RefreshTokenDTOMapper;
 import com.wedu.exam_creation.refreshToken.infrastructure.repository.RefreshTokenRepositoryImpl;
-import org.springframework.stereotype.Service;
-
 import java.util.List;
+import org.springframework.stereotype.Service;
 
 @Service
 public class RefreshTokenService {
@@ -27,13 +26,13 @@ public class RefreshTokenService {
     }
 
     public boolean save(NewRTRequestDTO newRT) {
-        RefreshTokenEntity entity = new RefreshTokenEntity(
-                null,
-                newRT.getJti(),
-                newRT.getUserId(),
-                newRT.getExpiresAt(),
-                newRT.getIssuedAt()
-        );
+        RefreshTokenEntity entity =
+                new RefreshTokenEntity(
+                        null,
+                        newRT.getJti(),
+                        newRT.getUserId(),
+                        newRT.getExpiresAt(),
+                        newRT.getIssuedAt());
 
         return repo.save(entity);
     }

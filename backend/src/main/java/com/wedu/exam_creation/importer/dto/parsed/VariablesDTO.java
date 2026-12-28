@@ -12,8 +12,7 @@ public class VariablesDTO {
         this.image = new HashMap<>();
     }
 
-    public VariablesDTO(Map<String, String> math,
-                        Map<String, String> image) {
+    public VariablesDTO(Map<String, String> math, Map<String, String> image) {
         this.math = math;
         this.image = image;
     }

@@ -1,11 +1,10 @@
 package com.wedu.exam_creation.notification.telegram;
 
+import java.util.List;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
-
-import java.util.List;
-import java.util.Map;
 
 @Service
 public class TelegramNotificationService {
@@ -18,8 +17,7 @@ public class TelegramNotificationService {
     public TelegramNotificationService(
             @Value("${telegram.bot.question.token}") String questionBotToken,
             @Value("${telegram.bot.s3.token}") String s3BotToken,
-            @Value("${telegram.chat.id}") String chatId
-    ) {
+            @Value("${telegram.chat.id}") String chatId) {
         this.questionBotToken = questionBotToken;
         this.s3BotToken = s3BotToken;
         this.chatId = chatId;
@@ -32,11 +30,11 @@ public class TelegramNotificationService {
         String message = buildS3Message(s3Key);
         String url = "https://api.telegram.org/bot" + s3BotToken + "/sendMessage";
 
-        Map<String, Object> body = Map.of(
-                "chat_id", chatId,
-                "text", message,
-                "parse_mode", "Markdown"
-        );
+        Map<String, Object> body =
+                Map.of(
+                        "chat_id", chatId,
+                        "text", message,
+                        "parse_mode", "Markdown");
 
         restTemplate.postForEntity(url, body, String.class);
     }
@@ -52,11 +50,11 @@ public class TelegramNotificationService {
         String message = buildQuestionMessage(questionIds);
         String url = "https://api.telegram.org/bot" + questionBotToken + "/sendMessage";
 
-        Map<String, Object> body = Map.of(
-                "chat_id", chatId,
-                "text", message,
-                "parse_mode", "Markdown"
-        );
+        Map<String, Object> body =
+                Map.of(
+                        "chat_id", chatId,
+                        "text", message,
+                        "parse_mode", "Markdown");
 
         restTemplate.postForEntity(url, body, String.class);
     }
@@ -66,5 +64,4 @@ public class TelegramNotificationService {
         ids.forEach(id -> sb.append("• `").append(id).append("`\n"));
         return sb.toString();
     }
-
 }

@@ -18,11 +18,12 @@ public class BankStatDTO {
         this.count = 1;
     }
 
-    public BankStatDTO(String exerciseType,
-                       List<String> difficultyLevels,
-                       List<String> learningOutcomes,
-                       String questionType,
-                       int count) {
+    public BankStatDTO(
+            String exerciseType,
+            List<String> difficultyLevels,
+            List<String> learningOutcomes,
+            String questionType,
+            int count) {
         this.exerciseType = exerciseType;
         this.difficultyLevels = difficultyLevels;
         this.learningOutcomes = learningOutcomes;
@@ -70,4 +71,3 @@ public class BankStatDTO {
         this.count = count;
     }
 }
-

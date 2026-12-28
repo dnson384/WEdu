@@ -9,7 +9,13 @@ public class VnpayQueryException extends RuntimeException {
     private final Integer httpStatus;
 
     public VnpayQueryException(String stage, String providerCode, Integer httpStatus) {
-        super("VNPay query failed: stage=" + stage + ", providerCode=" + providerCode + ", httpStatus=" + httpStatus);
+        super(
+                "VNPay query failed: stage="
+                        + stage
+                        + ", providerCode="
+                        + providerCode
+                        + ", httpStatus="
+                        + httpStatus);
         this.stage = stage;
         this.providerCode = providerCode;
         this.httpStatus = httpStatus;

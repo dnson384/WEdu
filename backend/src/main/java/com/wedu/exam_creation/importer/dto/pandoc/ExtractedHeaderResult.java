@@ -4,8 +4,7 @@ public class ExtractedHeaderResult {
     private Integer level;
     private String text;
 
-    public ExtractedHeaderResult() {
-    }
+    public ExtractedHeaderResult() {}
 
     public ExtractedHeaderResult(Integer level, String text) {
         this.level = level;

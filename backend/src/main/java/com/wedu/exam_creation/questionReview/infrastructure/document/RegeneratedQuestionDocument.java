@@ -1,5 +1,8 @@
 package com.wedu.exam_creation.questionReview.infrastructure.document;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -10,17 +13,12 @@ import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.mongodb.core.mapping.FieldType;
 
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class RegeneratedQuestionDocument {
-    @Id
-    private String id;
+    @Id private String id;
 
     @Field(targetType = FieldType.OBJECT_ID)
     private String chapterId;
@@ -32,8 +30,7 @@ public class RegeneratedQuestionDocument {
 
     private String difficultyLevel;
 
-    @Builder.Default
-    private List<String> learningOutcomes = new ArrayList<>();
+    @Builder.Default private List<String> learningOutcomes = new ArrayList<>();
 
     private String questionType;
 
@@ -41,12 +38,9 @@ public class RegeneratedQuestionDocument {
 
     private ContentDocument question;
 
-    @Builder.Default
-    private List<ContentDocument> options = new ArrayList<>();
+    @Builder.Default private List<ContentDocument> options = new ArrayList<>();
 
-    @CreatedDate
-    private Instant createdAt;
+    @CreatedDate private Instant createdAt;
 
-    @LastModifiedDate
-    private Instant updatedAt;
+    @LastModifiedDate private Instant updatedAt;
 }

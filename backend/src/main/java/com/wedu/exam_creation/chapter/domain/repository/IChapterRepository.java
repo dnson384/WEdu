@@ -2,7 +2,6 @@ package com.wedu.exam_creation.chapter.domain.repository;
 
 import com.wedu.exam_creation.chapter.domain.entity.ChapterEntity;
 import com.wedu.exam_creation.common.dto.chapter.response.SavedChapterResponse;
-
 import java.util.List;
 
 public interface IChapterRepository {

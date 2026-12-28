@@ -1,12 +1,11 @@
 package com.wedu.exam_creation.common.dto.question.response;
 
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.util.ArrayList;
-import java.util.List;
 
 @Data
 @Builder
@@ -21,9 +20,7 @@ public class QuestionDTO {
     private List<String> learningOutcomes;
     private String questionType;
 
-    @Builder.Default
-    private ContentDTO question = new ContentDTO();
+    @Builder.Default private ContentDTO question = new ContentDTO();
 
-    @Builder.Default
-    private List<ContentDTO> options = new ArrayList<>();
+    @Builder.Default private List<ContentDTO> options = new ArrayList<>();
 }

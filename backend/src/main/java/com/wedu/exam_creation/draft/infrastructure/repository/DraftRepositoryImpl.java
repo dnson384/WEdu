@@ -15,6 +15,8 @@ import com.wedu.exam_creation.draft.infrastructure.document.ChapterDraftDocument
 import com.wedu.exam_creation.draft.infrastructure.document.DraftDocument;
 import com.wedu.exam_creation.draft.infrastructure.document.LessonDraftDocument;
 import com.wedu.exam_creation.draft.infrastructure.mapper.DraftMapper;
+import java.util.ArrayList;
+import java.util.List;
 import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.springframework.data.domain.Sort;
@@ -24,9 +26,6 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
-
-import java.util.ArrayList;
-import java.util.List;
 
 @Repository
 public class DraftRepositoryImpl implements IDraftRepository {
@@ -49,9 +48,7 @@ public class DraftRepositoryImpl implements IDraftRepository {
     public DraftEntity getDraft(String draftId, String userId) {
         Criteria criteria = new Criteria();
         criteria.andOperator(
-                Criteria.where("_id").is(draftId),
-                Criteria.where("userId").is(userId)
-        );
+                Criteria.where("_id").is(draftId), Criteria.where("userId").is(userId));
 
         Query query = new Query(criteria);
 
@@ -68,21 +65,24 @@ public class DraftRepositoryImpl implements IDraftRepository {
     public boolean updateChapters(UpdateChaptersPayload payload) {
         DraftEntity draft = getDraft(payload.getDraftId(), payload.getUserId());
 
-        List<String> chapterIds = draft.getChapters().stream().map(ChapterDraftEntity::getId).toList();
+        List<String> chapterIds =
+                draft.getChapters().stream().map(ChapterDraftEntity::getId).toList();
 
         Update update = new Update();
         boolean hasUpdates = false;
 
         // Thêm
         if (payload.getAdd() != null && !payload.getAdd().isEmpty()) {
-            List<ChapterDraftDocument> chaptersToAdd = payload.getAdd().stream()
-                    .filter(chapter -> !chapterIds.contains(chapter.getId()))
-                    .map(chapter -> new ChapterDraftDocument(
-                            chapter.getId(),
-                            chapter.getName(),
-                            new ArrayList<>()
-                    ))
-                    .toList();
+            List<ChapterDraftDocument> chaptersToAdd =
+                    payload.getAdd().stream()
+                            .filter(chapter -> !chapterIds.contains(chapter.getId()))
+                            .map(
+                                    chapter ->
+                                            new ChapterDraftDocument(
+                                                    chapter.getId(),
+                                                    chapter.getName(),
+                                                    new ArrayList<>()))
+                            .toList();
 
             if (!chaptersToAdd.isEmpty()) {
                 update.push("chapters").each(chaptersToAdd);
@@ -92,9 +92,8 @@ public class DraftRepositoryImpl implements IDraftRepository {
 
         // Xóa
         if (payload.getDel() != null && !payload.getDel().isEmpty()) {
-            List<ObjectId> objectIdsToDelete = payload.getDel().stream()
-                    .map(ObjectId::new)
-                    .toList();
+            List<ObjectId> objectIdsToDelete =
+                    payload.getDel().stream().map(ObjectId::new).toList();
 
             Document inClause = new Document("$in", objectIdsToDelete);
             Document pullCondition = new Document("_id", inClause);
@@ -115,31 +114,35 @@ public class DraftRepositoryImpl implements IDraftRepository {
 
     @Override
     public boolean updateLessons(UpdateLessonsPayload payload) {
-        DraftDocument draft = draftMapper.toDocument(getDraft(payload.getDraftId(), payload.getUserId()));
+        DraftDocument draft =
+                draftMapper.toDocument(getDraft(payload.getDraftId(), payload.getUserId()));
 
-        ChapterDraftDocument curChapter = draft.getChapters().stream()
-                .filter(c -> c.getId().equals(payload.getChapterId()))
-                .findFirst()
-                .orElseThrow(() -> new NotFoundException("Chương không tồn tại trong bản nháp"));
+        ChapterDraftDocument curChapter =
+                draft.getChapters().stream()
+                        .filter(c -> c.getId().equals(payload.getChapterId()))
+                        .findFirst()
+                        .orElseThrow(
+                                () -> new NotFoundException("Chương không tồn tại trong bản nháp"));
 
-        List<String> curLessonIds = curChapter.getLessons().stream()
-                .map(LessonDraftDocument::getId)
-                .toList();
+        List<String> curLessonIds =
+                curChapter.getLessons().stream().map(LessonDraftDocument::getId).toList();
 
         Update update = new Update();
         boolean hasChanges = false;
 
         // Thêm
         if (payload.getAdd() != null && !payload.getAdd().isEmpty()) {
-            List<LessonDraftDocument> lessonsToAdd = payload.getAdd().stream()
-                    .filter(lesson -> !curLessonIds.contains(lesson.getId()))
-                    .map(lesson -> new LessonDraftDocument(
-                            lesson.getId(),
-                            lesson.getName(),
-                            new ArrayList<>(),
-                            new ArrayList<>()
-                    ))
-                    .toList();
+            List<LessonDraftDocument> lessonsToAdd =
+                    payload.getAdd().stream()
+                            .filter(lesson -> !curLessonIds.contains(lesson.getId()))
+                            .map(
+                                    lesson ->
+                                            new LessonDraftDocument(
+                                                    lesson.getId(),
+                                                    lesson.getName(),
+                                                    new ArrayList<>(),
+                                                    new ArrayList<>()))
+                            .toList();
 
             if (!lessonsToAdd.isEmpty()) {
                 update.push("chapters.$.lessons").each(lessonsToAdd);
@@ -149,7 +152,8 @@ public class DraftRepositoryImpl implements IDraftRepository {
 
         // Xóa
         if (payload.getDel() != null && !payload.getDel().isEmpty()) {
-            List<ObjectId> objectIdsToDelete = payload.getDel().stream().map(ObjectId::new).toList();
+            List<ObjectId> objectIdsToDelete =
+                    payload.getDel().stream().map(ObjectId::new).toList();
 
             Document inClause = new Document("$in", objectIdsToDelete);
             Document pullCondition = new Document("_id", inClause);
@@ -162,10 +166,12 @@ public class DraftRepositoryImpl implements IDraftRepository {
             return false;
         }
 
-        Query query = new Query(
-                Criteria.where("_id").is(new ObjectId(payload.getDraftId()))
-                        .and("chapters.id").is(new ObjectId(payload.getChapterId()))
-        );
+        Query query =
+                new Query(
+                        Criteria.where("_id")
+                                .is(new ObjectId(payload.getDraftId()))
+                                .and("chapters.id")
+                                .is(new ObjectId(payload.getChapterId())));
 
         UpdateResult result = mongoTemplate.updateFirst(query, update, DraftDocument.class);
         return result.getModifiedCount() > 0;
@@ -177,16 +183,18 @@ public class DraftRepositoryImpl implements IDraftRepository {
             return true;
         }
 
-        BulkOperations bulkOps = mongoTemplate.bulkOps(BulkOperations.BulkMode.UNORDERED, DraftDocument.class);
+        BulkOperations bulkOps =
+                mongoTemplate.bulkOps(BulkOperations.BulkMode.UNORDERED, DraftDocument.class);
 
         for (UpdateMatrixPayload payload : payloads) {
             Query query = new Query(Criteria.where("_id").is(new ObjectId(payload.getDraftId())));
             Update update = new Update();
 
             update.set("chapters.$[chapter].lessons.$[lesson].matrix", payload.getMatrix());
-            update.filterArray(Criteria.where("chapter._id").is(new ObjectId(payload.getChapterId())));
-            update.filterArray(Criteria.where("lesson._id").is(new ObjectId(payload.getLessonId())));
-
+            update.filterArray(
+                    Criteria.where("chapter._id").is(new ObjectId(payload.getChapterId())));
+            update.filterArray(
+                    Criteria.where("lesson._id").is(new ObjectId(payload.getLessonId())));
 
             bulkOps.updateOne(query, update);
         }
@@ -201,15 +209,20 @@ public class DraftRepositoryImpl implements IDraftRepository {
             return true;
         }
 
-        BulkOperations bulkOps = mongoTemplate.bulkOps(BulkOperations.BulkMode.UNORDERED, DraftDocument.class);
+        BulkOperations bulkOps =
+                mongoTemplate.bulkOps(BulkOperations.BulkMode.UNORDERED, DraftDocument.class);
 
         for (UpdateMatrixDetailsPayload payload : payloads) {
             Query query = new Query(Criteria.where("_id").is(new ObjectId(payload.getDraftId())));
             Update update = new Update();
 
-            update.set("chapters.$[chapter].lessons.$[lesson].matrixDetails", payload.getMatrixDetails());
-            update.filterArray(Criteria.where("chapter._id").is(new ObjectId(payload.getChapterId())));
-            update.filterArray(Criteria.where("lesson._id").is(new ObjectId(payload.getLessonId())));
+            update.set(
+                    "chapters.$[chapter].lessons.$[lesson].matrixDetails",
+                    payload.getMatrixDetails());
+            update.filterArray(
+                    Criteria.where("chapter._id").is(new ObjectId(payload.getChapterId())));
+            update.filterArray(
+                    Criteria.where("lesson._id").is(new ObjectId(payload.getLessonId())));
 
             bulkOps.updateOne(query, update);
         }
@@ -237,9 +250,10 @@ public class DraftRepositoryImpl implements IDraftRepository {
 
     @Override
     public List<DraftEntity> getRecentDraft(String userId) {
-        Query query = new Query(Criteria.where("userId").is(userId))
-                .with(Sort.by(Sort.Direction.DESC, "updatedAt"))
-                .limit(5);
+        Query query =
+                new Query(Criteria.where("userId").is(userId))
+                        .with(Sort.by(Sort.Direction.DESC, "updatedAt"))
+                        .limit(5);
 
         List<DraftDocument> draftDocuments = mongoTemplate.find(query, DraftDocument.class);
 
@@ -248,8 +262,9 @@ public class DraftRepositoryImpl implements IDraftRepository {
 
     @Override
     public List<DraftEntity> getAllUserDrafts(String userId) {
-        Query query = new Query(Criteria.where("userId").is(userId))
-                .with(Sort.by(Sort.Direction.DESC, "updatedAt"));
+        Query query =
+                new Query(Criteria.where("userId").is(userId))
+                        .with(Sort.by(Sort.Direction.DESC, "updatedAt"));
         List<DraftDocument> draftDocuments = mongoTemplate.find(query, DraftDocument.class);
 
         return draftDocuments.stream().map(draftMapper::toEntity).toList();

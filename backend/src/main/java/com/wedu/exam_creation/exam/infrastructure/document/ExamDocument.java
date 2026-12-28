@@ -1,5 +1,7 @@
 package com.wedu.exam_creation.exam.infrastructure.document;
 
+import java.time.Instant;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -10,16 +12,12 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.mongodb.core.mapping.FieldType;
 
-import java.time.Instant;
-import java.util.List;
-
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Document(collection = "Exams")
 public class ExamDocument {
-    @Id
-    private String id;
+    @Id private String id;
 
     @Field(targetType = FieldType.OBJECT_ID)
     private String userId;
@@ -28,9 +26,7 @@ public class ExamDocument {
     private List<ChapterExamDocument> chapters;
     private List<QuestionExamDocument> questions;
 
-    @CreatedDate
-    private Instant createdAt;
+    @CreatedDate private Instant createdAt;
 
-    @LastModifiedDate
-    private Instant updatedAt;
+    @LastModifiedDate private Instant updatedAt;
 }

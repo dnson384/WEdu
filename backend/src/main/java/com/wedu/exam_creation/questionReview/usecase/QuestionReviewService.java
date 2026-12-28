@@ -2,10 +2,9 @@ package com.wedu.exam_creation.questionReview.usecase;
 
 import com.wedu.exam_creation.common.dto.question.response.QuestionDTO;
 import com.wedu.exam_creation.common.dto.question.response.QuestionReviewStateDTO;
-import org.springframework.stereotype.Service;
-
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Service;
 
 @Service
 public class QuestionReviewService {
@@ -24,8 +23,7 @@ public class QuestionReviewService {
     }
 
     public QuestionReviewStateDTO state(String id) {
-        return states(List.of(id)).getOrDefault(id,
-                new QuestionReviewStateDTO(0, 0, null));
+        return states(List.of(id)).getOrDefault(id, new QuestionReviewStateDTO(0, 0, null));
     }
 
     public void saveCandidate(String id, QuestionDTO candidate, long revision, boolean append) {

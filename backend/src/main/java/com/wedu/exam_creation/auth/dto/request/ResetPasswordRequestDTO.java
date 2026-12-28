@@ -11,19 +11,15 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ResetPasswordRequestDTO {
-    @NotBlank()
-    private String plainToken;
+    @NotBlank() private String plainToken;
 
     @NotBlank()
     @Size(min = 8, max = 32, message = "Mật khẩu phải từ 8-32 ký tự")
-    @Pattern(regexp = "^\\S+$",
-            message = "Mật khẩu không được phép có khoảng trắng")
+    @Pattern(regexp = "^\\S+$", message = "Mật khẩu không được phép có khoảng trắng")
     private String newPassword;
 
     @NotBlank()
     @Size(min = 8, max = 32, message = "Mật khẩu phải từ 8-32 ký tự")
-    @Pattern(regexp = "^\\S+$",
-            message = "Xác nhận mật khẩu không được phép có khoảng trắng")
+    @Pattern(regexp = "^\\S+$", message = "Xác nhận mật khẩu không được phép có khoảng trắng")
     private String confirmNewPassword;
-
 }

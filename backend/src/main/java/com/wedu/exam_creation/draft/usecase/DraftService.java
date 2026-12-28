@@ -24,5 +24,4 @@ public class DraftService {
     public void deleteDraft(String draftId, String userId) {
         repo.deleteDraft(draftId, userId);
     }
-
 }

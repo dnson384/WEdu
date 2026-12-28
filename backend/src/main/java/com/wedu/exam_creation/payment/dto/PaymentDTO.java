@@ -1,15 +1,13 @@
 package com.wedu.exam_creation.payment.dto;
 
+import java.time.Instant;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.Instant;
-import java.util.List;
-
 public final class PaymentDTO {
-    private PaymentDTO() {
-    }
+    private PaymentDTO() {}
 
     @Data
     @NoArgsConstructor

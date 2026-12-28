@@ -2,17 +2,6 @@ package com.wedu.exam_creation.storage.service;
 
 import com.wedu.exam_creation.common.exception.BadRequestException;
 import com.wedu.exam_creation.storage.dto.response.S3ObjectInfo;
-import org.apache.tika.Tika;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.ContentDisposition;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
-import software.amazon.awssdk.core.sync.RequestBody;
-import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.*;
-import software.amazon.awssdk.services.s3.presigner.S3Presigner;
-import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
-
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -23,6 +12,16 @@ import java.util.*;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
 import java.util.zip.ZipInputStream;
+import org.apache.tika.Tika;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ContentDisposition;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.*;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 
 @Service
 public class S3Service {
@@ -45,7 +44,8 @@ public class S3Service {
         this.bucketName = bucketName;
     }
 
-    public String uploadImageFile(MultipartFile file, String folderName, Integer maxSizeMb) throws IOException {
+    public String uploadImageFile(MultipartFile file, String folderName, Integer maxSizeMb)
+            throws IOException {
         validateFileSize(file, maxSizeMb);
         String detectedType;
         try (InputStream input = file.getInputStream()) {
@@ -65,42 +65,45 @@ public class S3Service {
         return uploadMultipartFile(file, folderName, fileName, detectedType);
     }
 
-    public String updateDocumentFile(MultipartFile file, String folderName, Integer maxSizeMb,
-                                     String email) throws IOException {
+    public String updateDocumentFile(
+            MultipartFile file, String folderName, Integer maxSizeMb, String email)
+            throws IOException {
         validateDocumentFile(file, maxSizeMb);
         String originalName = file.getOriginalFilename();
         if (email == null || email.isBlank()) {
             throw new BadRequestException("Lỗi: Thiếu email người tải lên");
         }
         assert originalName != null;
-        return uploadUniqueDocumentFile(file, folderName,
-                email + "-" + normalizeDocumentFileName(originalName));
+        return uploadUniqueDocumentFile(
+                file, folderName, email + "-" + normalizeDocumentFileName(originalName));
     }
 
     public void validateDocumentFile(MultipartFile file, Integer maxSizeMb) throws IOException {
         validateFileSize(file, maxSizeMb);
         String originalName = file.getOriginalFilename();
 
-        if (originalName == null || !originalName.toLowerCase(Locale.ROOT).endsWith(".docx")
+        if (originalName == null
+                || !originalName.toLowerCase(Locale.ROOT).endsWith(".docx")
                 || !isWordDocument(file)) {
             throw new BadRequestException("Lỗi: Chỉ chấp nhận tài liệu Word (.docx)");
         }
     }
 
-    private String uploadUniqueDocumentFile(MultipartFile file, String folderName,
-                                            String fileName) throws IOException {
+    private String uploadUniqueDocumentFile(MultipartFile file, String folderName, String fileName)
+            throws IOException {
         String baseName = fileName.substring(0, fileName.length() - ".docx".length());
         long copyNumber = 0;
         int conflictRetries = 0;
         while (true) {
             String suffix = copyNumber == 0 ? "" : "(" + copyNumber + ")";
             String key = folderName + "/" + baseName + suffix + ".docx";
-            PutObjectRequest request = PutObjectRequest.builder()
-                    .bucket(bucketName)
-                    .key(key)
-                    .contentType(DOCX_CONTENT_TYPE)
-                    .ifNoneMatch("*")
-                    .build();
+            PutObjectRequest request =
+                    PutObjectRequest.builder()
+                            .bucket(bucketName)
+                            .key(key)
+                            .contentType(DOCX_CONTENT_TYPE)
+                            .ifNoneMatch("*")
+                            .build();
 
             // Each attempt needs a fresh stream, including after S3 consumes a failed PUT.
             try (InputStream input = file.getInputStream()) {
@@ -111,7 +114,8 @@ public class S3Service {
                     // The conditional PUT, rather than a separate existence check, claims the name.
                     copyNumber++;
                     conflictRetries = 0;
-                } else if (e.statusCode() == 409 && conflictRetries < MAX_DOCUMENT_CONFLICT_RETRIES) {
+                } else if (e.statusCode() == 409
+                        && conflictRetries < MAX_DOCUMENT_CONFLICT_RETRIES) {
                     conflictRetries++;
                 } else {
                     throw e;
@@ -154,13 +158,18 @@ public class S3Service {
     }
 
     private String normalizeDocumentFileName(String originalName) {
-        String baseName = originalName.substring(
-                Math.max(originalName.lastIndexOf('/'), originalName.lastIndexOf('\\')) + 1);
+        String baseName =
+                originalName.substring(
+                        Math.max(originalName.lastIndexOf('/'), originalName.lastIndexOf('\\'))
+                                + 1);
         baseName = baseName.substring(0, baseName.lastIndexOf('.'));
-        String asciiName = Normalizer.normalize(baseName, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}+", "").replace('đ', 'd').replace('Đ', 'D')
-                .replaceAll("([A-Z])([A-Z][a-z])", "$1 $2")
-                .replaceAll("([a-z0-9])([A-Z])", "$1 $2");
+        String asciiName =
+                Normalizer.normalize(baseName, Normalizer.Form.NFD)
+                        .replaceAll("\\p{M}+", "")
+                        .replace('đ', 'd')
+                        .replace('Đ', 'D')
+                        .replaceAll("([A-Z])([A-Z][a-z])", "$1 $2")
+                        .replaceAll("([a-z0-9])([A-Z])", "$1 $2");
         StringBuilder name = new StringBuilder();
         for (String word : asciiName.split("[^A-Za-z0-9]+")) {
             if (!word.isEmpty()) {
@@ -174,17 +183,20 @@ public class S3Service {
         return name + ".docx";
     }
 
-    private String uploadMultipartFile(MultipartFile file, String folderName, String fileName,
-                                       String contentType) throws IOException {
+    private String uploadMultipartFile(
+            MultipartFile file, String folderName, String fileName, String contentType)
+            throws IOException {
         String s3Key = folderName + "/" + fileName;
-        PutObjectRequest putObjectRequest = PutObjectRequest.builder()
-                .bucket(bucketName)
-                .key(s3Key)
-                .contentType(contentType)
-                .build();
+        PutObjectRequest putObjectRequest =
+                PutObjectRequest.builder()
+                        .bucket(bucketName)
+                        .key(s3Key)
+                        .contentType(contentType)
+                        .build();
 
         try (InputStream input = file.getInputStream()) {
-            s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(input, file.getSize()));
+            s3Client.putObject(
+                    putObjectRequest, RequestBody.fromInputStream(input, file.getSize()));
         }
 
         return s3Key;
@@ -194,10 +206,8 @@ public class S3Service {
         String fileName = UUID.randomUUID() + "_" + file.getName();
         String s3Key = folderName + "/" + fileName;
 
-        PutObjectRequest putObjectRequest = PutObjectRequest.builder()
-                .bucket(bucketName)
-                .key(s3Key)
-                .build();
+        PutObjectRequest putObjectRequest =
+                PutObjectRequest.builder().bucket(bucketName).key(s3Key).build();
 
         s3Client.putObject(putObjectRequest, RequestBody.fromFile(file));
 
@@ -209,10 +219,8 @@ public class S3Service {
             return null;
         }
 
-        GetObjectRequest getObjectRequest = GetObjectRequest.builder()
-                .bucket(bucketName)
-                .key(objectKey)
-                .build();
+        GetObjectRequest getObjectRequest =
+                GetObjectRequest.builder().bucket(bucketName).key(objectKey).build();
 
         return presign(getObjectRequest);
     }
@@ -222,19 +230,19 @@ public class S3Service {
             return;
         }
 
-        s3Client.deleteObject(DeleteObjectRequest.builder().bucket(bucketName).key(objectKey).build());
+        s3Client.deleteObject(
+                DeleteObjectRequest.builder().bucket(bucketName).key(objectKey).build());
     }
 
     public byte[] readDocumentFile(String objectKey) {
-        return s3Client.getObjectAsBytes(GetObjectRequest.builder()
-                .bucket(bucketName).key(objectKey).build()).asByteArray();
+        return s3Client.getObjectAsBytes(
+                        GetObjectRequest.builder().bucket(bucketName).key(objectKey).build())
+                .asByteArray();
     }
 
     public List<S3ObjectInfo> listQuestionFiles(String prefix) {
-        ListObjectsV2Request request = ListObjectsV2Request.builder()
-                .bucket(bucketName)
-                .prefix(prefix + "/")
-                .build();
+        ListObjectsV2Request request =
+                ListObjectsV2Request.builder().bucket(bucketName).prefix(prefix + "/").build();
 
         List<S3ObjectInfo> files = new ArrayList<>();
         ListObjectsV2Response response;
@@ -244,41 +252,48 @@ public class S3Service {
                     .filter(obj -> !obj.key().endsWith("/"))
                     .map(this::toS3ObjectInfo)
                     .forEach(files::add);
-            request = request.toBuilder()
-                    .continuationToken(response.nextContinuationToken())
-                    .build();
+            request =
+                    request.toBuilder().continuationToken(response.nextContinuationToken()).build();
         } while (Boolean.TRUE.equals(response.isTruncated()));
         return files;
     }
 
     private S3ObjectInfo toS3ObjectInfo(S3Object obj) {
-        String fileName = obj.key().contains("/")
-                ? obj.key().substring(obj.key().lastIndexOf('/') + 1)
-                : obj.key();
+        String fileName =
+                obj.key().contains("/")
+                        ? obj.key().substring(obj.key().lastIndexOf('/') + 1)
+                        : obj.key();
 
         return new S3ObjectInfo(
                 obj.key(),
                 fileName,
                 obj.size(),
                 obj.lastModified(),
-                generateDownloadUrl(obj.key(), fileName)
-        );
+                generateDownloadUrl(obj.key(), fileName));
     }
 
     private String generateDownloadUrl(String objectKey, String fileName) {
-        GetObjectRequest request = GetObjectRequest.builder()
-                .bucket(bucketName)
-                .key(objectKey)
-                .responseContentDisposition(ContentDisposition.attachment()
-                        .filename(fileName, StandardCharsets.UTF_8).build().toString())
-                .build();
+        GetObjectRequest request =
+                GetObjectRequest.builder()
+                        .bucket(bucketName)
+                        .key(objectKey)
+                        .responseContentDisposition(
+                                ContentDisposition.attachment()
+                                        .filename(fileName, StandardCharsets.UTF_8)
+                                        .build()
+                                        .toString())
+                        .build();
         return presign(request);
     }
 
     private String presign(GetObjectRequest request) {
-        return s3Presigner.presignGetObject(GetObjectPresignRequest.builder()
-                .signatureDuration(URL_EXPIRATION)
-                .getObjectRequest(request)
-                .build()).url().toString();
+        return s3Presigner
+                .presignGetObject(
+                        GetObjectPresignRequest.builder()
+                                .signatureDuration(URL_EXPIRATION)
+                                .getObjectRequest(request)
+                                .build())
+                .url()
+                .toString();
     }
 }

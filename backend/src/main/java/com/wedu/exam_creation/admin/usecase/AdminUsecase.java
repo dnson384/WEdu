@@ -7,9 +7,8 @@ import com.wedu.exam_creation.common.exception.BadRequestException;
 import com.wedu.exam_creation.common.exception.ForbiddenException;
 import com.wedu.exam_creation.common.exception.NotFoundException;
 import com.wedu.exam_creation.user.usecase.UserService;
-import org.springframework.stereotype.Service;
-
 import java.util.List;
+import org.springframework.stereotype.Service;
 
 @Service
 public class AdminUsecase {
@@ -29,7 +28,8 @@ public class AdminUsecase {
         return userService.findUserByKeyword(keyword);
     }
 
-    public CommonUserResponseDTO updateUserRole(CommonUserResponseAllDTO admin, String userId, String role) {
+    public CommonUserResponseDTO updateUserRole(
+            CommonUserResponseAllDTO admin, String userId, String role) {
         if (userId.equals(admin.getId())) {
             throw new BadRequestException("Không được phép thay đổi quyền của bản thân");
         }

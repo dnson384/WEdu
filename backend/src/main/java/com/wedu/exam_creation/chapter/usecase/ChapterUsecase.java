@@ -4,10 +4,8 @@ import com.wedu.exam_creation.chapter.domain.entity.ChapterEntity;
 import com.wedu.exam_creation.chapter.domain.repository.IChapterRepository;
 import com.wedu.exam_creation.chapter.dto.mapper.ChapterDTOMapper;
 import com.wedu.exam_creation.common.dto.chapter.response.ChapterResponseDTO;
-import org.springframework.stereotype.Service;
-
 import java.util.List;
-
+import org.springframework.stereotype.Service;
 
 @Service
 public class ChapterUsecase {
@@ -21,8 +19,6 @@ public class ChapterUsecase {
 
     public List<ChapterResponseDTO> getAll() {
         List<ChapterEntity> chapterEntitys = repo.getAll();
-        return chapterEntitys.stream()
-                .map(mapper::entityToDTO)
-                .toList();
+        return chapterEntitys.stream().map(mapper::entityToDTO).toList();
     }
 }

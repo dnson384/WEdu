@@ -1,5 +1,8 @@
 package com.wedu.exam_creation.chapter.infrastructure.document;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -9,28 +12,20 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @Document(collection = "Chapters")
 public class ChapterDocument {
-    @Id
-    private String id;
+    @Id private String id;
 
     private String subject;
     private String name;
 
-    @Builder.Default
-    private List<LessonDataDocument> lessons = new ArrayList<>();
+    @Builder.Default private List<LessonDataDocument> lessons = new ArrayList<>();
 
-    @CreatedDate
-    private Instant createAt;
+    @CreatedDate private Instant createAt;
 
-    @LastModifiedDate
-    private Instant updatedAt;
+    @LastModifiedDate private Instant updatedAt;
 }

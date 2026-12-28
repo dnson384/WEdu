@@ -1,5 +1,8 @@
 package com.wedu.exam_creation.draft.infrastructure.document;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -11,18 +14,13 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.mongodb.core.mapping.FieldType;
 
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @Document(collection = "Drafts")
 public class DraftDocument {
-    @Id
-    private String id;
+    @Id private String id;
 
     @Field(targetType = FieldType.OBJECT_ID)
     private String userId;
@@ -30,15 +28,11 @@ public class DraftDocument {
     private String examName;
     private Integer questionsCount;
 
-    @Builder.Default
-    private List<String> questionTypes = new ArrayList<>();
+    @Builder.Default private List<String> questionTypes = new ArrayList<>();
 
-    @Builder.Default
-    private List<ChapterDraftDocument> chapters = new ArrayList<>();
+    @Builder.Default private List<ChapterDraftDocument> chapters = new ArrayList<>();
 
-    @CreatedDate
-    private Instant createdAt;
+    @CreatedDate private Instant createdAt;
 
-    @LastModifiedDate
-    private Instant updatedAt;
+    @LastModifiedDate private Instant updatedAt;
 }
