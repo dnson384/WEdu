@@ -98,6 +98,11 @@ export default function useExamStructure() {
       return;
     }
 
+    if (questionsCount > 100) {
+      setErrorMessage("Tối đa 100 lệnh hỏi");
+      return;
+    }
+
     if (questionTypes.length == 0) {
       setErrorMessage("Phải có ít nhất 1 loại câu hỏi");
       return;

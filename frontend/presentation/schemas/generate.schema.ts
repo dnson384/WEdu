@@ -2,7 +2,10 @@ import { z } from "zod";
 
 export const LessonsPayloadSchema = z.object({
   name: z.string({ error: "Tên bài học không được để trống" }),
-  questionsCount: z.number().min(1, "Số lượng câu hỏi phải lớn hơn 0"),
+  questionsCount: z
+    .number()
+    .min(1, "Số lượng câu hỏi phải lớn hơn 0")
+    .max(100, "Tối đa 100 lệnh hỏi"),
   exerciseTypes: z.array(z.string()).min(1, "Vui lòng chọn ít nhất 1 dạng bài"),
   difficultyLevels: z
     .array(z.string())

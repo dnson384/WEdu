@@ -75,13 +75,19 @@ export default function useAlreadyStructure() {
       return;
     }
 
+    if (questionsCount > 100) {
+      setErrorMessage("Tối đa 100 lệnh hỏi");
+      return;
+    }
+
     if (
       draft.questionsCount < 3 ||
+      draft.questionsCount > 100 ||
       draft.questionTypes.join("|") !==
         ["Nhiều lựa chọn", "Đúng sai", "Trả lời ngắn"].join("|")
     ) {
       setErrorMessage(
-        "Nháp cũ chưa đủ ba loại câu. Vui lòng tạo đề mới từ cấu hình.",
+        "Nháp cũ không hợp lệ (từ 3 đến 100 lệnh hỏi). Vui lòng tạo đề mới từ cấu hình.",
       );
       return;
     }

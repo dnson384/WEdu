@@ -25,7 +25,7 @@ export class PracticeRepositoryImpl implements IPracticeRepository {
         /^(exam\/[^/]+\/attempts|exam-attempts\/[^/]+\/retry-answers)$/.test(
           path.split("?")[0],
         )
-          ? 330000
+          ? 350000
           : 20000,
     });
     return data;
