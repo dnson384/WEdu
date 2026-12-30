@@ -13,7 +13,8 @@ AI_AGENT_MAX_REGEN_ROUNDS_ENV = "AI_AGENT_MAX_REGEN_ROUNDS"
 AI_AGENT_MAX_TOTAL_LLM_CALLS_ENV = "AI_AGENT_MAX_TOTAL_LLM_CALLS"
 AI_AGENT_ANSWER_TIMEOUT_SECONDS_ENV = "AI_AGENT_ANSWER_TIMEOUT_SECONDS"
 AI_AGENT_ANSWER_BATCH_TIMEOUT_SECONDS_ENV = "AI_AGENT_ANSWER_BATCH_TIMEOUT_SECONDS"
-AI_AGENT_ANSWER_MAX_WORKERS_ENV = "AI_AGENT_ANSWER_MAX_WORKERS"
+AI_AGENT_ANSWER_MIN_CALL_SECONDS_ENV = "AI_AGENT_ANSWER_MIN_CALL_SECONDS"
+AI_AGENT_ANSWER_MAX_REGEN_ROUNDS_ENV = "AI_AGENT_ANSWER_MAX_REGEN_ROUNDS"
 AI_AGENT_ANSWER_MAX_TOTAL_LLM_CALLS_ENV = "AI_AGENT_ANSWER_MAX_TOTAL_LLM_CALLS"
 
 
@@ -26,10 +27,11 @@ class Settings:
     timeout_seconds: float
     max_regen_rounds: int
     max_total_llm_calls_per_batch: int
-    answer_timeout_seconds: float = 60.0
-    answer_batch_timeout_seconds: float = 105.0
-    answer_max_workers: int = 8
+    answer_timeout_seconds: float = 120.0
+    answer_batch_timeout_seconds: float = 285.0
+    answer_min_call_seconds: float = 45.0
     answer_max_total_llm_calls: int | None = None
+    answer_max_regen_rounds: int = 3
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -46,12 +48,17 @@ class Settings:
         max_regen_rounds = int(os.environ.get(AI_AGENT_MAX_REGEN_ROUNDS_ENV, "2"))
         max_total_llm_calls = int(os.environ.get(AI_AGENT_MAX_TOTAL_LLM_CALLS_ENV, "30"))
         answer_timeout_seconds = float(
-            os.environ.get(AI_AGENT_ANSWER_TIMEOUT_SECONDS_ENV, "60")
+            os.environ.get(AI_AGENT_ANSWER_TIMEOUT_SECONDS_ENV, "120")
         )
         answer_batch_timeout_seconds = float(
-            os.environ.get(AI_AGENT_ANSWER_BATCH_TIMEOUT_SECONDS_ENV, "105")
+            os.environ.get(AI_AGENT_ANSWER_BATCH_TIMEOUT_SECONDS_ENV, "285")
         )
-        answer_max_workers = int(os.environ.get(AI_AGENT_ANSWER_MAX_WORKERS_ENV, "8"))
+        answer_min_call_seconds = float(
+            os.environ.get(AI_AGENT_ANSWER_MIN_CALL_SECONDS_ENV, "45")
+        )
+        answer_max_regen_rounds = int(
+            os.environ.get(AI_AGENT_ANSWER_MAX_REGEN_ROUNDS_ENV, "3")
+        )
         answer_max_total_llm_calls_env = os.environ.get(
             AI_AGENT_ANSWER_MAX_TOTAL_LLM_CALLS_ENV, ""
         ).strip()
@@ -68,6 +75,7 @@ class Settings:
             max_total_llm_calls_per_batch=max_total_llm_calls,
             answer_timeout_seconds=answer_timeout_seconds,
             answer_batch_timeout_seconds=answer_batch_timeout_seconds,
-            answer_max_workers=answer_max_workers,
+            answer_min_call_seconds=answer_min_call_seconds,
             answer_max_total_llm_calls=answer_max_total_llm_calls,
+            answer_max_regen_rounds=answer_max_regen_rounds,
         )

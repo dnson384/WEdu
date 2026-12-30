@@ -1,6 +1,7 @@
 from app.usecases.answer.dto.generate_answers import (
     AIAnswerDTO,
     AIAnswerItemDTO,
+    AnswerMissingDTO,
     ContentDTO,
     GenerateAnswersRequest,
     GenerateAnswersResponse,
@@ -11,6 +12,7 @@ from app.usecases.answer.dto.generate_answers import (
 __all__ = [
     "AIAnswerDTO",
     "AIAnswerItemDTO",
+    "AnswerMissingDTO",
     "ContentDTO",
     "GenerateAnswerRequestItem",
     "GenerateAnswersRequest",

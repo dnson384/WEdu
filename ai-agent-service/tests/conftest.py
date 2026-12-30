@@ -27,7 +27,7 @@ class FakeAnswerProvider:
         self.calls = 0
         self.seen_feedback: list[dict[str, list[str]]] = []
 
-    def generate_answers(self, *, items, feedback, failure_reasons=None):
+    def generate_chunk(self, *, items, feedback, failure_reasons, remaining_seconds):
         self.calls += 1
         self.seen_feedback.append(dict(feedback))
         if callable(self.responses):

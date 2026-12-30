@@ -48,7 +48,6 @@ def create_ai_router(
         timeout_seconds=settings.answer_timeout_seconds,
         transport=getattr(resolved_provider, "transport", None),
         wall_timeout_seconds=settings.answer_batch_timeout_seconds,
-        max_workers=settings.answer_max_workers,
     )
     policy = AgentPolicy(
         max_regen_rounds=settings.max_regen_rounds,
@@ -57,8 +56,10 @@ def create_ai_router(
     usecase = GenerateMissingQuestionUsecase(provider=resolved_provider, policy=policy)
     answer_usecase = GenerateAnswersUsecase(
         provider=resolved_answer_provider,
-        max_regen_rounds=settings.max_regen_rounds,
+        max_regen_rounds=settings.answer_max_regen_rounds,
         max_total_llm_calls=settings.answer_max_total_llm_calls,
+        wall_timeout_seconds=settings.answer_batch_timeout_seconds,
+        min_call_seconds=settings.answer_min_call_seconds,
     )
 
     @router.post(

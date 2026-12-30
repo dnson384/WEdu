@@ -86,11 +86,19 @@ class AIAnswerItemDTO(BaseModel):
 class GenerateAnswersRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    requests: list[GenerateAnswerRequestItem] = Field(min_length=1, max_length=50)
+    requests: list[GenerateAnswerRequestItem] = Field(min_length=1)
+
+
+class AnswerMissingDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    reason: str
 
 
 class GenerateAnswersResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     answers: list[AIAnswerItemDTO]
+    missing: list[AnswerMissingDTO] = Field(default_factory=list)
     usage: AggregatedUsageDTO | None = None

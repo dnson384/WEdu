@@ -133,7 +133,7 @@ def parse_answer_candidate(item: GenerateAnswerRequestItem, raw: dict[str, Any])
     if raw.get("unanswerable") is True:
         return None, "AI không đủ dữ kiện để giải; cần moderator nhập đáp án"
     try:
-        candidate = AIAnswerDTO.model_validate(raw.get("answer"))
+        candidate = AIAnswerDTO.model_validate(raw)
     except Exception:
         return None, "Đáp án AI không đúng cấu trúc; cần kiểm tra"
     error = validate_answer(item, candidate)
