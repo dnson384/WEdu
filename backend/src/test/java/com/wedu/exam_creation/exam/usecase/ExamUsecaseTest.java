@@ -876,4 +876,25 @@ class ExamUsecaseTest {
         assertThat(saved.getValue().getChapters().get(0).getLessons().get(0))
                 .isEqualTo(snapshot(lesson));
     }
+
+    @Test
+    @DisplayName("trả về BadRequestException khi nháp cũ vượt 100 lệnh hỏi trước khi sinh đề")
+    void test_generateExam_038() {
+        DraftDTO draft =
+                new DraftDTO(
+                        "draft",
+                        "owner",
+                        "Đề",
+                        101,
+                        PracticeModels.TYPES,
+                        List.of(),
+                        timestamp,
+                        timestamp);
+        when(drafts.getDraft("draft", "owner")).thenReturn(draft);
+
+        assertThatThrownBy(() -> usecase.generateExam("draft", "owner", "FREE"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Tối đa 100 lệnh hỏi");
+        verifyNoInteractions(questions, persistence);
+    }
 }

@@ -24,6 +24,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.wedu.exam_creation.ai.domain.entity.AiUsageEntity;
 import com.wedu.exam_creation.ai.dto.AiAgentAnswerGenerationResultDTO;
 import com.wedu.exam_creation.ai.dto.AiAgentAnswerItemDTO;
+import com.wedu.exam_creation.ai.dto.AiAgentAnswerMissingDTO;
 import com.wedu.exam_creation.ai.dto.AiAgentAnswerRequestDTO;
 import com.wedu.exam_creation.ai.dto.AiAgentUsageDTO;
 import com.wedu.exam_creation.ai.infrastructure.AIImageService;
@@ -46,6 +47,7 @@ import com.wedu.exam_creation.practice.domain.PracticeModels.Result;
 import com.wedu.exam_creation.practice.domain.PracticeModels.Score;
 import com.wedu.exam_creation.practice.domain.PracticeProcessingException;
 import com.wedu.exam_creation.practice.domain.QuestionAnswerEntity;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -55,11 +57,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -67,6 +71,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
+import org.springframework.beans.BeanUtils;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Timeout(10)
@@ -227,6 +232,16 @@ class PracticeSubmissionServiceTest {
                 answer.unit(),
                 answer.explanation(),
                 AnswerContentService.content(answer));
+    }
+
+    private AiAgentAnswerItemDTO validItem(String id) {
+        Answer value =
+                PracticeFixtures.answers(false).stream()
+                        .filter(a -> a.getId().equals(id))
+                        .findFirst()
+                        .orElseThrow()
+                        .getAnswer();
+        return new AiAgentAnswerItemDTO(id, generated(value));
     }
 
     private void existing(boolean approved) {
@@ -471,13 +486,17 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi kiểm tra cấu trúc khi AI trả đáp án rỗng mà không đưa vào review")
+    @DisplayName("trả về lỗi chưa đầy đủ khi AI trả đáp án rỗng mà không đưa vào review")
     void test_complete_017() {
         doReturn(new AiAgentAnswerGenerationResultDTO(List.of(), null))
                 .when(aiAgent)
                 .generateAnswers(anyList());
         assertThatThrownBy(() -> service.complete(attempt, false))
-                .isInstanceOf(PracticeProcessingException.class);
+                .isInstanceOf(PracticeProcessingException.class)
+                .satisfies(
+                        failure ->
+                                assertThat(((PracticeProcessingException) failure).getCode())
+                                        .isEqualTo("ANSWER_GENERATION_INCOMPLETE"));
         assertThat(answers.values())
                 .allSatisfy(
                         a -> {
@@ -571,7 +590,7 @@ class PracticeSubmissionServiceTest {
 
     @Test
     @DisplayName(
-            "trả về lỗi không lưu điểm và không lưu partial khi DTO AI chứa ảnh ngoài snapshot")
+            "trả về lỗi chưa đầy đủ và chỉ lưu các đáp án hợp lệ khi DTO AI chứa ảnh ngoài snapshot")
     void test_complete_021() {
         AIAnswerResponseDTO invalid =
                 new AIAnswerResponseDTO(
@@ -587,7 +606,11 @@ class PracticeSubmissionServiceTest {
                                 new VariablesDTO(Map.of(), Map.of("img_0", "media/foreign.png"))));
         doReturn(
                         new AiAgentAnswerGenerationResultDTO(
-                                List.of(new AiAgentAnswerItemDTO("mc", invalid)), null))
+                                List.of(
+                                        new AiAgentAnswerItemDTO("mc", invalid),
+                                        validItem("tf"),
+                                        validItem("short")),
+                                null))
                 .when(aiAgent)
                 .generateAnswers(anyList());
         assertThatThrownBy(() -> service.complete(attempt, false))
@@ -595,14 +618,12 @@ class PracticeSubmissionServiceTest {
                 .satisfies(
                         failure ->
                                 assertThat(((PracticeProcessingException) failure).getCode())
-                                        .isEqualTo("ANSWER_INVALID"));
+                                        .isEqualTo("ANSWER_GENERATION_INCOMPLETE"));
         assertThat(attempt.getResult()).isNull();
-        assertThat(answers.values())
-                .allSatisfy(
-                        a -> {
-                            assertThat(a.getAnswer()).isNull();
-                            assertThat(a.getGenerationStatus()).isEqualTo("FAILED");
-                        });
+        assertThat(answers.get("mc").getAnswer()).isNull();
+        assertThat(answers.get("mc").getGenerationStatus()).isEqualTo("FAILED");
+        assertThat(answers.get("tf").getGenerationStatus()).isEqualTo("READY");
+        assertThat(answers.get("short").getGenerationStatus()).isEqualTo("READY");
     }
 
     @Test
@@ -626,7 +647,7 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi không lưu partial khi AI Agent thiếu đáp án của một câu")
+    @DisplayName("trả về lỗi chưa đầy đủ và lưu đáp án đã có khi AI Agent thiếu một câu")
     void test_complete_023() {
         doAnswer(
                         call -> {
@@ -648,14 +669,15 @@ class PracticeSubmissionServiceTest {
                 .satisfies(
                         failure ->
                                 assertThat(((PracticeProcessingException) failure).getCode())
-                                        .isEqualTo("ANSWER_INVALID"));
-        assertThat(answers.values())
-                .allSatisfy(a -> assertThat(a.getGenerationStatus()).isEqualTo("FAILED"));
+                                        .isEqualTo("ANSWER_GENERATION_INCOMPLETE"));
+        assertThat(answers.get("mc").getGenerationStatus()).isEqualTo("READY");
+        assertThat(answers.get("tf").getGenerationStatus()).isEqualTo("FAILED");
+        assertThat(answers.get("short").getGenerationStatus()).isEqualTo("FAILED");
         assertThat(attempt.getResult()).isNull();
     }
 
     @Test
-    @DisplayName("trả về lỗi không lưu partial khi AI Agent trả trùng ID câu hỏi")
+    @DisplayName("trả về lỗi chưa đầy đủ và bỏ qua ID trùng khi AI Agent trả trùng câu hỏi")
     void test_complete_024() {
         AIAnswerResponseDTO answer = generated(PracticeFixtures.answers(false).get(0).getAnswer());
         doReturn(
@@ -663,7 +685,7 @@ class PracticeSubmissionServiceTest {
                                 List.of(
                                         new AiAgentAnswerItemDTO("mc", answer),
                                         new AiAgentAnswerItemDTO("mc", answer),
-                                        new AiAgentAnswerItemDTO("tf", answer)),
+                                        validItem("tf")),
                                 null))
                 .when(aiAgent)
                 .generateAnswers(anyList());
@@ -672,13 +694,11 @@ class PracticeSubmissionServiceTest {
                 .satisfies(
                         failure ->
                                 assertThat(((PracticeProcessingException) failure).getCode())
-                                        .isEqualTo("ANSWER_INVALID"));
-        assertThat(answers.values())
-                .allSatisfy(
-                        a -> {
-                            assertThat(a.getAnswer()).isNull();
-                            assertThat(a.getGenerationStatus()).isEqualTo("FAILED");
-                        });
+                                        .isEqualTo("ANSWER_GENERATION_INCOMPLETE"));
+        assertThat(answers.get("mc").getGenerationStatus()).isEqualTo("READY");
+        assertThat(answers.get("tf").getGenerationStatus()).isEqualTo("READY");
+        assertThat(answers.get("short").getAnswer()).isNull();
+        assertThat(answers.get("short").getGenerationStatus()).isEqualTo("FAILED");
     }
 
     @Test
@@ -745,6 +765,215 @@ class PracticeSubmissionServiceTest {
         verifyNoInteractions(aiAgent, usage);
         assertThat(answers.values())
                 .allSatisfy(a -> assertThat(a.getGenerationStatus()).isEqualTo("FAILED"));
+    }
+
+    @Test
+    @DisplayName("trả về kết quả khi Future chờ đáp án tối đa 300 giây trong ngân sách request")
+    void test_complete_029() {
+        class RecordingFuture extends FutureTask<AiAgentAnswerGenerationResultDTO> {
+            private long waitedNanos;
+
+            RecordingFuture(Callable<AiAgentAnswerGenerationResultDTO> work) {
+                super(work);
+            }
+
+            @Override
+            public AiAgentAnswerGenerationResultDTO get(long timeout, TimeUnit unit)
+                    throws InterruptedException, ExecutionException, TimeoutException {
+                waitedNanos = unit.toNanos(timeout);
+                return super.get(timeout, unit);
+            }
+        }
+        RecordingFuture[] recorded = new RecordingFuture[1];
+        doAnswer(
+                        call -> {
+                            Callable<AiAgentAnswerGenerationResultDTO> work = call.getArgument(0);
+                            RecordingFuture future = new RecordingFuture(work);
+                            future.run();
+                            recorded[0] = future;
+                            return future;
+                        })
+                .when(executor)
+                .submit(ArgumentMatchers.<Callable<AiAgentAnswerGenerationResultDTO>>any());
+
+        assertThat(service.complete(attempt, false).getResult()).isNotNull();
+        assertThat(recorded[0].waitedNanos).isEqualTo(TimeUnit.SECONDS.toNanos(300));
+    }
+
+    @Test
+    @DisplayName(
+            "trả về kết quả và chỉ gửi câu thiếu ở lượt thử lại khi agent trả partial do timeout")
+    void test_complete_030() {
+        AtomicInteger calls = new AtomicInteger();
+        doAnswer(
+                        call -> {
+                            List<AiAgentAnswerRequestDTO> requests = call.getArgument(0);
+                            if (calls.incrementAndGet() == 1) {
+                                List<AiAgentAnswerItemDTO> items = new ArrayList<>();
+                                List<AiAgentAnswerMissingDTO> missing = new ArrayList<>();
+                                for (AiAgentAnswerRequestDTO request : requests) {
+                                    if ("short".equals(request.id())) {
+                                        missing.add(
+                                                new AiAgentAnswerMissingDTO(
+                                                        "short",
+                                                        "DeepSeek lỗi kết nối/timeout (ReadTimeout)"));
+                                    } else {
+                                        items.add(validItem(request.id()));
+                                    }
+                                }
+                                return new AiAgentAnswerGenerationResultDTO(items, null, missing);
+                            }
+                            List<AiAgentAnswerItemDTO> items = new ArrayList<>();
+                            for (AiAgentAnswerRequestDTO request : requests) {
+                                items.add(validItem(request.id()));
+                            }
+                            return new AiAgentAnswerGenerationResultDTO(items, null, List.of());
+                        })
+                .when(aiAgent)
+                .generateAnswers(anyList());
+
+        assertThatThrownBy(() -> service.complete(attempt, false))
+                .isInstanceOf(PracticeProcessingException.class)
+                .satisfies(
+                        failure ->
+                                assertThat(((PracticeProcessingException) failure).getCode())
+                                        .isEqualTo("ANSWER_GENERATION_INCOMPLETE"));
+        assertThat(attempt.getStatus()).isEqualTo("WAITING_ANSWERS");
+        assertThat(attempt.getResult()).isNull();
+        assertThat(answers.get("mc").getGenerationStatus()).isEqualTo("READY");
+        assertThat(answers.get("tf").getGenerationStatus()).isEqualTo("READY");
+        assertThat(answers.get("short").getAnswer()).isNull();
+        assertThat(answers.get("short").getGenerationStatus()).isEqualTo("UNKNOWN");
+        assertThat(answers.get("short").getMessage()).contains("Đã tạo một phần");
+        assertThat(answers.get("short").getMessage()).doesNotContain("DeepSeek", "ReadTimeout");
+
+        assertThat(service.complete(attempt, true).getResult()).isNotNull();
+        ArgumentCaptor<List<AiAgentAnswerRequestDTO>> captor = answerRequestsCaptor();
+        verify(aiAgent, times(2)).generateAnswers(captor.capture());
+        assertThat(captor.getAllValues().get(0)).hasSize(3);
+        assertThat(captor.getAllValues().get(1))
+                .extracting(AiAgentAnswerRequestDTO::id)
+                .containsExactly("short");
+        assertThat(answers.values())
+                .allSatisfy(a -> assertThat(a.getGenerationStatus()).isEqualTo("READY"));
+    }
+
+    @Test
+    @DisplayName("trả về lỗi chưa đầy đủ và phân loại UNKNOWN/FAILED theo lý do thiếu đáp án")
+    void test_complete_031() {
+        doReturn(
+                        new AiAgentAnswerGenerationResultDTO(
+                                List.of(),
+                                null,
+                                List.of(
+                                        new AiAgentAnswerMissingDTO(
+                                                "mc", "Hết ngân sách wall-clock của batch"),
+                                        new AiAgentAnswerMissingDTO(
+                                                "tf", "DeepSeek trả HTTP 502"))))
+                .when(aiAgent)
+                .generateAnswers(anyList());
+
+        assertThatThrownBy(() -> service.complete(attempt, false))
+                .isInstanceOf(PracticeProcessingException.class)
+                .satisfies(
+                        failure -> {
+                            PracticeProcessingException known =
+                                    (PracticeProcessingException) failure;
+                            assertThat(known.getCode()).isEqualTo("ANSWER_GENERATION_INCOMPLETE");
+                            assertThat(known.getMessage()).contains("Đã tạo một phần");
+                            assertThat(known.getMessage()).doesNotContain("wall-clock", "HTTP 502");
+                        });
+        assertThat(answers.get("mc").getGenerationStatus()).isEqualTo("UNKNOWN");
+        assertThat(answers.get("tf").getGenerationStatus()).isEqualTo("FAILED");
+        assertThat(answers.get("short").getGenerationStatus()).isEqualTo("FAILED");
+        assertThat(attempt.getStatus()).isEqualTo("WAITING_ANSWERS");
+        assertThat(attempt.getResult()).isNull();
+    }
+
+    @Test
+    @DisplayName("trả về kết quả đầy đủ và bỏ qua ID lạ/trùng từ agent không làm mất đáp án hợp lệ")
+    void test_complete_032() {
+        doReturn(
+                        new AiAgentAnswerGenerationResultDTO(
+                                List.of(
+                                        validItem("mc"),
+                                        validItem("mc"),
+                                        validItem("mc"),
+                                        validItem("tf"),
+                                        validItem("short")),
+                                null,
+                                List.of(
+                                        new AiAgentAnswerMissingDTO("mc", "DeepSeek trả HTTP 502"),
+                                        new AiAgentAnswerMissingDTO("q9", "AI thiếu đáp án"))))
+                .when(aiAgent)
+                .generateAnswers(anyList());
+
+        assertThat(service.complete(attempt, false).getResult()).isNotNull();
+        assertThat(answers.values())
+                .allSatisfy(a -> assertThat(a.getGenerationStatus()).isEqualTo("READY"));
+    }
+
+    @Test
+    @DisplayName(
+            "trả về kết quả chấm điểm khi entity đang claim chưa có updatedAt nhưng bản lưu đã có")
+    void test_complete_033() {
+        doAnswer(
+                        call -> {
+                            String id = call.getArgument(0);
+                            QuestionAnswerEntity claimed = answers.get(id);
+                            QuestionAnswerEntity persisted = new QuestionAnswerEntity();
+                            BeanUtils.copyProperties(claimed, persisted);
+                            Answer value = call.getArgument(2);
+                            persisted.setAnswer(value);
+                            persisted.setGenerationStatus(call.getArgument(3));
+                            persisted.setMessage(call.getArgument(4));
+                            persisted.setStatus(value == null ? null : "PENDING_REVIEW");
+                            persisted.setGeneratedAt(value == null ? null : clock.instant());
+                            persisted.setUpdatedAt(clock.instant());
+                            persisted.setClaimToken(null);
+                            answers.put(id, persisted);
+                            return null;
+                        })
+                .when(repo)
+                .finishAnswer(anyString(), anyString(), any(), anyString(), any());
+
+        ExamAttemptEntity result = service.complete(attempt, false);
+
+        assertThat(result.getResult()).isNotNull();
+        assertThat(result.getResult().scores()).hasSize(3);
+        assertThat(result.getResult().total()).isEqualByComparingTo(new BigDecimal("10"));
+        assertThat(result.getStatus()).isEqualTo("PROVISIONAL");
+        assertThat(answers.values())
+                .allSatisfy(a -> assertThat(a.getUpdatedAt()).isEqualTo(clock.instant()));
+    }
+
+    @Test
+    @DisplayName("trả về lỗi đọc đáp án có kiểm soát khi bản lưu vừa tạo không đọc lại được")
+    void test_complete_034() {
+        when(repo.findAnswer(anyString()))
+                .thenAnswer(
+                        call -> {
+                            String id = call.getArgument(0, String.class);
+                            QuestionAnswerEntity answer = answers.get(id);
+                            if ("short".equals(id)
+                                    && answer != null
+                                    && "READY".equals(answer.getGenerationStatus())) return null;
+                            return answer;
+                        });
+
+        assertThatThrownBy(() -> service.complete(attempt, false))
+                .isInstanceOf(PracticeProcessingException.class)
+                .satisfies(
+                        failure -> {
+                            PracticeProcessingException known =
+                                    (PracticeProcessingException) failure;
+                            assertThat(known.getCode()).isEqualTo("ANSWER_UNAVAILABLE");
+                            assertThat(known.getMessage()).contains("Chưa thể đọc đáp án");
+                        });
+        assertThat(attempt.getStatus()).isEqualTo("WAITING_ANSWERS");
+        assertThat(attempt.getResult()).isNull();
+        assertThat(answers.get("short").getGenerationStatus()).isEqualTo("READY");
+        assertThat(answers.get("short").getUpdatedAt()).isEqualTo(clock.instant());
     }
 
     @SuppressWarnings("unchecked")

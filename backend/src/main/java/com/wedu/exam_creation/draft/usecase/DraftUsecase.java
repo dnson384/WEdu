@@ -51,6 +51,9 @@ public class DraftUsecase {
                 || payload.getExamName().isBlank()) {
             throw new BadRequestException("Cần tên đề và ít nhất 3 lệnh hỏi");
         }
+        if (payload.getQuestionsCount() > 100) {
+            throw new BadRequestException("Tối đa 100 lệnh hỏi");
+        }
         DraftEntity payloadDomain =
                 new DraftEntity(
                         null,

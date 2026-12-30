@@ -44,7 +44,7 @@ class AiAgentAnswerGenerationAdapterTest {
     void setup() {
         properties.setBaseUrl("https://agent.invalid");
         properties.setInternalApiKey("secret-key");
-        properties.setAnswerTimeoutSeconds(110);
+        properties.setAnswerTimeoutSeconds(300);
         adapter = new AiAgentAnswerGenerationAdapter(properties, builder.build());
         logs = new ListAppender<>();
         logs.start();
@@ -115,6 +115,7 @@ class AiAgentAnswerGenerationAdapterTest {
         assertThat(result.answers().get(0).answer().choice()).isEqualTo(1);
         assertThat(result.usage().getTotalTokens()).isEqualTo(30);
         assertThat(result.usage().getLlmCalls()).isEqualTo(1);
+        assertThat(result.missing()).isEmpty();
         server.verify();
     }
 
@@ -208,6 +209,52 @@ class AiAgentAnswerGenerationAdapterTest {
                 .contains("HTTP 502")
                 .contains("body không phải JSON contract")
                 .doesNotContain("upstream proxy secret");
+        server.verify();
+    }
+
+    @Test
+    @DisplayName("trả về cả answers và missing khi agent trả 200 một phần")
+    void test_generateAnswers_007() {
+        server.expect(requestTo("https://agent.invalid/ai/generate-answers"))
+                .andRespond(
+                        withSuccess(
+                                """
+                                {
+                                  "answers": [
+                                    {
+                                      "id": "q1",
+                                      "answer": {
+                                        "choice": 1,
+                                        "content": {
+                                          "template": "Chọn <math_0>",
+                                          "variables": {"math": {"math_0": "F=ma"}, "image": {}}
+                                        }
+                                      }
+                                    }
+                                  ],
+                                  "missing": [
+                                    {"id": "q2", "reason": "Hết ngân sách wall-clock của batch"}
+                                  ],
+                                  "usage": {
+                                    "model": "deepseek-flash",
+                                    "promptTokens": 10,
+                                    "completionTokens": 20,
+                                    "totalTokens": 30,
+                                    "cacheHitTokens": 1,
+                                    "llmCalls": 1
+                                  }
+                                }
+                                """,
+                                MediaType.APPLICATION_JSON));
+
+        AiAgentAnswerGenerationResultDTO result = adapter.generateAnswers(requests());
+
+        assertThat(result.answers()).hasSize(1);
+        assertThat(result.answers().get(0).id()).isEqualTo("q1");
+        assertThat(result.missing()).hasSize(1);
+        assertThat(result.missing().get(0).id()).isEqualTo("q2");
+        assertThat(result.missing().get(0).reason()).contains("wall-clock");
+        assertThat(result.usage().getTotalTokens()).isEqualTo(30);
         server.verify();
     }
 }

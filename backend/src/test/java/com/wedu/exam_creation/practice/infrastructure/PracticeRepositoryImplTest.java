@@ -455,4 +455,19 @@ class PracticeRepositoryImplTest {
         assertThat(repo.findAttempt("owner", "attempt").getResult()).isEqualTo(result);
         verify(mongo, never()).findById(any(), any(Class.class));
     }
+
+    @Test
+    @DisplayName("trả về lease 360 giây khi claim đáp án để đủ thời gian chờ batch AI")
+    void test_claimAnswer_024() {
+        repo.claimAnswer("q", Instant.EPOCH);
+        ArgumentCaptor<Update> update = ArgumentCaptor.forClass(Update.class);
+        verify(mongo)
+                .findAndModify(
+                        any(Query.class),
+                        update.capture(),
+                        any(),
+                        eq(QuestionAnswerDocument.class));
+        assertThat(update.getValue().getUpdateObject().get("$set", Document.class))
+                .containsEntry("claimExpiresAt", Instant.EPOCH.plusSeconds(360));
+    }
 }

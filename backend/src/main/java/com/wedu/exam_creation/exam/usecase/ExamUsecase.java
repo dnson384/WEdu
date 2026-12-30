@@ -84,6 +84,9 @@ public class ExamUsecase {
             throw new BadRequestException(
                     "Nháp cũ chưa đủ ba loại câu. Vui lòng tạo lại cấu hình đề");
         }
+        if (draft.getQuestionsCount() > 100) {
+            throw new BadRequestException("Tối đa 100 lệnh hỏi");
+        }
 
         MatrixAllocation.validateMatrix(
                 draft.getChapters(), draft.getQuestionTypes(), draft.getQuestionsCount(), true);

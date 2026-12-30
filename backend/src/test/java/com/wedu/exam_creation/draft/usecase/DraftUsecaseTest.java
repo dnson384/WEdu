@@ -601,4 +601,25 @@ class DraftUsecaseTest {
         verify(util, never()).generateMatrixDetails(anyList(), anyList());
         verify(repo, never()).updateMatrixDetails(anyList());
     }
+
+    @Test
+    @DisplayName("trả về BadRequestException khi tạo đề vượt 100 lệnh hỏi")
+    void test_createDraft_036() {
+        assertThatThrownBy(
+                        () ->
+                                usecase.createDraft(
+                                        new CreateDraftDTO(101, "Đề", List.of()), "owner"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Tối đa 100 lệnh hỏi");
+        verifyNoInteractions(repo);
+    }
+
+    @Test
+    @DisplayName("trả về id đề khi tạo đề đúng trần 100 lệnh hỏi")
+    void test_createDraft_037() {
+        when(repo.createDraft(any())).thenReturn("draft");
+        assertThat(usecase.createDraft(new CreateDraftDTO(100, "Đề", List.of()), "owner"))
+                .isEqualTo("draft");
+        verify(repo).createDraft(any());
+    }
 }

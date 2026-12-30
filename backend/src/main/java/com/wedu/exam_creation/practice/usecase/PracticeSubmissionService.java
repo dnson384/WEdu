@@ -3,6 +3,7 @@ package com.wedu.exam_creation.practice.usecase;
 import com.wedu.exam_creation.ai.domain.entity.AiUsageEntity;
 import com.wedu.exam_creation.ai.dto.AiAgentAnswerGenerationResultDTO;
 import com.wedu.exam_creation.ai.dto.AiAgentAnswerItemDTO;
+import com.wedu.exam_creation.ai.dto.AiAgentAnswerMissingDTO;
 import com.wedu.exam_creation.ai.dto.AiAgentAnswerRequestDTO;
 import com.wedu.exam_creation.ai.dto.AiAgentUsageDTO;
 import com.wedu.exam_creation.ai.infrastructure.AIImageService;
@@ -27,6 +28,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -50,10 +52,13 @@ import org.springframework.web.client.RestClientResponseException;
 @Service
 public class PracticeSubmissionService {
     private static final Logger LOG = LoggerFactory.getLogger(PracticeSubmissionService.class);
-    private static final long REQUEST_NANOS = TimeUnit.MINUTES.toNanos(5);
-    private static final long ANSWER_NANOS = TimeUnit.SECONDS.toNanos(120);
+    private static final long REQUEST_NANOS = TimeUnit.SECONDS.toNanos(340);
+    private static final long ANSWER_NANOS = TimeUnit.SECONDS.toNanos(300);
     private static final int MAX_IMAGES_PER_QUESTION = 12;
     private static final int MAX_ENCODED_IMAGE_SIZE = 24 * 1024 * 1024;
+    private static final int MAX_LOGGED_MISSING_REASON_LENGTH = 200;
+    private static final String INCOMPLETE_MESSAGE =
+            "Đã tạo một phần đáp án; bạn có thể chọn thử lại để tạo các câu còn thiếu. Bài đã được lưu.";
     private final IPracticeRepository repo;
     private final AiAgentAnswerGenerationAdapter aiAgent;
     private final AIImageService images;
@@ -313,53 +318,96 @@ public class PracticeSubmissionService {
                 usageDTO == null ? null : usageDTO.getTotalTokens(),
                 usageDTO == null ? null : usageDTO.getCacheHitTokens());
         Map<String, Answer> validated = new LinkedHashMap<>();
-        try {
-            if (response == null
-                    || response.answers() == null
-                    || response.answers().size() != claimed.size())
-                throw new BadRequestException("AI Agent trả thiếu hoặc thừa đáp án");
-            Set<String> seen = new HashSet<>();
-            for (AiAgentAnswerItemDTO item : response.answers()) {
-                if (item == null
-                        || item.id() == null
-                        || !claimed.containsKey(item.id())
-                        || !seen.add(item.id())
-                        || item.answer() == null)
-                    throw new BadRequestException("AI Agent trả đáp án không khớp câu hỏi");
-                AIAnswerResponseDTO dto = item.answer();
-                Answer value =
-                        new Answer(
-                                dto.choice(),
-                                dto.statements(),
-                                dto.accepted(),
-                                dto.numericValue(),
-                                dto.tolerance(),
-                                dto.unit(),
-                                dto.explanation(),
-                                dto.content());
-                rules.validateGeneratedAnswer(byId.get(item.id()), value);
-                validated.put(item.id(), value);
+        Map<String, String> missingReasons = new LinkedHashMap<>();
+        if (response != null) {
+            if (response.answers() != null) {
+                Set<String> seen = new HashSet<>();
+                for (AiAgentAnswerItemDTO item : response.answers()) {
+                    if (item == null
+                            || item.id() == null
+                            || !claimed.containsKey(item.id())
+                            || !seen.add(item.id())
+                            || item.answer() == null) continue;
+                    try {
+                        AIAnswerResponseDTO dto = item.answer();
+                        Answer value =
+                                new Answer(
+                                        dto.choice(),
+                                        dto.statements(),
+                                        dto.accepted(),
+                                        dto.numericValue(),
+                                        dto.tolerance(),
+                                        dto.unit(),
+                                        dto.explanation(),
+                                        dto.content());
+                        rules.validateGeneratedAnswer(byId.get(item.id()), value);
+                        validated.put(item.id(), value);
+                    } catch (RuntimeException invalid) {
+                        missingReasons.put(item.id(), "Đáp án AI không đúng cấu trúc");
+                    }
+                }
             }
-        } catch (BadRequestException invalid) {
-            throw failAll(claimed, attemptId, "FAILED", "ANSWER_INVALID", invalid.getMessage());
-        } catch (RuntimeException invalid) {
-            throw failAll(
-                    claimed,
-                    attemptId,
-                    "FAILED",
-                    "ANSWER_INVALID",
-                    "Đáp án AI không đúng cấu trúc; cần kiểm tra");
+            if (response.missing() != null) {
+                for (AiAgentAnswerMissingDTO item : response.missing()) {
+                    if (item == null
+                            || item.id() == null
+                            || !claimed.containsKey(item.id())
+                            || validated.containsKey(item.id())) continue;
+                    missingReasons.putIfAbsent(item.id(), item.reason());
+                }
+            }
         }
         for (Map.Entry<String, Answer> entry : validated.entrySet()) {
             QuestionAnswerEntity answer = claimed.get(entry.getKey());
             repo.finishAnswer(
                     answer.getId(), answer.getClaimToken(), entry.getValue(), "READY", null);
-            answer.setAnswer(entry.getValue());
-            answer.setGenerationStatus("READY");
-            answer.setStatus("PENDING_REVIEW");
-            answer.setClaimToken(null);
-            ready.put(entry.getKey(), answer);
         }
+        for (String id : validated.keySet()) {
+            QuestionAnswerEntity persisted = repo.findAnswer(id);
+            if (persisted == null
+                    || persisted.getAnswer() == null
+                    || !"READY".equals(persisted.getGenerationStatus())
+                    || persisted.getUpdatedAt() == null) {
+                throw failure(
+                        attemptId, "ANSWER_UNAVAILABLE", "Chưa thể đọc đáp án. Bài đã được lưu.");
+            }
+            ready.put(id, persisted);
+        }
+        List<String> missingIds = new ArrayList<>();
+        for (String id : claimed.keySet()) {
+            if (validated.containsKey(id)) continue;
+            missingIds.add(id);
+            String reason = missingReasons.get(id);
+            String state = uncertainReason(reason) ? "UNKNOWN" : "FAILED";
+            QuestionAnswerEntity answer = claimed.get(id);
+            repo.finishAnswer(
+                    answer.getId(), answer.getClaimToken(), null, state, INCOMPLETE_MESSAGE);
+            LOG.warn(
+                    "Không tạo được đáp án cho câu {}; trạng thái {}, lý do: {}",
+                    id,
+                    state,
+                    truncateReason(reason));
+        }
+        if (!missingIds.isEmpty()) {
+            throw failure(attemptId, "ANSWER_GENERATION_INCOMPLETE", INCOMPLETE_MESSAGE);
+        }
+    }
+
+    private static boolean uncertainReason(String reason) {
+        if (reason == null) return false;
+        String lower = reason.toLowerCase(Locale.ROOT);
+        return lower.contains("timeout")
+                || lower.contains("wall-clock")
+                || lower.contains("kết nối")
+                || lower.contains("gián đoạn");
+    }
+
+    private static String truncateReason(String reason) {
+        if (reason == null || reason.isBlank()) return "không rõ";
+        String clean = reason.replaceAll("\\s+", " ").trim();
+        return clean.length() <= MAX_LOGGED_MISSING_REASON_LENGTH
+                ? clean
+                : clean.substring(0, MAX_LOGGED_MISSING_REASON_LENGTH) + "...";
     }
 
     private List<AiAgentAnswerRequestDTO> buildRequests(

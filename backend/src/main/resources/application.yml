@@ -65,7 +65,7 @@ ai:
     base-url: "${AI_AGENT_BASE_URL}"
     internal-api-key: ${AI_AGENT_INTERNAL_API_KEY}
     timeout-seconds: 120
-    answer-timeout-seconds: 110
+    answer-timeout-seconds: 300
   pricing:
     version: deepseek-2026-11-01-peak-usd
     models:
