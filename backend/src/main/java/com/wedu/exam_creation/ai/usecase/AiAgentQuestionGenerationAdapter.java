@@ -14,12 +14,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 @Slf4j
 @Service
 public class AiAgentQuestionGenerationAdapter {
     static final String INTERNAL_API_KEY_HEADER = "X-Internal-Api-Key";
+    private static final int CONNECT_TIMEOUT_MILLIS = 5000;
 
     private final AiAgentProperties properties;
     private final RestClient restClient;
@@ -36,8 +39,8 @@ public class AiAgentQuestionGenerationAdapter {
 
     private static RestClient buildClient(AiAgentProperties properties) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(CONNECT_TIMEOUT_MILLIS);
         int timeoutMillis = Math.max(1, properties.getTimeoutSeconds()) * 1000;
-        factory.setConnectTimeout(timeoutMillis);
         factory.setReadTimeout(timeoutMillis);
         return RestClient.builder().requestFactory(factory).build();
     }
@@ -64,9 +67,22 @@ public class AiAgentQuestionGenerationAdapter {
                             .body(Map.of("requests", requests))
                             .retrieve()
                             .body(AIListQuestionsResponseDTO.class);
+        } catch (RestClientResponseException failure) {
+            log.warn(
+                    "Không thể gọi AI Agent sinh câu hỏi; HTTP {}, chi tiết: {}",
+                    failure.getStatusCode().value(),
+                    AiAgentErrorBodyFormatter.describe(failure));
+            throw new AIGenerationException("Không thể gọi dịch vụ sinh câu hỏi");
+        } catch (ResourceAccessException failure) {
+            String cause =
+                    failure.getCause() == null
+                            ? failure.getClass().getSimpleName()
+                            : failure.getCause().getClass().getSimpleName();
+            log.warn("Không thể gọi AI Agent sinh câu hỏi; lỗi kết nối/timeout: {}", cause);
+            throw new AIGenerationException("Không thể gọi dịch vụ sinh câu hỏi");
         } catch (Exception failure) {
             log.warn(
-                    "Không thể gọi AI Agent service; loại lỗi: {}",
+                    "Không thể gọi AI Agent sinh câu hỏi; loại lỗi: {}",
                     failure.getClass().getSimpleName());
             throw new AIGenerationException("Không thể gọi dịch vụ sinh câu hỏi");
         }

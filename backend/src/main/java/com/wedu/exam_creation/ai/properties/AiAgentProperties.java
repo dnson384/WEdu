@@ -10,6 +10,6 @@ import org.springframework.context.annotation.Configuration;
 public class AiAgentProperties {
     private String baseUrl;
     private String internalApiKey;
-    private int timeoutSeconds = 120;
+    private int timeoutSeconds = 300;
     private int answerTimeoutSeconds = 110;
 }
