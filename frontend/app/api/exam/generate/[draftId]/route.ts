@@ -3,6 +3,8 @@ import { ExamsRepositoryImpl } from "@/infrastructure/repositories/ExamsReposito
 import { isAxiosError } from "axios";
 import { NextRequest, NextResponse } from "next/server";
 
+export const maxDuration = 360;
+
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ draftId: string }> },

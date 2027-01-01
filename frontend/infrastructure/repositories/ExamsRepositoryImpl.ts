@@ -27,6 +27,7 @@ export class ExamsRepositoryImpl implements IExamsRepository {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
+        timeout: 350000,
       },
     );
     return data;
