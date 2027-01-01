@@ -52,7 +52,7 @@ Không đổi HTTP frontend/backend. AIAnswerGenerationService.generate(Generate
 
 DTO nội bộ không thay thế PracticeModels.Answer hoặc PracticeDTOs của API công khai. PracticeSubmissionService map ở boundary; PracticeRules.validateGeneratedAnswer giữ kiểm đáp án theo loại và ảnh đúng snapshot trước ghi DB. [Sources/tests](ai-answer-module-refactor-report.md).
 
-**Cập nhật 2026-12-28:** luồng submit/retry sinh đáp án đã chuyển sang `AiAgentAnswerRequestDTO`/`POST /ai/generate-answers` [mục 2026-12-28](#endpoint-ai-agent-sinh-đáp-án--2026-12-28); `AIAnswerGenerationService.request` giữ lại cho chấm trả lời ngắn, `generate()` không còn được submit gọi.
+**Cập nhật 2026-12-28:** luồng submit/retry sinh đáp án đã chuyển sang `AiAgentAnswerRequestDTO`/`POST /ai/generate-answers` [mục 2026-12-28](#endpoint-ai-agent-sinh-đáp-án--2026-12-28); `AIAnswerGenerationService.request` giữ lại cho chấm trả lời ngắn, `generate()` không còn được submit gọi (đã xóa khỏi source 2026-12-31; DTO `GenerateAnswerRequestDTO`/`AIAnswerResponseDTO` vẫn dùng chung).
 
 ## Contract nội dung đáp án — 2026-11-29
 

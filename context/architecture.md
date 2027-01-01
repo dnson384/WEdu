@@ -46,7 +46,7 @@ PracticeSubmissionService chuyển snapshot Question thành GenerateAnswerReques
 
 Sau Future, practice map DTO thành Answer và gọi PracticeRules.validateGeneratedAnswer: yêu cầu content, kiểm đáp án theo loại/template/variables và ảnh thuộc snapshot. Chỉ sau validation mới finishAnswer/grade/finishAttempt. Không thay transaction boundary NOT_SUPPORTED, các guard/token/revision hoặc dữ liệu lưu. Prompt/request provider có cùng fields trước đây. [Report/tests](ai-answer-module-refactor-report.md).
 
-**Cập nhật 2026-12-28:** sinh đáp án submit/retry chuyển sang [ai-agent-service](#chuyển-sinh-đáp-án-sang-ai-agent-service--2026-12-28); PracticeSubmissionService gửi một batch `AiAgentAnswerRequestDTO` kèm `imageDataUrls`, không còn gọi `AIAnswerGenerationService.generate`. `AIAnswerGenerationService.request` vẫn dùng chung cho `AIShortAnswerGradingService`.
+**Cập nhật 2026-12-28:** sinh đáp án submit/retry chuyển sang [ai-agent-service](#chuyển-sinh-đáp-án-sang-ai-agent-service--2026-12-28); PracticeSubmissionService gửi một batch `AiAgentAnswerRequestDTO` kèm `imageDataUrls`, không còn gọi `AIAnswerGenerationService.generate`. `AIAnswerGenerationService.request` vẫn dùng chung cho `AIShortAnswerGradingService`; `generate()` đã bị xóa 2026-12-31.
 
 ## Nội dung đáp án dùng chung cấu trúc câu hỏi — 2026-11-29
 

@@ -1,5 +1,13 @@
 # Source catalogue WEdu
 
+## Dọn `AIAnswerGenerationService.generate` — 2026-12-31
+
+| File | Symbol / nội dung |
+| --- | --- |
+| [ai/usecase/AIAnswerGenerationService.java](../backend/src/main/java/com/wedu/exam_creation/ai/usecase/AIAnswerGenerationService.java) | Xóa `generate(GenerateAnswerRequestDTO)` và import `GenerateAnswerRequestDTO`, `AIAnswerResponseDTO`; giữ `request(String, String, List<ContentDTO>)` cho `AIShortAnswerGradingService.grade`. |
+| [ai/usecase/AIAnswerGenerationServiceTest.java](../backend/src/test/java/com/wedu/exam_creation/ai/usecase/AIAnswerGenerationServiceTest.java) | Thay `test_generate_001..009` bằng `test_request_001..008` (JSON hợp lệ, ảnh data URL, >12 ảnh, >24 MiB, JSON sai, `finish_reason=length`, timeout, lỗi ảnh S3). |
+| [ai/usecase/AIQuestionGenerationService.java](../backend/src/main/java/com/wedu/exam_creation/ai/usecase/AIQuestionGenerationService.java), [moderator/usecase/ReviewPendingQuestionUsecase.java](../backend/src/main/java/com/wedu/exam_creation/moderator/usecase/ReviewPendingQuestionUsecase.java) | Giữ nguyên: `generateQuestions` vẫn được `ReviewPendingQuestionUsecase.reject` gọi khi sinh lại câu chờ duyệt. |
+
 ## Tối ưu batch sinh đáp án: chunk 5 câu, trần 100 lệnh hỏi và partial retry (B2) — 2026-12-29 / 2026-12-30
 
 | File | Symbol / nội dung |
