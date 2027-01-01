@@ -1,5 +1,13 @@
 # WEdu Development Decisions
 
+## Tối ưu sinh câu hỏi thiếu chunk/parallel/regenerate và chuỗi timeout — 2027-01-01
+
+User duyệt **phương án A** và yêu cầu cập nhật luôn timeout sau lỗi `502` khi sinh câu hỏi thiếu:
+
+- Chỉ tối ưu nội bộ `ai-agent-service` theo kiến trúc của sinh đáp án: chia slot theo chunk ≤5, worker động `(3, 5, 7, 10)` theo `ceil(chunks/workers) * (120 * 2 + 45) <= 285`, mỗi vòng 1 call sinh câu/chunk + 1 call blind-solve gom cả chunk, regen riêng từng slot tối đa `3` vòng (1 sinh + 3 regen) với reason cụ thể cuối cùng, call cap động `chunks * 2 * (1 + max_regen_rounds)`. Giữ nguyên contract thành công `questions + usage`, fail-fast `502` có cấu trúc, **không trả partial**, không đổi HTTP route/DTO public của backend, không lưu DB/schema hay retry semantics; backend vẫn `AiUsageService.begin/complete` một lần/batch và `validateGeneratedQuestions`.
+- Bổ sung env `AI_AGENT_QUESTION_TIMEOUT_SECONDS=120` (per call), `AI_AGENT_QUESTION_BATCH_TIMEOUT_SECONDS=285` (wall guard), `AI_AGENT_QUESTION_MIN_CALL_SECONDS=45`, `AI_AGENT_QUESTION_MAX_REGEN_ROUNDS=3`, `AI_AGENT_QUESTION_MAX_TOTAL_LLM_CALLS` (unset → động). Legacy `AI_AGENT_TIMEOUT_SECONDS=30`, `AI_AGENT_MAX_REGEN_ROUNDS=2`, `AI_AGENT_MAX_TOTAL_LLM_CALLS=30` vẫn đọc trong `Settings` để tương thích (timeout 30s còn dùng cho chấm trả lời ngắn) nhưng endpoint sinh câu dùng bộ `AI_AGENT_QUESTION_*`.
+- Chuỗi timeout đã duyệt: agent wall `285s` → Java `ai.agent.timeout-seconds: 300` (connect `5s`/read `300s`) → BFF Axios `350000ms` → Next route `maxDuration=360`. Backend dùng chung `AiAgentErrorBodyFormatter` để log an toàn `detail.message` + tối đa 5 `missing[].reason` (≤200 ký tự), không log secret/prompt/HTML. Không đổi frontend UI hay schema MongoDB. [Contract](../ai-agent-service/docs/contracts/generate-missing-question.md), [trạng thái](current-status.md#tối-ưu-sinh-câu-hỏi-thiếu-chunkparallelregenerate-và-chuỗi-timeout--2027-01-01).
+
 ## 3 vòng regenerate riêng cho từng câu đáp án — 2026-12-30
 
 User duyệt phương án 1 (1 lần sinh đầu + 3 lần regen/câu = tối đa 4 lần thử/câu) sau khi một đề phải sinh lại 4 lần mới đủ đáp án; thay cho giới hạn 2 vòng/chunk trước đó:
