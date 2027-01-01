@@ -9,9 +9,7 @@ from fastapi.testclient import TestClient
 from app.config.settings import Settings
 from app.main import create_app
 from app.usecases.generation.dto.generate_missing_question import (
-    AIListQuestionsResponse,
     AIQuestionResponse,
-    AggregatedUsageDTO,
     ContentDTO,
     VariablesDTO,
 )
@@ -56,14 +54,39 @@ class FakeProvider:
         self.generate_calls = 0
         self.solve_calls = 0
 
-    def generate_questions(self, *, item, count, forbidden_keys, feedback):
+    def generate_chunk(
+        self,
+        *,
+        item,
+        slot_ids,
+        forbidden_keys,
+        feedback,
+        failure_reasons,
+        remaining_seconds,
+    ):
         self.generate_calls += 1
-        qs = self.questions[:count] if self.questions else []
-        return qs, {"prompt_tokens": 10, "completion_tokens": 20, "total_tokens": 30}, "deepseek-chat"
+        results = {slot_id: make_question(item, suffix=slot_id) for slot_id in slot_ids}
+        usage = LLMUsage(
+            prompt_tokens=10,
+            completion_tokens=20,
+            total_tokens=30,
+            cache_hit_tokens=1,
+            model="deepseek-chat",
+            calls=1,
+        )
+        return results, usage
 
-    def solve_question(self, *, candidate):
+    def solve_candidates(self, *, candidates, remaining_seconds):
         self.solve_calls += 1
-        return self.solvable, "ok", {"prompt_tokens": 5, "completion_tokens": 5, "total_tokens": 10}, "deepseek-chat"
+        results = {slot_id: (self.solvable, "ok") for slot_id in candidates}
+        usage = LLMUsage(
+            prompt_tokens=5,
+            completion_tokens=5,
+            total_tokens=10,
+            model="deepseek-chat",
+            calls=1,
+        )
+        return results, usage
 
 
 def make_question(item, suffix="1"):
@@ -71,7 +94,12 @@ def make_question(item, suffix="1"):
     options = []
     if item.questionType in ("Nhiều lựa chọn", "Đúng sai"):
         for i in range(4):
-            options.append(ContentDTO(template=f"PA {suffix}-{i} <math_0>", variables=VariablesDTO(math={"math_0": "x"}, image={})))
+            options.append(
+                ContentDTO(
+                    template=f"PA {suffix}-{i} <math_0>",
+                    variables=VariablesDTO(math={"math_0": "x"}, image={}),
+                )
+            )
     return AIQuestionResponse(
         chapterId=item.chapterId,
         lessonId=item.lessonId,
@@ -79,7 +107,10 @@ def make_question(item, suffix="1"):
         difficultyLevel=item.difficultyLevel,
         learningOutcome=item.learningOutcome,
         questionType=item.questionType,
-        question=ContentDTO(template=template, variables=VariablesDTO(math={"math_0": "x"}, image={})),
+        question=ContentDTO(
+            template=template,
+            variables=VariablesDTO(math={"math_0": "x"}, image={}),
+        ),
         options=options,
     )
 
@@ -97,7 +128,10 @@ def make_answer_item(
     options = []
     if question_type in ("Nhiều lựa chọn", "Đúng sai"):
         options = [
-            {"template": f"PA {i} <math_0>", "variables": {"math": {"math_0": str(i)}, "image": {}}}
+            {
+                "template": f"PA {i} <math_0>",
+                "variables": {"math": {"math_0": str(i)}, "image": {}},
+            }
             for i in range(4)
         ]
     data_urls = (

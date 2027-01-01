@@ -11,7 +11,7 @@ Python 3.14, `.venv` riêng (xem [generate-missing-question.md](generate-missing
 - `AI_AGENT_ANSWER_TIMEOUT_SECONDS` (mặc định `120`): timeout read **cho mỗi LLM call**; `httpx.Timeout(connect=5, read=max(1, min(120, remaining)), write=10, pool=5)` (không còn trần cộng dồn 120s cho cả chunk 3 vòng).
 - `AI_AGENT_ANSWER_BATCH_TIMEOUT_SECONDS` (mặc định `285`): wall-clock guard cho 1 batch, dừng phát call mới trước khi HTTP client Java cắt (`answer-timeout-seconds: 300`); trả `200` kèm `missing` với reason `Hết ngân sách wall-clock của batch` cho các câu chưa có đáp án.
 - `AI_AGENT_ANSWER_MIN_CALL_SECONDS` (mặc định `45`): không phát LLM call nếu `batch_remaining < 45s`, để tránh cắt ngang request giữa chừng.
-- `AI_AGENT_ANSWER_MAX_REGEN_ROUNDS` (mặc định `3`): số vòng regenerate tối đa **riêng cho từng câu** (1 lần sinh đầu + 3 regen = tối đa 4 lần thử/câu); không dùng chung `AI_AGENT_MAX_REGEN_ROUNDS` của `/ai/generate-missing-question`.
+- `AI_AGENT_ANSWER_MAX_REGEN_ROUNDS` (mặc định `3`): số vòng regenerate tối đa **riêng cho từng câu** (1 lần sinh đầu + 3 regen = tối đa 4 lần thử/câu); tách riêng khỏi `AI_AGENT_QUESTION_MAX_REGEN_ROUNDS` (cũng mặc định `3`) của `/ai/generate-missing-question` và legacy `AI_AGENT_MAX_REGEN_ROUNDS`.
 - `AI_AGENT_ANSWER_MAX_TOTAL_LLM_CALLS` (tùy chọn, mặc định **động** `ceil(len(requests) / 5) * (1 + AI_AGENT_ANSWER_MAX_REGEN_ROUNDS)`): giới hạn tổng số LLM call cho 1 batch; với đề 28 câu (6 chunk) và 3 vòng regenerate → 24 call, trần 100 lệnh hỏi (~70 câu, 14 chunk) → 56 call. Set env số nguyên để override; xóa/tăng nếu env deploy còn giá trị cũ `30`.
 - Không còn `AI_AGENT_ANSWER_MAX_WORKERS`: số worker chunk được chọn động nhỏ nhất trong `(3, 5, 7, 10)` sao cho `ceil(chunk_count / workers) * (120 + 60) <= 285` giây (`resolve_chunk_workers`, 60s dự phòng regenerate); với 6 chunk → 7 worker (1 wave), ưu tiên nhẹ tải.
 - `DEEPSEEK_MODEL` nên khớp `ai.deepseek.model` của backend (`deepseek-flash`) để bảng giá `AiUsageService` khớp model thực tế.
@@ -115,7 +115,7 @@ Gate đầu ra (khớp `PracticeRules.validateGeneratedAnswer` + `AnswerContentS
 | Agent ngưỡng dừng trước khi gọi LLM | 45s (`AI_AGENT_ANSWER_MIN_CALL_SECONDS`) |
 | Agent read timeout cho mỗi LLM call | 120s (`AI_AGENT_ANSWER_TIMEOUT_SECONDS`) |
 | `claimAnswer` lease | 360s |
-| `AI_AGENT_TIMEOUT_SECONDS` (giữ nguyên) | 30s cho `/ai/generate-missing-question` và chấm trả lời ngắn |
+| `AI_AGENT_TIMEOUT_SECONDS` (legacy) | 30s giữ cho chấm trả lời ngắn; `/ai/generate-missing-question` đã dùng chuỗi timeout riêng (`AI_AGENT_QUESTION_*`, xem [contract sinh câu thiếu](generate-missing-question.md#chuỗi-timeout)) |
 
 ## Symbols
 

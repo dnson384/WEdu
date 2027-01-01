@@ -39,7 +39,7 @@ def create_ai_router(
         base_url=settings.deepseek_base_url,
         api_key=settings.deepseek_api_key,
         model=settings.deepseek_model,
-        timeout_seconds=settings.timeout_seconds,
+        timeout_seconds=settings.question_timeout_seconds,
     )
     resolved_answer_provider = answer_provider or AnswerDeepSeekProvider(
         base_url=settings.deepseek_base_url,
@@ -49,11 +49,15 @@ def create_ai_router(
         transport=getattr(resolved_provider, "transport", None),
         wall_timeout_seconds=settings.answer_batch_timeout_seconds,
     )
-    policy = AgentPolicy(
-        max_regen_rounds=settings.max_regen_rounds,
-        max_total_llm_calls_per_batch=settings.max_total_llm_calls_per_batch,
+    policy = AgentPolicy()
+    usecase = GenerateMissingQuestionUsecase(
+        provider=resolved_provider,
+        policy=policy,
+        max_regen_rounds=settings.question_max_regen_rounds,
+        max_total_llm_calls=settings.question_max_total_llm_calls,
+        wall_timeout_seconds=settings.question_batch_timeout_seconds,
+        min_call_seconds=settings.question_min_call_seconds,
     )
-    usecase = GenerateMissingQuestionUsecase(provider=resolved_provider, policy=policy)
     answer_usecase = GenerateAnswersUsecase(
         provider=resolved_answer_provider,
         max_regen_rounds=settings.answer_max_regen_rounds,

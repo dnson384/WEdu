@@ -11,20 +11,23 @@ from app.usecases.generation.dto.generate_missing_question import (
 
 
 class LLMProvider(Protocol):
-    def generate_questions(
+    def generate_chunk(
         self,
         *,
         item: GenerateMissingQuestionRequestItem,
-        count: int,
+        slot_ids: list[str],
         forbidden_keys: list[dict[str, Any]],
-        feedback: list[str],
-    ) -> tuple[list[AIQuestionResponse], dict[str, int] | None, str | None]: ...
+        feedback: dict[str, list[str]],
+        failure_reasons: dict[str, str],
+        remaining_seconds: float,
+    ) -> tuple[dict[str, AIQuestionResponse | None], LLMUsage]: ...
 
-    def solve_question(
+    def solve_candidates(
         self,
         *,
-        candidate: AIQuestionResponse,
-    ) -> tuple[bool, str, dict[str, int] | None, str | None]: ...
+        candidates: dict[str, AIQuestionResponse],
+        remaining_seconds: float,
+    ) -> tuple[dict[str, tuple[bool, str]], LLMUsage]: ...
 
 
 @dataclass
