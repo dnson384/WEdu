@@ -67,7 +67,7 @@ class ChapterRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về ID chương và bài đã lưu khi chương chưa tồn tại")
+    @DisplayName("trả về 200 và ID chương và bài đã lưu khi chương chưa tồn tại")
     void test_saveChapter_001() {
         ChapterDocument incoming = document("Bài mới", new ArrayList<>(List.of(stat(2))));
         incoming.setId(null);
@@ -97,7 +97,8 @@ class ChapterRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về ID bài mới và giữ bài cũ khi chương có sẵn nhưng chưa có bài cùng tên")
+    @DisplayName(
+            "trả về 200 và ID bài mới và giữ bài cũ khi chương có sẵn nhưng chưa có bài cùng tên")
     void test_saveChapter_002() {
         ChapterDocument incoming = document("Bài mới", new ArrayList<>(List.of(stat(2))));
         ChapterDocument existing = document("Bài cũ", new ArrayList<>(List.of(stat(4))));
@@ -120,7 +121,7 @@ class ChapterRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về ID hiện có và cộng count khi tất cả metadata thống kê trùng khớp")
+    @DisplayName("trả về 200 và ID hiện có và cộng count khi tất cả metadata thống kê trùng khớp")
     void test_saveChapter_003() {
         ChapterDocument existing = document("Bài 1", new ArrayList<>(List.of(stat(4))));
         ChapterEntity entity = prepareSave(document("Bài 1", List.of(stat(2), stat(3))), existing);
@@ -139,7 +140,7 @@ class ChapterRepositoryImplTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"exerciseType", "questionType", "difficultyLevels", "learningOutcomes"})
-    @DisplayName("trả về hai thống kê riêng khi một trường metadata khác nhau")
+    @DisplayName("trả về 200 và hai thống kê riêng khi một trường metadata khác nhau")
     void test_saveChapter_004(String field) {
         BankStatDocument different = stat(2);
         switch (field) {
@@ -157,7 +158,7 @@ class ChapterRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về ID hiện có và không ghi khi bankStats mới rỗng")
+    @DisplayName("trả về 200 và ID hiện có và không ghi khi bankStats mới rỗng")
     void test_saveChapter_005() {
         ChapterDocument existing = document("Bài 1", new ArrayList<>(List.of(stat(4))));
         ChapterEntity entity = prepareSave(document("Bài 1", List.of()), existing);
@@ -168,7 +169,7 @@ class ChapterRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về ID hiện có và không ghi khi bankStats mới null")
+    @DisplayName("trả về 200 và ID hiện có và không ghi khi bankStats mới null")
     void test_saveChapter_006() {
         ChapterDocument existing = document("Bài 1", new ArrayList<>(List.of(stat(4))));
         ChapterEntity entity = prepareSave(document("Bài 1", null), existing);
@@ -179,7 +180,7 @@ class ChapterRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi Mongo và không ghi khi truy vấn chương thất bại")
+    @DisplayName("trả về 500 và lỗi Mongo và không ghi khi truy vấn chương thất bại")
     void test_saveChapter_007() {
         ChapterEntity entity = prepareSave(document("Bài 1", List.of()), null);
         IllegalStateException failure = new IllegalStateException("lookup failed");
@@ -189,7 +190,7 @@ class ChapterRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi Mongo khi lưu chương mới thất bại")
+    @DisplayName("trả về 500 và lỗi Mongo khi lưu chương mới thất bại")
     void test_saveChapter_008() {
         ChapterDocument incoming = document("Bài 1", List.of());
         ChapterEntity entity = prepareSave(incoming, null);
@@ -199,7 +200,7 @@ class ChapterRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi Mongo khi lưu thống kê đã merge thất bại")
+    @DisplayName("trả về 500 và lỗi Mongo khi lưu thống kê đã merge thất bại")
     void test_saveChapter_009() {
         ChapterDocument existing = document("Bài 1", new ArrayList<>(List.of(stat(4))));
         ChapterEntity entity = prepareSave(document("Bài 1", List.of(stat(2))), existing);
@@ -209,7 +210,7 @@ class ChapterRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về các entity đúng thứ tự khi Mongo có nhiều chương")
+    @DisplayName("trả về 200 và các entity đúng thứ tự khi Mongo có nhiều chương")
     void test_getAll_010() {
         ChapterDocument first = document("Bài 1", List.of());
         ChapterDocument second = document("Bài 2", List.of());
@@ -223,7 +224,7 @@ class ChapterRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng khi Mongo chưa có chương")
+    @DisplayName("trả về 200 và danh sách rỗng khi Mongo chưa có chương")
     void test_getAll_011() {
         when(mongo.findAll(ChapterDocument.class)).thenReturn(List.of());
         assertThat(repository.getAll()).isEmpty();
@@ -231,7 +232,7 @@ class ChapterRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi Mongo khi đọc toàn bộ chương thất bại")
+    @DisplayName("trả về 500 và lỗi Mongo khi đọc toàn bộ chương thất bại")
     void test_getAll_012() {
         IllegalStateException failure = new IllegalStateException("read failed");
         when(mongo.findAll(ChapterDocument.class)).thenThrow(failure);
@@ -239,7 +240,7 @@ class ChapterRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về entity đã map khi tìm thấy đúng ID chương")
+    @DisplayName("trả về 200 và entity đã map khi tìm thấy đúng ID chương")
     void test_getById_013() {
         ChapterDocument document = document("Bài 1", List.of());
         ChapterEntity entity = new ChapterEntity();
@@ -249,7 +250,7 @@ class ChapterRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi ID chương không tồn tại")
+    @DisplayName("trả về 404 và NotFoundException khi ID chương không tồn tại")
     void test_getById_014() {
         assertThatThrownBy(() -> repository.getById("missing"))
                 .isInstanceOf(NotFoundException.class)
@@ -258,7 +259,7 @@ class ChapterRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi Mongo khi đọc theo ID thất bại")
+    @DisplayName("trả về 500 và lỗi Mongo khi đọc theo ID thất bại")
     void test_getById_015() {
         IllegalStateException failure = new IllegalStateException("read failed");
         when(mongo.findById("c1", ChapterDocument.class)).thenThrow(failure);
@@ -266,7 +267,7 @@ class ChapterRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về entity theo thứ tự Mongo khi chỉ tìm thấy một phần ID yêu cầu")
+    @DisplayName("trả về 200 và entity theo thứ tự Mongo khi chỉ tìm thấy một phần ID yêu cầu")
     void test_getByIds_016() {
         ChapterDocument document = document("Bài 1", List.of());
         ChapterDocument second = document("Bài 2", List.of());
@@ -289,7 +290,7 @@ class ChapterRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi không ID nào tồn tại")
+    @DisplayName("trả về 404 và NotFoundException khi không ID nào tồn tại")
     void test_getByIds_017() {
         when(mongo.find(any(Query.class), eq(ChapterDocument.class))).thenReturn(List.of());
         assertThatThrownBy(() -> repository.getByIds(List.of("missing")))
@@ -299,7 +300,7 @@ class ChapterRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi danh sách ID rỗng không có kết quả")
+    @DisplayName("trả về 404 và NotFoundException khi danh sách ID rỗng không có kết quả")
     void test_getByIds_018() {
         when(mongo.find(any(Query.class), eq(ChapterDocument.class))).thenReturn(List.of());
         assertThatThrownBy(() -> repository.getByIds(List.of()))
@@ -311,7 +312,7 @@ class ChapterRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi Mongo khi truy vấn danh sách ID thất bại")
+    @DisplayName("trả về 500 và lỗi Mongo khi truy vấn danh sách ID thất bại")
     void test_getByIds_019() {
         IllegalStateException failure = new IllegalStateException("read failed");
         when(mongo.find(any(Query.class), eq(ChapterDocument.class))).thenThrow(failure);
@@ -320,7 +321,7 @@ class ChapterRepositoryImplTest {
 
     @Test
     @DisplayName(
-            "trả về ID bài trùng tên và chỉ gộp thống kê của bài đó khi chương đã có nhiều bài")
+            "trả về 200 và ID bài trùng tên và chỉ gộp thống kê của bài đó khi chương đã có nhiều bài")
     void test_saveChapter_020() {
         ChapterDocument existing = document("Bài 1", new ArrayList<>(List.of(stat(4))));
         existing.getLessons()

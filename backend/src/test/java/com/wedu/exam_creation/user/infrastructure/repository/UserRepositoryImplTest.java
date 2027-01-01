@@ -43,7 +43,7 @@ class UserRepositoryImplTest {
     private final UserRepositoryImpl users = new UserRepositoryImpl(mongo, mapper);
 
     @Test
-    @DisplayName("trả về tài khoản có mật khẩu mới và giữ quyền PLUS khi cập nhật mật khẩu")
+    @DisplayName("trả về 200 và tài khoản có mật khẩu mới và giữ quyền PLUS khi cập nhật mật khẩu")
     void test_updatePassword_001() {
         UserEntity expected = stubUpdatedDocument();
 
@@ -56,7 +56,7 @@ class UserRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về tài khoản có vai trò mới và giữ quyền PLUS khi cập nhật vai trò")
+    @DisplayName("trả về 200 và tài khoản có vai trò mới và giữ quyền PLUS khi cập nhật vai trò")
     void test_updateRole_002() {
         UserEntity expected = stubUpdatedDocument();
 
@@ -69,7 +69,7 @@ class UserRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về tài khoản tìm được khi chuẩn hóa email trước khi hỏi MongoDB")
+    @DisplayName("trả về 200 và tài khoản tìm được khi chuẩn hóa email trước khi hỏi MongoDB")
     void test_findByEmail_003() {
         UserDocument document = paidDocument();
         UserEntity expected = stubMappedId(document);
@@ -83,13 +83,14 @@ class UserRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về Optional rỗng khi MongoDB không tìm thấy email")
+    @DisplayName("trả về 200 và Optional rỗng khi MongoDB không tìm thấy email")
     void test_findByEmail_004() {
         assertThat(users.findByEmail(EMAIL)).isEmpty();
     }
 
     @Test
-    @DisplayName("trả về tài khoản đã lưu với email chuẩn hóa và ID được cấp khi tạo người dùng")
+    @DisplayName(
+            "trả về 200 và tài khoản đã lưu với email chuẩn hóa và ID được cấp khi tạo người dùng")
     void test_save_005() {
         UserEntity pending = new UserEntity();
         pending.setEmail(" Teacher@Example.COM ");
@@ -110,7 +111,7 @@ class UserRepositoryImplTest {
     @ParameterizedTest
     @ValueSource(strings = {"MIXED", "GOOGLE"})
     @DisplayName(
-            "trả về tài khoản đã liên kết khi MongoDB cập nhật đúng subject và phương thức đăng nhập")
+            "trả về 200 và tài khoản đã liên kết khi MongoDB cập nhật đúng subject và phương thức đăng nhập")
     void test_linkGoogle_006(String method) {
         UserEntity expected = stubUpdatedDocument();
 
@@ -145,7 +146,7 @@ class UserRepositoryImplTest {
 
     @Test
     @DisplayName(
-            "trả về ConflictException khi không có tài khoản thỏa điều kiện ghi liên kết Google")
+            "trả về 409 và ConflictException khi không có tài khoản thỏa điều kiện ghi liên kết Google")
     void test_linkGoogle_007() {
         assertThatThrownBy(() -> users.linkGoogle(ID, "subject", "MIXED"))
                 .isInstanceOf(ConflictException.class)
@@ -154,7 +155,7 @@ class UserRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về tài khoản có loại PLUS và hạn mới khi lưu quyền đã mua")
+    @DisplayName("trả về 200 và tài khoản có loại PLUS và hạn mới khi lưu quyền đã mua")
     void test_grantPlus_008() {
         UserEntity expected = stubUpdatedDocument();
 
@@ -168,13 +169,14 @@ class UserRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về null khi người dùng cần cấp PLUS không còn tồn tại")
+    @DisplayName("trả về 200 và null khi người dùng cần cấp PLUS không còn tồn tại")
     void test_grantPlus_009() {
         assertThat(users.grantPlus(ID, EXPIRES_AT)).isNull();
     }
 
     @Test
-    @DisplayName("trả về tài khoản đã cập nhật khi lưu avatar, tên và trạng thái được cung cấp")
+    @DisplayName(
+            "trả về 200 và tài khoản đã cập nhật khi lưu avatar, tên và trạng thái được cung cấp")
     void test_updateField_010() {
         UserEntity expected = stubUpdatedDocument();
 
@@ -190,7 +192,7 @@ class UserRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về tên mới và giữ các trường khác khi chỉ cập nhật username")
+    @DisplayName("trả về 200 và tên mới và giữ các trường khác khi chỉ cập nhật username")
     void test_updateField_011() {
         UserEntity expected = stubUpdatedDocument();
 
@@ -203,13 +205,13 @@ class UserRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về null khi cập nhật trường cho ID không khớp người dùng nào")
+    @DisplayName("trả về 200 và null khi cập nhật trường cho ID không khớp người dùng nào")
     void test_updateField_012() {
         assertThat(users.updateField(ID, new UserUpdateFields(null, "Tên mới", null))).isNull();
     }
 
     @Test
-    @DisplayName("trả về người dùng đã ánh xạ khi MongoDB tìm thấy tài khoản theo ID")
+    @DisplayName("trả về 200 và người dùng đã ánh xạ khi MongoDB tìm thấy tài khoản theo ID")
     void test_findById_013() {
         UserDocument document = paidDocument();
         UserEntity expected = stubMappedId(document);
@@ -219,7 +221,7 @@ class UserRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về null khi MongoDB không tìm thấy tài khoản theo ID")
+    @DisplayName("trả về 200 và null khi MongoDB không tìm thấy tài khoản theo ID")
     void test_findById_014() {
         assertThat(users.findById(ID)).isNull();
     }
@@ -227,7 +229,7 @@ class UserRepositoryImplTest {
     @ParameterizedTest
     @ValueSource(longs = {0, 1})
     @DisplayName(
-            "trả về kết quả đã xóa hay chưa khi truy vấn xóa bằng ObjectId ảnh hưởng tối đa một tài khoản")
+            "trả về 200 và kết quả đã xóa hay chưa khi truy vấn xóa bằng ObjectId ảnh hưởng tối đa một tài khoản")
     void test_delete_015(long count) {
         when(mongo.remove(any(Query.class), eq(UserDocument.class)))
                 .thenReturn(DeleteResult.acknowledged(count));
@@ -241,7 +243,8 @@ class UserRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về InternalServerException khi MongoDB báo đã xóa nhiều hơn một tài khoản")
+    @DisplayName(
+            "trả về 500 và InternalServerException khi MongoDB báo đã xóa nhiều hơn một tài khoản")
     void test_delete_016() {
         when(mongo.remove(any(Query.class), eq(UserDocument.class)))
                 .thenReturn(DeleteResult.acknowledged(2));
@@ -250,7 +253,7 @@ class UserRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách tài khoản đã ánh xạ khi MongoDB có nhiều người dùng")
+    @DisplayName("trả về 200 và danh sách tài khoản đã ánh xạ khi MongoDB có nhiều người dùng")
     void test_all_017() {
         UserDocument second = new UserDocument();
         second.setId("other-user");
@@ -263,7 +266,7 @@ class UserRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng khi MongoDB không có người dùng")
+    @DisplayName("trả về 200 và danh sách rỗng khi MongoDB không có người dùng")
     void test_all_018() {
         when(mongo.findAll(UserDocument.class)).thenReturn(List.of());
 
@@ -272,7 +275,7 @@ class UserRepositoryImplTest {
 
     @Test
     @DisplayName(
-            "trả về người dùng khớp khi tìm nguyên văn theo email hoặc tên mà không phân biệt hoa thường")
+            "trả về 200 và người dùng khớp khi tìm nguyên văn theo email hoặc tên mà không phân biệt hoa thường")
     void test_findByKeyword_019() {
         UserDocument document = paidDocument();
         when(mongo.find(any(Query.class), eq(UserDocument.class))).thenReturn(List.of(document));
@@ -292,7 +295,7 @@ class UserRepositoryImplTest {
 
     @Test
     @DisplayName(
-            "trả về kết quả rỗng khi không tìm thấy người dùng theo từ khóa gồm ObjectId hợp lệ")
+            "trả về 200 và kết quả rỗng khi không tìm thấy người dùng theo từ khóa gồm ObjectId hợp lệ")
     void test_findByKeyword_020() {
         when(mongo.find(any(Query.class), eq(UserDocument.class))).thenReturn(List.of());
 
@@ -304,7 +307,7 @@ class UserRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về số tài khoản chuyển thành FREE khi chỉ cập nhật PLUS có hạn đã hết")
+    @DisplayName("trả về 200 và số tài khoản chuyển thành FREE khi chỉ cập nhật PLUS có hạn đã hết")
     void test_expirePlusAccounts_021() {
         when(mongo.updateMulti(any(Query.class), any(Update.class), eq(UserDocument.class)))
                 .thenReturn(UpdateResult.acknowledged(2, 2L, null));
@@ -329,7 +332,7 @@ class UserRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về 0 khi chạy lại và không còn tài khoản PLUS hết hạn đủ điều kiện")
+    @DisplayName("trả về 200 và 0 khi chạy lại và không còn tài khoản PLUS hết hạn đủ điều kiện")
     void test_expirePlusAccounts_022() {
         when(mongo.updateMulti(any(Query.class), any(Update.class), eq(UserDocument.class)))
                 .thenReturn(UpdateResult.acknowledged(0, 0L, null));

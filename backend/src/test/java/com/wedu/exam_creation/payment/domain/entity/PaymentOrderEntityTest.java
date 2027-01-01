@@ -11,7 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class PaymentOrderEntityTest {
     @Test
-    @DisplayName("trả về true khi đơn thành công nhưng chưa có hạn PLUS")
+    @DisplayName("trả về 200 và true khi đơn thành công nhưng chưa có hạn PLUS")
     void test_isManualReview_001() {
         PaymentOrderEntity order = new PaymentOrderEntity();
         order.setStatus("SUCCEEDED");
@@ -20,7 +20,7 @@ class PaymentOrderEntityTest {
     }
 
     @Test
-    @DisplayName("trả về false khi đơn thành công và đã cấp hạn PLUS")
+    @DisplayName("trả về 200 và false khi đơn thành công và đã cấp hạn PLUS")
     void test_isManualReview_002() {
         PaymentOrderEntity order = new PaymentOrderEntity();
         order.setStatus("SUCCEEDED");
@@ -32,7 +32,7 @@ class PaymentOrderEntityTest {
     @ParameterizedTest
     @NullSource
     @ValueSource(strings = {"PENDING", "FAILED", "CANCELLED", "EXPIRED"})
-    @DisplayName("trả về false khi trạng thái đơn chưa xác nhận thanh toán thành công")
+    @DisplayName("trả về 200 và false khi trạng thái đơn chưa xác nhận thanh toán thành công")
     void test_isManualReview_003(String status) {
         PaymentOrderEntity order = new PaymentOrderEntity();
         order.setStatus(status);

@@ -60,7 +60,7 @@ class ExamResponseDTOMapperTest {
 
     @Test
     @DisplayName(
-            "trả về nhóm theo loại và độ khó chỉ chứa câu thuộc chương bài của đề khi có nhiều nhóm và câu ngoài phạm vi")
+            "trả về 200 và nhóm theo loại và độ khó chỉ chứa câu thuộc chương bài của đề khi có nhiều nhóm và câu ngoài phạm vi")
     void test_convertToExamDetailResponse_001() {
         QuestionDTO first = question("q1", "c1", "l1", "Đúng sai", "Nhận biết");
         QuestionDTO second = question("q2", "c2", "l2", "Đúng sai", "Nhận biết");
@@ -87,7 +87,7 @@ class ExamResponseDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về groups rỗng khi không có câu hỏi")
+    @DisplayName("trả về 200 và groups rỗng khi không có câu hỏi")
     void test_convertToExamDetailResponse_002() {
         assertThat(mapper.convertToExamDetailResponse(exam(), List.of(), storage))
                 .isEqualTo(new ExamDetailDTO("exam", "owner", "Đề", List.of()));
@@ -95,7 +95,7 @@ class ExamResponseDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về groups rỗng khi mọi câu hỏi đều ngoài chương bài của đề")
+    @DisplayName("trả về 200 và groups rỗng khi mọi câu hỏi đều ngoài chương bài của đề")
     void test_convertToExamDetailResponse_003() {
         assertThat(
                         mapper.convertToExamDetailResponse(
@@ -115,7 +115,7 @@ class ExamResponseDTOMapperTest {
 
     @Test
     @DisplayName(
-            "trả về ảnh đã ký và giữ math template cùng dữ liệu gốc khi câu và phương án có placeholders")
+            "trả về 200 và ảnh đã ký và giữ math template cùng dữ liệu gốc khi câu và phương án có placeholders")
     void test_convertToExamDetailResponse_004() {
         QuestionDTO question = question("q1", "c1", "l1", "Đúng sai", "Nhận biết");
         ContentDTO body =
@@ -167,7 +167,8 @@ class ExamResponseDTOMapperTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    @DisplayName("trả về lỗi S3 và giữ object key gốc khi ký ảnh câu hỏi hoặc phương án thất bại")
+    @DisplayName(
+            "trả về 500 và lỗi S3 và giữ object key gốc khi ký ảnh câu hỏi hoặc phương án thất bại")
     void test_convertToExamDetailResponse_005(boolean bodyFails) {
         QuestionDTO question = question("q1", "c1", "l1", "Đúng sai", "Nhận biết");
         ContentDTO content =
@@ -187,7 +188,7 @@ class ExamResponseDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về metadata chương bài và tổng số ID câu hỏi khi đề có nhiều nhóm")
+    @DisplayName("trả về 200 và metadata chương bài và tổng số ID câu hỏi khi đề có nhiều nhóm")
     void test_convertToExamResponse_006() {
         assertThat(mapper.convertToExamResponse(exam()))
                 .isEqualTo(
@@ -201,7 +202,8 @@ class ExamResponseDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách chương rỗng và số câu 0 khi đề không có chương hoặc nhóm câu")
+    @DisplayName(
+            "trả về 200 và danh sách chương rỗng và số câu 0 khi đề không có chương hoặc nhóm câu")
     void test_convertToExamResponse_007() {
         assertThat(
                         mapper.convertToExamResponse(
@@ -211,7 +213,8 @@ class ExamResponseDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về số câu 0 và lessonIds rỗng khi chương chưa có bài và nhóm câu chưa có ID")
+    @DisplayName(
+            "trả về 200 và số câu 0 và lessonIds rỗng khi chương chưa có bài và nhóm câu chưa có ID")
     void test_convertToExamResponse_008() {
         ExamEntity entity =
                 new ExamEntity(

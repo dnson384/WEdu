@@ -30,7 +30,8 @@ class MatrixDetailItemDocumentTest {
                 "exam.domain.entity.ExamMatrixDetailItemEntity",
                 "exam.infrastructure.document.ExamMatrixDetailItemDocument"
             })
-    @DisplayName("trả về đặc tả common đầy đủ khi BSON thiếu metadata hoặc chứa kiểu draft/exam cũ")
+    @DisplayName(
+            "trả về 200 và đặc tả common đầy đủ khi BSON thiếu metadata hoặc chứa kiểu draft/exam cũ")
     void test_getSelectedCount_001(String legacyType) throws Exception {
         Document bson =
                 new Document("exerciseType", "Dạng bài")
@@ -51,7 +52,8 @@ class MatrixDetailItemDocumentTest {
     }
 
     @Test
-    @DisplayName("trả về BSON giữ nguyên fields khi ghi rồi đọc đặc tả common có số lượng dương")
+    @DisplayName(
+            "trả về 200 và BSON giữ nguyên fields khi ghi rồi đọc đặc tả common có số lượng dương")
     void test_getSelectedCount_002() throws Exception {
         MappingMongoConverter converter = converter();
         MatrixDetailItemDocument source =

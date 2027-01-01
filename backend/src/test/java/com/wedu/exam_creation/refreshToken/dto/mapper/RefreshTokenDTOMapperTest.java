@@ -13,7 +13,7 @@ class RefreshTokenDTOMapperTest {
     private final RefreshTokenDTOMapper mapper = Mappers.getMapper(RefreshTokenDTOMapper.class);
 
     @Test
-    @DisplayName("trả về DTO giữ ID, JTI, chủ phiên và thời điểm khi ánh xạ entity")
+    @DisplayName("trả về 200 và DTO giữ ID, JTI, chủ phiên và thời điểm khi ánh xạ entity")
     void test_toResponseDTO_001() {
         Instant issued = Instant.parse("2026-11-22T00:00:00Z");
         Instant expires = Instant.parse("2026-11-29T00:00:00Z");
@@ -24,7 +24,7 @@ class RefreshTokenDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi entity nguồn không tồn tại")
+    @DisplayName("trả về 200 và null khi entity nguồn không tồn tại")
     void test_toResponseDTO_002() {
         assertThat(mapper.toResponseDTO(null)).isNull();
     }

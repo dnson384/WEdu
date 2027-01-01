@@ -46,7 +46,8 @@ class AdminTransactionControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 200 và private no-store khi ADMIN tra cứu giao dịch")
+    @DisplayName(
+            "trả về 200 và trang giao dịch có pageSize 10 kèm Cache-Control private, no-store khi ADMIN tra cứu giao dịch")
     void test_search_001() throws Exception {
         authenticate("ROLE_ADMIN");
         when(usecase.search("", "", "", "", 0))
@@ -58,7 +59,7 @@ class AdminTransactionControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 403 khi vai trò khác ADMIN tra cứu giao dịch")
+    @DisplayName("trả về 403 và không gọi usecase khi vai trò khác ADMIN tra cứu giao dịch")
     void test_search_002() throws Exception {
         for (String role : List.of("ROLE_TEACHER", "ROLE_MODERATOR")) {
             authenticate(role);
@@ -69,7 +70,7 @@ class AdminTransactionControllerTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi xác thực khi tra cứu giao dịch mà thiếu token")
+    @DisplayName("trả về 400 và không gọi usecase khi tra cứu giao dịch mà thiếu token")
     void test_search_003() throws Exception {
         mvc.perform(get("/admin/transactions")).andExpect(status().is4xxClientError());
         verifyNoInteractions(usecase);

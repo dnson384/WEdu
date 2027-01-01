@@ -37,7 +37,7 @@ class AuthMigrationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về ID gốc và email null khi đọc user legacy có email sai kiểu")
+    @DisplayName("trả về 200 và ID gốc và email null khi đọc user legacy có email sai kiểu")
     void test_findUsers_001() {
         ObjectId id = new ObjectId("507f1f77bcf86cd799439011");
         FindIterable<Document> found = mock(FindIterable.class);
@@ -65,7 +65,7 @@ class AuthMigrationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về chỉ xóa index emailKey khi tồn tại các index user khác")
+    @DisplayName("trả về 200 và chỉ xóa index emailKey khi tồn tại các index user khác")
     void test_dropLegacyIndexes_002() {
         ListIndexesIterable<Document> indexes = mock(ListIndexesIterable.class);
         when(users.listIndexes()).thenReturn(indexes);
@@ -92,7 +92,7 @@ class AuthMigrationRepositoryImplTest {
 
     @Test
     @DisplayName(
-            "trả về partial update giữ ID và credential khác khi chuẩn hóa email và loginMethod")
+            "trả về 200 và partial update giữ ID và credential khác khi chuẩn hóa email và loginMethod")
     void test_apply_003() {
         ObjectId id = new ObjectId("507f1f77bcf86cd799439011");
         repository.apply(
@@ -116,7 +116,8 @@ class AuthMigrationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng không thao tác collection khi collection chưa tồn tại")
+    @DisplayName(
+            "trả về 200 và danh sách rỗng không thao tác collection khi collection chưa tồn tại")
     void test_findUsers_004() {
         when(mongo.collectionExists(UserDocument.class)).thenReturn(false);
         assertThat(repository.findUsers()).isEmpty();
@@ -125,7 +126,7 @@ class AuthMigrationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về không ghi database khi danh sách thay đổi rỗng")
+    @DisplayName("trả về 200 và không ghi database khi danh sách thay đổi rỗng")
     void test_apply_005() {
         repository.apply(List.of());
         verifyNoInteractions(users);

@@ -47,7 +47,8 @@ class PaymentControllerTest {
     }
 
     @Test
-    @DisplayName("trả về mã xác nhận đúng giao thức khi VNPay gọi callback công khai")
+    @DisplayName(
+            "trả về 200 và mã phản hồi 97 kèm Cache-Control no-store khi VNPay gọi callback công khai")
     void test_ipn_001() throws Exception {
         when(payments.ipn(any()))
                 .thenReturn(Map.of("RspCode", "97", "Message", "Invalid signature"));
@@ -64,7 +65,8 @@ class PaymentControllerTest {
     }
 
     @Test
-    @DisplayName("trả về mã lỗi đầu vào khi callback chứa tham số trùng")
+    @DisplayName(
+            "trả về 200 và mã lỗi đầu vào 97, không gọi usecase khi callback chứa tham số trùng")
     void test_ipn_002() throws Exception {
         mvc.perform(
                         get("/payment/vnpay/ipn")
@@ -76,7 +78,7 @@ class PaymentControllerTest {
     }
 
     @Test
-    @DisplayName("trả về gói PLUS khi giáo viên đã xác thực đọc thông tin gói")
+    @DisplayName("trả về 200 và thông tin gói PLUS khi giáo viên đã xác thực đọc thông tin gói")
     void test_plan_003() throws Exception {
         authenticate("ROLE_TEACHER", true);
         when(payments.plan()).thenReturn(new PaymentDTO.Plan(20000, "VND", 30, true));
@@ -86,7 +88,7 @@ class PaymentControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 403 khi moderator hoặc admin tạo đơn")
+    @DisplayName("trả về 403 và không gọi usecase khi moderator hoặc admin tạo đơn")
     void test_create_004() throws Exception {
         for (String role : new String[] {"ROLE_ADMIN", "ROLE_MODERATOR"}) {
             authenticate(role, true);
@@ -100,7 +102,7 @@ class PaymentControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 403 khi giáo viên đã bị khóa tạo đơn")
+    @DisplayName("trả về 403 và không gọi usecase khi giáo viên đã bị khóa tạo đơn")
     void test_create_005() throws Exception {
         authenticate("ROLE_TEACHER", false);
         mvc.perform(
@@ -112,7 +114,7 @@ class PaymentControllerTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi xác thực khi đọc đơn mà thiếu thông tin đăng nhập")
+    @DisplayName("trả về 400 và không gọi usecase khi đọc đơn mà thiếu thông tin đăng nhập")
     void test_get_006() throws Exception {
         mvc.perform(get("/payment/orders/" + "a".repeat(64)))
                 .andExpect(status().is4xxClientError());
@@ -120,7 +122,8 @@ class PaymentControllerTest {
     }
 
     @Test
-    @DisplayName("trả về đơn thuộc người gọi khi giáo viên gửi Return đã xác thực")
+    @DisplayName(
+            "trả về 200 và đơn có trạng thái SUCCEEDED kèm Cache-Control no-store khi giáo viên gửi Return đã xác thực")
     void test_confirmReturn_007() throws Exception {
         authenticate("ROLE_TEACHER", true);
         when(payments.confirmReturn(eq("teacher"), eq("a".repeat(64)), any(), anyString()))
@@ -144,7 +147,8 @@ class PaymentControllerTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi xác thực hoặc HTTP 403 khi người gọi Return thiếu quyền giáo viên")
+    @DisplayName(
+            "trả về 400 và lỗi xác thực hoặc 403 và không gọi usecase khi người gọi Return thiếu xác thực hoặc không có quyền giáo viên")
     void test_confirmReturn_008() throws Exception {
         String path = "/payment/orders/" + "a".repeat(64) + "/return";
         mvc.perform(post(path).contentType("application/json").content("{\"parameters\":[]}"))
@@ -160,7 +164,8 @@ class PaymentControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 503 với Retry-After khi xác minh giao dịch chưa khả dụng")
+    @DisplayName(
+            "trả về 503 và Retry-After 30 kèm mã lỗi PAYMENT_VERIFICATION_UNAVAILABLE khi xác minh giao dịch chưa khả dụng")
     void test_verify_009() throws Exception {
         authenticate("ROLE_TEACHER", true);
         when(payments.verify("teacher", "a".repeat(64), "127.0.0.1"))

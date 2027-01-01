@@ -213,7 +213,7 @@ class VerificationUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về hồ sơ tạm chứa mật khẩu băm và gửi OTP sáu chữ số khi đăng ký LOCAL hợp lệ")
+            "trả về 200 và hồ sơ tạm chứa mật khẩu băm và gửi OTP sáu chữ số khi đăng ký LOCAL hợp lệ")
     void test_register_001() {
         VerificationUsecase.Pending pending = usecase.register(input());
         VerificationEntity entity = storage.get(VerificationUsecase.hash(pending.token()));
@@ -227,7 +227,7 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException và không gửi OTP khi email đã tồn tại")
+    @DisplayName("trả về 409 và ConflictException và không gửi OTP khi email đã tồn tại")
     void test_register_002() {
         when(users.findByEmail("teacher@example.com")).thenReturn(Optional.of(teacher()));
         assertThatThrownBy(() -> usecase.register(input())).isInstanceOf(ConflictException.class);
@@ -237,7 +237,7 @@ class VerificationUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về BadRequestException khi biểu mẫu dùng GOOGLE hoặc xác nhận mật khẩu không khớp")
+            "trả về 400 và BadRequestException khi biểu mẫu dùng GOOGLE hoặc xác nhận mật khẩu không khớp")
     void test_register_003() {
         NewUserRequestDTO input = input();
         input.setLoginMethod("GOOGLE");
@@ -249,7 +249,7 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về JWT đúng một lần khi OTP hợp lệ và không cho dùng lại")
+    @DisplayName("trả về 200 và JWT đúng một lần khi OTP hợp lệ và không cho dùng lại")
     void test_verify_004() {
         VerificationUsecase.Pending pending = usecase.register(input());
         tokens();
@@ -262,7 +262,7 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi hết lượt và không tạo user khi nhập sai OTP năm lần")
+    @DisplayName("trả về 400 và lỗi hết lượt và không tạo user khi nhập sai OTP năm lần")
     void test_verify_005() {
         VerificationUsecase.Pending pending = usecase.register(input());
         String wrong = sent.get(0).equals("000000") ? "111111" : "000000";
@@ -277,7 +277,7 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi hết hạn khi OTP đủ năm phút hoặc phiên đủ ba mươi phút")
+    @DisplayName("trả về 400 và lỗi hết hạn khi OTP đủ năm phút hoặc phiên đủ ba mươi phút")
     void test_verify_006() {
         VerificationUsecase.Pending pending = usecase.register(input());
         time.set(now.plusSeconds(300));
@@ -288,7 +288,7 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về OTP mới sau thời gian chờ khi đã đủ một trăm hai mươi giây")
+    @DisplayName("trả về 200 và OTP mới sau thời gian chờ khi đã đủ một trăm hai mươi giây")
     void test_resend_007() {
         VerificationUsecase.Pending pending = usecase.register(input());
         assertThatThrownBy(() -> usecase.resend(pending.token()))
@@ -304,7 +304,7 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi gửi OTP và không đánh dấu sẵn sàng khi SMTP thất bại")
+    @DisplayName("trả về 503 và lỗi gửi OTP và không đánh dấu sẵn sàng khi SMTP thất bại")
     void test_register_008() {
         doThrow(new RuntimeException("SMTP failure"))
                 .when(mail)
@@ -317,7 +317,7 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi giới hạn và không gửi email khi quota email đã hết")
+    @DisplayName("trả về 429 và lỗi giới hạn và không gửi email khi quota email đã hết")
     void test_register_009() {
         doThrow(new VerificationException("OTP_RATE_LIMIT", "wait", 429, 120))
                 .when(repo)
@@ -328,7 +328,8 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException và rollback khi email được đăng ký trong lúc chờ OTP")
+    @DisplayName(
+            "trả về 409 và ConflictException và rollback khi email được đăng ký trong lúc chờ OTP")
     void test_verify_010() {
         VerificationUsecase.Pending pending = usecase.register(input());
         when(users.findByEmail("teacher@example.com")).thenReturn(Optional.of(teacher()));
@@ -339,7 +340,7 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về InternalServerException và rollback khi lưu refresh token thất bại")
+    @DisplayName("trả về 500 và InternalServerException và rollback khi lưu refresh token thất bại")
     void test_verify_011() {
         VerificationUsecase.Pending pending = usecase.register(input());
         when(users.createNewUser(any(), any())).thenReturn(teacher());
@@ -351,7 +352,7 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về phiên chờ OTP khi tài khoản Google chưa tồn tại")
+    @DisplayName("trả về 200 và phiên chờ OTP khi tài khoản Google chưa tồn tại")
     void test_exchange_012() {
         VerificationUsecase.Exchange result =
                 usecase.exchange(google("teacher@example.com", true), "verifier");
@@ -364,7 +365,8 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về tài khoản GOOGLE không có mật khẩu LOCAL khi xác thực OTP thành công")
+    @DisplayName(
+            "trả về 200 và tài khoản GOOGLE không có mật khẩu LOCAL khi xác thực OTP thành công")
     void test_verify_013() {
         VerificationUsecase.Exchange result =
                 usecase.exchange(google("teacher@example.com", true), "verifier");
@@ -378,7 +380,7 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về liên kết Google sau OTP khi email ngoài chưa liên kết")
+    @DisplayName("trả về 200 và liên kết Google sau OTP khi email ngoài chưa liên kết")
     void test_verify_014() {
         when(users.findByEmail("teacher@example.com")).thenReturn(Optional.of(teacher()));
         VerificationUsecase.Exchange result =
@@ -393,7 +395,8 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về JWT và liên kết trực tiếp khi email Google có thẩm quyền trùng tài khoản")
+    @DisplayName(
+            "trả về 200 và JWT và liên kết trực tiếp khi email Google có thẩm quyền trùng tài khoản")
     void test_exchange_015() {
         CommonUserResponseAllDTO teacher = teacher();
         teacher.setEmail("teacher@gmail.com");
@@ -411,7 +414,7 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về JWT không gửi OTP khi email ngoài đã liên kết Google")
+    @DisplayName("trả về 200 và JWT không gửi OTP khi email ngoài đã liên kết Google")
     void test_exchange_016() {
         CommonUserResponseAllDTO mixed = teacher();
         mixed.setLoginMethod("MIXED");
@@ -426,7 +429,8 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về phiên chờ OTP khi Google đổi email và không tìm user theo subject cũ")
+    @DisplayName(
+            "trả về 200 và phiên chờ OTP khi Google đổi email và không tìm user theo subject cũ")
     void test_exchange_017() {
         VerificationUsecase.Exchange result =
                 usecase.exchange(google("changed@gmail.com", true), "verifier");
@@ -438,7 +442,8 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException và rollback khi tài khoản đã liên kết subject khác")
+    @DisplayName(
+            "trả về 409 và ConflictException và rollback khi tài khoản đã liên kết subject khác")
     void test_exchange_018() {
         CommonUserResponseAllDTO user = teacher();
         user.setEmail("teacher@gmail.com");
@@ -452,7 +457,8 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException không cấp JWT khi Google subject thuộc email khác")
+    @DisplayName(
+            "trả về 409 và ConflictException không cấp JWT khi Google subject thuộc email khác")
     void test_exchange_019() {
         CommonUserResponseAllDTO user = teacher();
         user.setEmail("teacher@gmail.com");
@@ -467,7 +473,7 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ForbiddenException khi user không phải giáo viên hoặc bị khóa")
+    @DisplayName("trả về 403 và ForbiddenException khi user không phải giáo viên hoặc bị khóa")
     void test_exchange_020() {
         for (String role : List.of("ROLE_ADMIN", "ROLE_MODERATOR", "ROLE_USER")) {
             CommonUserResponseAllDTO user = teacher();
@@ -487,7 +493,7 @@ class VerificationUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về lỗi xác thực khi trình duyệt khác đổi handoff hoặc handoff đã dùng hay hết hạn")
+            "trả về 401 và lỗi xác thực khi trình duyệt khác đổi handoff hoặc handoff đã dùng hay hết hạn")
     void test_exchange_021() {
         String code = google("teacher@example.com", true);
         assertThatThrownBy(() -> usecase.exchange(code, "another-browser"))
@@ -502,7 +508,8 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException trước persistence khi Google email chưa xác minh")
+    @DisplayName(
+            "trả về 400 và BadRequestException trước persistence khi Google email chưa xác minh")
     void test_googleHandoff_022() {
         assertThatThrownBy(
                         () ->
@@ -518,7 +525,7 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về metadata che email và thời gian cố định khi phiên còn hiệu lực")
+    @DisplayName("trả về 200 và metadata che email và thời gian cố định khi phiên còn hiệu lực")
     void test_metadata_023() {
         VerificationUsecase.Pending pending = usecase.register(input());
         VerificationResponseDTO metadata = usecase.metadata(pending.token());
@@ -529,7 +536,7 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về VERIFICATION_EXPIRED khi token không có đúng định dạng")
+    @DisplayName("trả về 401 và VERIFICATION_EXPIRED khi token không có đúng định dạng")
     void test_metadata_024() {
         assertThatThrownBy(() -> usecase.metadata("invalid"))
                 .isInstanceOfSatisfying(
@@ -542,7 +549,7 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về VERIFICATION_EXPIRED khi phiên không tồn tại trong repository")
+    @DisplayName("trả về 401 và VERIFICATION_EXPIRED khi phiên không tồn tại trong repository")
     void test_metadata_025() {
         assertThatThrownBy(() -> usecase.metadata("a".repeat(64)))
                 .isInstanceOfSatisfying(
@@ -553,7 +560,7 @@ class VerificationUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về ConflictException và không gửi email khi phiên thay đổi trước lúc ghi OTP gửi lại")
+            "trả về 409 và ConflictException và không gửi email khi phiên thay đổi trước lúc ghi OTP gửi lại")
     void test_resend_026() {
         VerificationUsecase.Pending pending = usecase.register(input());
         time.set(now.plusSeconds(120));
@@ -568,7 +575,8 @@ class VerificationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về OTP có hạn không vượt quá hạn phiên khi gửi lại gần cuối phiên xác thực")
+    @DisplayName(
+            "trả về 200 và OTP có hạn không vượt quá hạn phiên khi gửi lại gần cuối phiên xác thực")
     void test_resend_027() {
         VerificationUsecase.Pending pending = usecase.register(input());
         time.set(now.plusSeconds(1799));
@@ -583,7 +591,7 @@ class VerificationUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về mã handoff và lưu định danh đã chuẩn hóa có hạn 60 giây khi email Google đã xác minh")
+            "trả về 200 và mã handoff và lưu định danh đã chuẩn hóa có hạn 60 giây khi email Google đã xác minh")
     void test_googleHandoff_028() {
         String code =
                 usecase.googleHandoff(

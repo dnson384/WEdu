@@ -28,7 +28,7 @@ class ExamPersistenceServiceTest {
 
     @Test
     @DisplayName(
-            "trả về ID đề sau commit khi câu AI và bản ghi review được lưu trong cùng transaction")
+            "trả về 200 và ID đề sau commit khi câu AI và bản ghi review được lưu trong cùng transaction")
     void test_save_001() {
         doAnswer(
                         call -> {
@@ -52,7 +52,7 @@ class ExamPersistenceServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi và rollback transaction khi lưu câu hỏi hoặc review thất bại")
+    @DisplayName("trả về 500 và lỗi và rollback transaction khi lưu câu hỏi hoặc review thất bại")
     void test_save_002() {
         doThrow(new IllegalStateException("review failed"))
                 .when(questions)
@@ -65,7 +65,8 @@ class ExamPersistenceServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi và rollback cùng transaction khi lưu đề thất bại sau bước lưu câu hỏi")
+    @DisplayName(
+            "trả về 500 và lỗi và rollback cùng transaction khi lưu đề thất bại sau bước lưu câu hỏi")
     void test_save_003() {
         when(exams.saveExam(exam)).thenThrow(new IllegalStateException("exam failed"));
         assertThatThrownBy(() -> service.save(exam, pending))
@@ -76,7 +77,7 @@ class ExamPersistenceServiceTest {
     }
 
     @Test
-    @DisplayName("trả về ID đề và không tạo câu hỏi mới khi đề chỉ dùng ngân hàng")
+    @DisplayName("trả về 200 và ID đề và không tạo câu hỏi mới khi đề chỉ dùng ngân hàng")
     void test_save_004() {
         when(exams.saveExam(exam)).thenReturn("bank-exam");
         assertThat(service.save(exam, List.of())).isEqualTo("bank-exam");

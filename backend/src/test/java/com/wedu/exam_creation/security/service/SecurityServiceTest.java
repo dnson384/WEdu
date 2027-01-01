@@ -26,7 +26,7 @@ class SecurityServiceTest {
     private final NewRTRequestDTO metadata = new NewRTRequestDTO();
 
     @Test
-    @DisplayName("trả về mật khẩu đã hash khi encoder xử lý mật khẩu đầu vào")
+    @DisplayName("trả về 200 và mật khẩu đã hash khi encoder xử lý mật khẩu đầu vào")
     void test_hashPassword_001() {
         when(encoder.encode("plain")).thenReturn("hash");
 
@@ -35,7 +35,7 @@ class SecurityServiceTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    @DisplayName("trả về kết quả từ encoder khi kiểm tra mật khẩu với hash")
+    @DisplayName("trả về 200 và kết quả từ encoder khi kiểm tra mật khẩu với hash")
     void test_validatePassword_002(boolean matches) {
         when(encoder.matches("plain", "hash")).thenReturn(matches);
 
@@ -43,7 +43,7 @@ class SecurityServiceTest {
     }
 
     @Test
-    @DisplayName("trả về access JWT từ provider khi phát token")
+    @DisplayName("trả về 200 và access JWT từ provider khi phát token")
     void test_generateAccessToken_003() {
         when(provider.generateAccessToken(accessPayload)).thenReturn("access-token");
 
@@ -51,7 +51,7 @@ class SecurityServiceTest {
     }
 
     @Test
-    @DisplayName("trả về refresh JWT từ provider khi phát token")
+    @DisplayName("trả về 200 và refresh JWT từ provider khi phát token")
     void test_generateRefreshToken_004() {
         when(provider.generateRefreshToken(refreshPayload)).thenReturn("refresh-token");
 
@@ -59,7 +59,7 @@ class SecurityServiceTest {
     }
 
     @Test
-    @DisplayName("trả về access payload khi provider đọc token hợp lệ")
+    @DisplayName("trả về 200 và access payload khi provider đọc token hợp lệ")
     void test_getPayloadFromAccessToken_005() {
         when(provider.getPayloadFromAccessToken("access-token")).thenReturn(accessPayload);
 
@@ -67,7 +67,7 @@ class SecurityServiceTest {
     }
 
     @Test
-    @DisplayName("trả về refresh payload khi provider đọc token hợp lệ")
+    @DisplayName("trả về 200 và refresh payload khi provider đọc token hợp lệ")
     void test_getPayloadFromRefreshToken_006() {
         when(provider.getPayloadFromRefreshToken("refresh-token")).thenReturn(refreshPayload);
 
@@ -75,7 +75,7 @@ class SecurityServiceTest {
     }
 
     @Test
-    @DisplayName("trả về metadata mới khi provider đọc refresh token")
+    @DisplayName("trả về 200 và metadata mới khi provider đọc refresh token")
     void test_parseNewRefreshToken_007() {
         when(provider.parseNewRefreshToken("refresh-token")).thenReturn(metadata);
 
@@ -84,7 +84,7 @@ class SecurityServiceTest {
 
     @Test
     @DisplayName(
-            "trả về UnAuthorizedException với thông báo chung khi provider không đọc được access token")
+            "trả về 401 và UnAuthorizedException với thông báo chung khi provider không đọc được access token")
     void test_getPayloadFromAccessToken_008() {
         when(provider.getPayloadFromAccessToken("invalid"))
                 .thenThrow(new IllegalArgumentException("test failure"));
@@ -96,7 +96,7 @@ class SecurityServiceTest {
 
     @Test
     @DisplayName(
-            "trả về UnAuthorizedException với thông báo chung khi provider không đọc được refresh token")
+            "trả về 401 và UnAuthorizedException với thông báo chung khi provider không đọc được refresh token")
     void test_getPayloadFromRefreshToken_009() {
         when(provider.getPayloadFromRefreshToken("invalid"))
                 .thenThrow(new IllegalArgumentException("test failure"));
@@ -107,7 +107,7 @@ class SecurityServiceTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi provider chấp nhận access token")
+    @DisplayName("trả về 200 và không có ngoại lệ khi provider chấp nhận access token")
     void test_validateAccessToken_010() {
         service.validateAccessToken("access-token");
 
@@ -115,7 +115,7 @@ class SecurityServiceTest {
     }
 
     @Test
-    @DisplayName("trả về ngoại lệ gốc khi provider từ chối refresh token")
+    @DisplayName("trả về 401 và ngoại lệ gốc khi provider từ chối refresh token")
     void test_validateRefreshToken_011() {
         UnAuthorizedException failure = new UnAuthorizedException("Refresh Token đã hết hạn");
         doThrow(failure).when(provider).validateRefreshToken("expired");

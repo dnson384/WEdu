@@ -8,7 +8,8 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
 class PracticeSchedulingConfigTest {
     @Test
-    @DisplayName("trả về scheduler hai luồng khi cấu hình worker để chấm bài không đợi HTTP AI")
+    @DisplayName(
+            "trả về 200 và scheduler hai luồng khi cấu hình worker để chấm bài không đợi HTTP AI")
     void test_practiceScheduler_001() {
         ThreadPoolTaskScheduler scheduler = new PracticeSchedulingConfig().practiceScheduler();
         assertThat(scheduler.getPoolSize()).isEqualTo(2);

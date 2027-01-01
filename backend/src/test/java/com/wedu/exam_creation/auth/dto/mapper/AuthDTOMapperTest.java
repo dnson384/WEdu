@@ -14,7 +14,7 @@ class AuthDTOMapperTest {
 
     @Test
     @DisplayName(
-            "trả về thông tin hồ sơ công khai khi ánh xạ tài khoản nội bộ sang phản hồi xác thực")
+            "trả về 200 và thông tin hồ sơ công khai khi ánh xạ tài khoản nội bộ sang phản hồi xác thực")
     void test_toUserResponseDTO_001() {
         Instant created = Instant.parse("2026-11-13T00:00:00Z");
         CommonUserResponseAllDTO source =
@@ -45,7 +45,7 @@ class AuthDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi thiếu tài khoản nội bộ để ánh xạ phản hồi xác thực")
+    @DisplayName("trả về 200 và null khi thiếu tài khoản nội bộ để ánh xạ phản hồi xác thực")
     void test_toUserResponseDTO_002() {
         assertThat(mapper.toUserResponseDTO(null)).isNull();
     }

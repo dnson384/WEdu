@@ -29,7 +29,7 @@ class TelegramNotificationServiceTest {
                     .build();
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi gửi cảnh báo xóa ảnh với S3 key hợp lệ")
+    @DisplayName("trả về 200 và không có ngoại lệ khi gửi cảnh báo xóa ảnh với S3 key hợp lệ")
     void test_notifyFailedDeleteImage_001() {
         String key = "media/avatar.png";
         server.expect(requestTo(S3_URL))
@@ -48,7 +48,7 @@ class TelegramNotificationServiceTest {
     @ParameterizedTest
     @ValueSource(strings = {"", " \t\n"})
     @DisplayName(
-            "trả về không có ngoại lệ và bỏ qua gửi HTTP khi S3 key rỗng hoặc chỉ có khoảng trắng")
+            "trả về 200 và không có ngoại lệ và bỏ qua gửi HTTP khi S3 key rỗng hoặc chỉ có khoảng trắng")
     void test_notifyFailedDeleteImage_002(String key) {
         service.notifyFailedDeleteImage(key);
 
@@ -56,7 +56,7 @@ class TelegramNotificationServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi HTTP 500 khi Telegram không gửi được cảnh báo xóa ảnh")
+    @DisplayName("trả về 500 và lỗi HTTP 500 khi Telegram không gửi được cảnh báo xóa ảnh")
     void test_notifyFailedDeleteImage_003() {
         server.expect(requestTo(S3_URL)).andRespond(withServerError());
 
@@ -68,7 +68,7 @@ class TelegramNotificationServiceTest {
 
     @Test
     @DisplayName(
-            "trả về không có ngoại lệ khi gửi danh sách ID câu hỏi cần kiểm duyệt theo đúng thứ tự")
+            "trả về 200 và không có ngoại lệ khi gửi danh sách ID câu hỏi cần kiểm duyệt theo đúng thứ tự")
     void test_notifyPendingReview_004() {
         server.expect(requestTo(QUESTION_URL))
                 .andExpect(method(HttpMethod.POST))
@@ -87,7 +87,7 @@ class TelegramNotificationServiceTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ và bỏ qua gửi HTTP khi danh sách câu hỏi rỗng")
+    @DisplayName("trả về 200 và không có ngoại lệ và bỏ qua gửi HTTP khi danh sách câu hỏi rỗng")
     void test_notifyPendingReview_005() {
         service.notifyPendingReview(List.of());
 
@@ -95,7 +95,7 @@ class TelegramNotificationServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi HTTP 500 khi Telegram không gửi được thông báo kiểm duyệt")
+    @DisplayName("trả về 500 và lỗi HTTP 500 khi Telegram không gửi được thông báo kiểm duyệt")
     void test_notifyPendingReview_006() {
         server.expect(requestTo(QUESTION_URL)).andRespond(withServerError());
 

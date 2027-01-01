@@ -23,7 +23,7 @@ class ChapterServiceTest {
     private final ChapterService service = new ChapterService(repository, mapper);
 
     @Test
-    @DisplayName("trả về ID đã lưu khi insert truyền đúng chương bài và timestamp")
+    @DisplayName("trả về 200 và ID đã lưu khi insert truyền đúng chương bài và timestamp")
     void test_insert_001() {
         Instant timestamp = Instant.parse("2026-11-20T00:00:00Z");
         NewLessonDataDTO lesson = new NewLessonDataDTO(List.of(), "Bài 1");
@@ -45,7 +45,7 @@ class ChapterServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi mapping và không lưu khi chuyển bài học thất bại")
+    @DisplayName("trả về 500 và lỗi mapping và không lưu khi chuyển bài học thất bại")
     void test_insert_002() {
         NewLessonDataDTO lesson = new NewLessonDataDTO(List.of(), "Bài 1");
         IllegalStateException failure = new IllegalStateException("mapping failed");
@@ -59,7 +59,7 @@ class ChapterServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi persistence khi lưu chương thất bại")
+    @DisplayName("trả về 500 và lỗi persistence khi lưu chương thất bại")
     void test_insert_003() {
         NewLessonDataDTO lesson = new NewLessonDataDTO(List.of(), "Bài 1");
         NewChapterDTO input = new NewChapterDTO("Vật lý", "Chương 1", List.of(lesson));
@@ -72,7 +72,7 @@ class ChapterServiceTest {
     }
 
     @Test
-    @DisplayName("trả về DTO đã map khi có chương trong repository")
+    @DisplayName("trả về 200 và DTO đã map khi có chương trong repository")
     void test_getAll_004() {
         ChapterEntity entity = new ChapterEntity();
         ChapterResponseDTO dto = new ChapterResponseDTO("c1", "Vật lý", "Chương 1", List.of());
@@ -82,7 +82,7 @@ class ChapterServiceTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng khi repository chưa có chương")
+    @DisplayName("trả về 200 và danh sách rỗng khi repository chưa có chương")
     void test_getAll_005() {
         when(repository.getAll()).thenReturn(List.of());
         assertThat(service.getAll()).isEmpty();
@@ -90,7 +90,7 @@ class ChapterServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi repository khi không đọc được chương")
+    @DisplayName("trả về 500 và lỗi repository khi không đọc được chương")
     void test_getAll_006() {
         IllegalStateException failure = new IllegalStateException("read failed");
         when(repository.getAll()).thenThrow(failure);
@@ -99,7 +99,7 @@ class ChapterServiceTest {
     }
 
     @Test
-    @DisplayName("trả về chương và bài đúng thứ tự repository khi đọc theo danh sách ID")
+    @DisplayName("trả về 200 và chương và bài đúng thứ tự repository khi đọc theo danh sách ID")
     void test_getByIds_007() {
         LessonDataEntity lesson = new LessonDataEntity("l1", "Bài 1", List.of());
         LessonDataResponseDTO lessonDTO = new LessonDataResponseDTO("l1", "Bài 1", List.of());
@@ -115,7 +115,7 @@ class ChapterServiceTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng khi repository trả về rỗng")
+    @DisplayName("trả về 200 và danh sách rỗng khi repository trả về rỗng")
     void test_getByIds_008() {
         when(repository.getByIds(List.of())).thenReturn(List.of());
         assertThat(service.getByIds(List.of())).isEmpty();
@@ -123,7 +123,7 @@ class ChapterServiceTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi repository không tìm thấy chương")
+    @DisplayName("trả về 404 và NotFoundException khi repository không tìm thấy chương")
     void test_getByIds_009() {
         NotFoundException failure = new NotFoundException("Không tồn tại chương này");
         when(repository.getByIds(List.of("missing"))).thenThrow(failure);
@@ -132,7 +132,7 @@ class ChapterServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi repository khi truy vấn danh sách ID thất bại")
+    @DisplayName("trả về 500 và lỗi repository khi truy vấn danh sách ID thất bại")
     void test_getByIds_010() {
         IllegalStateException failure = new IllegalStateException("read failed");
         when(repository.getByIds(List.of("c1"))).thenThrow(failure);

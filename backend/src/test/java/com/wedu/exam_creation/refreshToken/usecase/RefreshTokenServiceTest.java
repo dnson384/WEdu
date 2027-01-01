@@ -25,7 +25,7 @@ class RefreshTokenServiceTest {
     private final RefreshTokenService service = new RefreshTokenService(repository, mapper);
 
     @Test
-    @DisplayName("trả về DTO theo thứ tự của repository khi người dùng có nhiều phiên")
+    @DisplayName("trả về 200 và DTO theo thứ tự của repository khi người dùng có nhiều phiên")
     void test_getUserRefreshToken_001() {
         RefreshTokenEntity first =
                 new RefreshTokenEntity("id-1", "jti-1", "user", EXPIRES_AT, ISSUED_AT);
@@ -41,7 +41,7 @@ class RefreshTokenServiceTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng khi người dùng chưa có phiên refresh")
+    @DisplayName("trả về 200 và danh sách rỗng khi người dùng chưa có phiên refresh")
     void test_getUserRefreshToken_002() {
         when(repository.getRefreshTokenByUserId("user")).thenReturn(List.of());
 
@@ -51,7 +51,7 @@ class RefreshTokenServiceTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    @DisplayName("trả về kết quả lưu gốc khi chuyển metadata yêu cầu thành entity mới")
+    @DisplayName("trả về 200 và kết quả lưu gốc khi chuyển metadata yêu cầu thành entity mới")
     void test_save_003(boolean saved) {
         NewRTRequestDTO request = new NewRTRequestDTO("jti", "user", EXPIRES_AT, ISSUED_AT);
         RefreshTokenEntity expected =
@@ -63,7 +63,7 @@ class RefreshTokenServiceTest {
     }
 
     @Test
-    @DisplayName("trả về true khi repository xóa thành công token theo JTI")
+    @DisplayName("trả về 200 và true khi repository xóa thành công token theo JTI")
     void test_delete_004() {
         when(repository.delete("jti")).thenReturn(true);
 
@@ -72,7 +72,7 @@ class RefreshTokenServiceTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException gốc khi repository không tìm thấy token cần xóa")
+    @DisplayName("trả về 404 và NotFoundException gốc khi repository không tìm thấy token cần xóa")
     void test_delete_005() {
         NotFoundException failure = new NotFoundException("Không tìm thấy RT");
         when(repository.delete("missing")).thenThrow(failure);
@@ -82,7 +82,7 @@ class RefreshTokenServiceTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    @DisplayName("trả về kết quả gốc khi xóa nhiều phiên theo danh sách JTI")
+    @DisplayName("trả về 200 và kết quả gốc khi xóa nhiều phiên theo danh sách JTI")
     void test_deleteMany_006(boolean deleted) {
         List<String> jtis = List.of("jti-1", "jti-2");
         when(repository.deleteMany(jtis)).thenReturn(deleted);
@@ -92,7 +92,7 @@ class RefreshTokenServiceTest {
     }
 
     @Test
-    @DisplayName("trả về DTO đã ánh xạ khi tìm thấy token theo JTI và user ID tương ứng")
+    @DisplayName("trả về 200 và DTO đã ánh xạ khi tìm thấy token theo JTI và user ID tương ứng")
     void test_getRefreshToken_007() {
         RefreshTokenEntity entity =
                 new RefreshTokenEntity("id", "jti", "user", EXPIRES_AT, ISSUED_AT);
@@ -105,7 +105,7 @@ class RefreshTokenServiceTest {
     }
 
     @Test
-    @DisplayName("trả về null khi repository không tìm thấy token của người dùng")
+    @DisplayName("trả về 200 và null khi repository không tìm thấy token của người dùng")
     void test_getRefreshToken_008() {
         when(repository.getRefreshTokenByJti("jti", "user")).thenReturn(null);
         when(mapper.toResponseDTO(null)).thenReturn(null);

@@ -38,7 +38,8 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
-    @DisplayName("trả về cho qua callback Google khi không có JWT ứng dụng")
+    @DisplayName(
+            "trả về 200 và cho qua filter chain tới callback Google, không gọi token provider hay user service khi không có JWT ứng dụng")
     void test_shouldNotFilter_001() throws Exception {
         MockHttpServletRequest request = request("/auth/login/oauth2/code/google");
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -66,7 +67,8 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ và gắn quyền từ tài khoản hiện tại khi JWT hợp lệ")
+    @DisplayName(
+            "trả về 200 và gắn quyền ROLE_TEACHER từ tài khoản hiện tại, cho qua filter chain khi JWT hợp lệ")
     void test_doFilterInternal_004() throws Exception {
         MockHttpServletRequest request = protectedRequest("Bearer test-token");
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -90,21 +92,24 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 khi header Authorization không đúng dạng Bearer")
+    @DisplayName(
+            "trả về 400 và JSON message Header Authorization sai định dạng, không đặt authentication và không chạy filter chain khi header Authorization không đúng dạng Bearer")
     void test_doFilterInternal_005() throws Exception {
         assertRejected("Basic example", 400, "Header Authorization sai định dạng");
         verifyNoInteractions(tokens, users);
     }
 
     @Test
-    @DisplayName("trả về HTTP 401 khi Bearer token để trống")
+    @DisplayName(
+            "trả về 401 và JSON message Không có AT, không đặt authentication và không chạy filter chain khi Bearer token để trống")
     void test_doFilterInternal_006() throws Exception {
         assertRejected("Bearer   ", 401, "Không có AT");
         verifyNoInteractions(tokens, users);
     }
 
     @Test
-    @DisplayName("trả về HTTP 401 khi provider từ chối access token")
+    @DisplayName(
+            "trả về 401 và JSON message Token không hợp lệ, không đặt authentication và không chạy filter chain khi provider từ chối access token")
     void test_doFilterInternal_007() throws Exception {
         doThrow(new UnAuthorizedException("Token không hợp lệ"))
                 .when(tokens)
@@ -116,7 +121,8 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 403 khi tài khoản đã bị khóa")
+    @DisplayName(
+            "trả về 403 và JSON message Tài khoản đã bị khóa, không đặt authentication và không chạy filter chain khi tài khoản đã bị khóa")
     void test_doFilterInternal_008() throws Exception {
         givenPayload();
         when(users.loadUserByUsername("teacher@example.test"))
@@ -131,7 +137,8 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 404 khi không tìm thấy tài khoản của JWT")
+    @DisplayName(
+            "trả về 404 và JSON message Tài khoản chưa tồn tại, không đặt authentication và không chạy filter chain khi không tìm thấy tài khoản của JWT")
     void test_doFilterInternal_009() throws Exception {
         givenPayload();
         when(users.loadUserByUsername("teacher@example.test"))
@@ -141,7 +148,8 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 500 với thông báo chung khi đọc tài khoản gặp lỗi bất ngờ")
+    @DisplayName(
+            "trả về 500 và JSON message Lỗi xác thực, không đặt authentication và không chạy filter chain khi đọc tài khoản gặp lỗi bất ngờ")
     void test_doFilterInternal_010() throws Exception {
         givenPayload();
         when(users.loadUserByUsername("teacher@example.test"))

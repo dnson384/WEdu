@@ -31,7 +31,7 @@ class MatrixItemDocumentTest {
                 "exam.infrastructure.document.ExamMatrixItemDocument"
             })
     @DisplayName(
-            "trả về ma trận common giữ số lượng 0 khi BSON thiếu metadata hoặc chứa kiểu draft/exam cũ")
+            "trả về 200 và ma trận common giữ số lượng 0 khi BSON thiếu metadata hoặc chứa kiểu draft/exam cũ")
     void test_getSelectedCount_001(String legacyType) throws Exception {
         Document bson =
                 new Document("questionType", "Đúng sai")
@@ -47,7 +47,8 @@ class MatrixItemDocumentTest {
     }
 
     @Test
-    @DisplayName("trả về BSON giữ nguyên fields và giá trị null khi ghi rồi đọc ma trận common")
+    @DisplayName(
+            "trả về 200 và BSON giữ nguyên fields và giá trị null khi ghi rồi đọc ma trận common")
     void test_getSelectedCount_002() throws Exception {
         MappingMongoConverter converter = converter();
         MatrixItemDocument source = new MatrixItemDocument("Đúng sai", "Thông hiểu", null);

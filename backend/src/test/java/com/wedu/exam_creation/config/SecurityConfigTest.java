@@ -88,7 +88,8 @@ class SecurityConfigTest {
     }
 
     @Test
-    @DisplayName("trả về redirect có state nonce và binding trong session khi bắt đầu Google")
+    @DisplayName(
+            "trả về 302 và redirect Google có state, nonce cùng binding lưu trong session 600 giây khi bắt đầu đăng nhập Google")
     void test_googleSecurityFilterChain_001() throws Exception {
         MvcResult result =
                 mvc.perform(get("/oauth2/authorization/google").param("binding", "a".repeat(64)))
@@ -109,7 +110,8 @@ class SecurityConfigTest {
     }
 
     @Test
-    @DisplayName("trả về redirect lỗi không cấp JWT khi callback có state không hợp lệ")
+    @DisplayName(
+            "trả về 302 và redirect lỗi google_failed với header Cache-Control no-store, Referrer-Policy no-referrer và không cấp JWT khi callback có state không hợp lệ")
     void test_googleSecurityFilterChain_002() throws Exception {
         mvc.perform(
                         get("/auth/login/oauth2/code/google")
@@ -125,7 +127,8 @@ class SecurityConfigTest {
     }
 
     @Test
-    @DisplayName("trả về session tạm bị hủy khi người dùng hủy Google")
+    @DisplayName(
+            "trả về 302 và redirect lỗi google_failed cùng session tạm bị hủy khi người dùng hủy Google")
     void test_googleSecurityFilterChain_003() throws Exception {
         MvcResult start =
                 mvc.perform(get("/oauth2/authorization/google").param("binding", "b".repeat(64)))
@@ -149,7 +152,8 @@ class SecurityConfigTest {
     }
 
     @Test
-    @DisplayName("trả về 401 khi truy cập endpoint Google không public")
+    @DisplayName(
+            "trả về 401 và JSON message Chưa xác thực, không tạo session khi truy cập endpoint Google không public")
     void test_securityFilterChain_004() throws Exception {
         MvcResult result =
                 mvc.perform(get("/auth/google/not-public"))
@@ -161,7 +165,7 @@ class SecurityConfigTest {
     }
 
     @Test
-    @DisplayName("trả về 401 khi truy cập callback cũ hoặc path liền kề callback")
+    @DisplayName("trả về 401 và không cho truy cập khi gọi callback cũ hoặc path liền kề callback")
     void test_securityFilterChain_005() throws Exception {
         mvc.perform(get("/login/oauth2/code/google")).andExpect(status().isUnauthorized());
         mvc.perform(get("/auth/login/oauth2/code/google/extra"))
@@ -172,7 +176,8 @@ class SecurityConfigTest {
     @NullAndEmptySource
     @ValueSource(
             strings = {"abc", "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg"})
-    @DisplayName("trả về lỗi và không tạo session OAuth khi binding thiếu hoặc sai định dạng")
+    @DisplayName(
+            "trả về 500 và không có header Location cùng không tạo session OAuth khi binding thiếu hoặc sai định dạng")
     void test_googleSecurityFilterChain_006(String binding) throws Exception {
         MockHttpServletRequestBuilder request = get("/oauth2/authorization/google");
         if (binding != null) {
@@ -190,7 +195,8 @@ class SecurityConfigTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 từ MVC khi gửi JSON lỗi tới endpoint Google exchange công khai")
+    @DisplayName(
+            "trả về 400 và JSON message Dữ liệu gửi lên không hợp lệ khi gửi JSON lỗi tới endpoint Google exchange công khai")
     void test_securityFilterChain_007() throws Exception {
         mvc.perform(
                         post("/auth/google/exchange")

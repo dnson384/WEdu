@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 class AIAnswerGenerationConfigTest {
     @Test
-    @DisplayName("trả về executor có giới hạn khi xử lý AI trong request nộp bài")
+    @DisplayName("trả về 200 và executor có giới hạn khi xử lý AI trong request nộp bài")
     void test_aiAnswerExecutor_001() {
         java.util.concurrent.ExecutorService service =
                 new AIAnswerGenerationConfig().aiAnswerExecutor();

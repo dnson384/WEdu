@@ -46,7 +46,7 @@ class PaymentUsecaseTest {
     private MockedStatic<Instant> clock;
 
     @Test
-    @DisplayName("trả về URL checkout dùng IP hiện tại khi tạo lại hoặc tải lại đơn")
+    @DisplayName("trả về 200 và URL checkout dùng IP hiện tại khi tạo lại hoặc tải lại đơn")
     void test_create_001() {
         when(repository.findByIdempotencyKeyHash(anyString())).thenReturn(order);
         assertThat(payments.create(teacher, "key-for-test-123456", "192.0.2.10").getPaymentUrl())
@@ -132,7 +132,7 @@ class PaymentUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về đơn thành công và quyền PLUS chỉ được cấp một lần khi Return hợp lệ đến trước IPN")
+            "trả về 200 và đơn thành công và quyền PLUS chỉ được cấp một lần khi Return hợp lệ đến trước IPN")
     void test_confirmReturn_002() {
         Map<String, String> values = result("00", "00");
         assertThat(payments.confirmReturn("teacher", id, receipt(values), "127.0.0.1").getStatus())
@@ -146,7 +146,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về đơn thành công khi Return hợp lệ đến sau hạn thanh toán")
+    @DisplayName("trả về 200 và đơn thành công khi Return hợp lệ đến sau hạn thanh toán")
     void test_confirmReturn_003() {
         order.setStatus("EXPIRED");
         order.setExpiresAt(NOW.minusSeconds(60));
@@ -158,7 +158,8 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi xác thực khi Return thiếu chữ ký hợp lệ dù client báo thành công")
+    @DisplayName(
+            "trả về 400 và lỗi xác thực khi Return thiếu chữ ký hợp lệ dù client báo thành công")
     void test_confirmReturn_004() {
         Map<String, String> values = result("00", "00");
         values.remove("vnp_SecureHash");
@@ -175,7 +176,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi khi Return không khớp chủ đơn, mã đơn, merchant hoặc số tiền")
+    @DisplayName("trả về 400 và lỗi khi Return không khớp chủ đơn, mã đơn, merchant hoặc số tiền")
     void test_confirmReturn_005() {
         assertThatThrownBy(
                         () ->
@@ -201,7 +202,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi Return có tham số trùng")
+    @DisplayName("trả về 400 và BadRequestException khi Return có tham số trùng")
     void test_confirmReturn_006() {
         PaymentDTO.ReturnConfirmation request = receipt(result("00", "00"));
         request.getParameters().add(List.of("vnp_Amount", "2000000"));
@@ -212,7 +213,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về đơn thanh toán thất bại khi Return hợp lệ báo giao dịch lỗi")
+    @DisplayName("trả về 200 và đơn thanh toán thất bại khi Return hợp lệ báo giao dịch lỗi")
     void test_confirmReturn_007() {
         assertThat(
                         payments.confirmReturn(
@@ -224,7 +225,7 @@ class PaymentUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về mã xác nhận thành công và cấp PLUS một lần khi callback hợp lệ được gửi lặp")
+            "trả về 200 và mã xác nhận thành công và cấp PLUS một lần khi callback hợp lệ được gửi lặp")
     void test_ipn_008() {
         Map<String, String> result = result("00", "00");
         assertThat(payments.ipn(result)).containsEntry("RspCode", "00");
@@ -236,7 +237,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về mã lỗi chữ ký khi chữ ký callback không khớp")
+    @DisplayName("trả về 200 và mã lỗi chữ ký khi chữ ký callback không khớp")
     void test_ipn_009() {
         Map<String, String> result = result("00", "00");
         result.put("vnp_Amount", "100");
@@ -246,7 +247,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về mã lỗi số tiền khi IPN có số tiền khác với đơn")
+    @DisplayName("trả về 200 và mã lỗi số tiền khi IPN có số tiền khác với đơn")
     void test_ipn_010() {
         Map<String, String> result = result("00", "00");
         result.put("vnp_Amount", "100");
@@ -256,7 +257,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về mã lỗi tương ứng khi merchant sai hoặc không có đơn")
+    @DisplayName("trả về 200 và mã lỗi tương ứng khi merchant sai hoặc không có đơn")
     void test_ipn_011() {
         Map<String, String> result = result("00", "00");
         result.put("vnp_TmnCode", "OTHER");
@@ -267,7 +268,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về thanh toán thành công khi IPN hợp lệ đến sau lúc đơn hết hạn")
+    @DisplayName("trả về 200 và thanh toán thành công khi IPN hợp lệ đến sau lúc đơn hết hạn")
     void test_ipn_012() {
         order.setStatus("EXPIRED");
         order.setExpiresAt(NOW.minusSeconds(60));
@@ -277,7 +278,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về trạng thái thất bại hoặc hủy khi VNPay báo lỗi hoặc hủy giao dịch")
+    @DisplayName("trả về 200 và trạng thái thất bại hoặc hủy khi VNPay báo lỗi hoặc hủy giao dịch")
     void test_ipn_013() {
         assertThat(payments.ipn(result("24", "02"))).containsEntry("RspCode", "00");
         assertThat(order.getStatus()).isEqualTo("CANCELLED");
@@ -289,7 +290,8 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về kết quả thất bại và đưa email vào hàng chờ khi giao dịch bị từ chối")
+    @DisplayName(
+            "trả về 200 và kết quả thất bại và đưa email vào hàng chờ khi giao dịch bị từ chối")
     void test_ipn_014() {
         payments.ipn(result("51", "02"));
         assertThat(order.getStatus()).isEqualTo("FAILED");
@@ -298,7 +300,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về trạng thái chờ khi mã giao dịch chưa xác định kết quả")
+    @DisplayName("trả về 200 và trạng thái chờ khi mã giao dịch chưa xác định kết quả")
     void test_ipn_015() {
         payments.ipn(result("00", "01"));
         assertThat(order.getStatus()).isEqualTo("PENDING");
@@ -307,7 +309,8 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về đơn đã trả tiền và cần xử lý thủ công khi tài khoản không còn tồn tại")
+    @DisplayName(
+            "trả về 200 và đơn đã trả tiền và cần xử lý thủ công khi tài khoản không còn tồn tại")
     void test_ipn_016() {
         when(users.grantPaidPlus(any(), any(), anyInt())).thenReturn(null);
         payments.ipn(result("00", "00"));
@@ -316,7 +319,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về mã yêu cầu thử lại khi cập nhật đơn thất bại và giao dịch rollback")
+    @DisplayName("trả về 200 và mã yêu cầu thử lại khi cập nhật đơn thất bại và giao dịch rollback")
     void test_ipn_017() {
         when(repository.update(any(), anyLong()))
                 .thenThrow(new IllegalStateException("db unavailable"));
@@ -326,7 +329,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về kết quả của lần xử lý thắng khi cập nhật giao dịch xung đột")
+    @DisplayName("trả về 200 và kết quả của lần xử lý thắng khi cập nhật giao dịch xung đột")
     void test_ipn_018() {
         when(repository.update(any(), anyLong()))
                 .thenThrow(new OptimisticLockingFailureException("race"));
@@ -337,7 +340,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi tài khoản khác đọc hoặc xác minh đơn")
+    @DisplayName("trả về 404 và NotFoundException khi tài khoản khác đọc hoặc xác minh đơn")
     void test_get_019() {
         assertThatThrownBy(() -> payments.get("other", id, "127.0.0.1"))
                 .isInstanceOf(NotFoundException.class);
@@ -347,7 +350,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về đơn hết hạn và không cấp URL khi đọc đơn đã quá hạn")
+    @DisplayName("trả về 200 và đơn hết hạn và không cấp URL khi đọc đơn đã quá hạn")
     void test_get_020() {
         order.setExpiresAt(NOW.minusSeconds(1));
         assertThat(payments.get("teacher", id, "127.0.0.1").getStatus()).isEqualTo("EXPIRED");
@@ -356,7 +359,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về giá từ server và cùng mã đơn khi gửi lại cùng idempotency key")
+    @DisplayName("trả về 200 và giá từ server và cùng mã đơn khi gửi lại cùng idempotency key")
     void test_create_021() {
         when(repository.insert(any())).thenAnswer(i -> i.getArgument(0));
         PaymentDTO.Order first = payments.create(teacher, "key-for-test-123456", "127.0.0.1");
@@ -382,7 +385,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về mã tham chiếu mới khi yêu cầu lại bằng key của đơn đã bị xóa")
+    @DisplayName("trả về 200 và mã tham chiếu mới khi yêu cầu lại bằng key của đơn đã bị xóa")
     void test_create_022() {
         when(repository.insert(any())).thenAnswer(i -> i.getArgument(0));
         PaymentDTO.Order first = payments.create(teacher, "key-for-test-123456", "127.0.0.1");
@@ -398,7 +401,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về đơn cũ khi gửi lại key của đơn tạo theo cơ chế legacy")
+    @DisplayName("trả về 200 và đơn cũ khi gửi lại key của đơn tạo theo cơ chế legacy")
     void test_create_023() throws Exception {
         String hash =
                 java.util.HexFormat.of()
@@ -418,7 +421,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về đơn đã tạo khi request đồng thời vướng ràng buộc unique key")
+    @DisplayName("trả về 200 và đơn đã tạo khi request đồng thời vướng ràng buộc unique key")
     void test_create_024() {
         when(repository.findByIdempotencyKeyHash(anyString())).thenReturn(null, order);
         when(repository.insert(any()))
@@ -429,7 +432,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi duplicate key khi khóa xung đột không có đơn thắng tương ứng")
+    @DisplayName("trả về 409 và lỗi duplicate key khi khóa xung đột không có đơn thắng tương ứng")
     void test_create_025() {
         when(repository.insert(any())).thenThrow(new DuplicateKeyException("other conflict"));
         assertThatThrownBy(() -> payments.create(teacher, "key-for-test-123456", "127.0.0.1"))
@@ -437,7 +440,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi phù hợp khi cấu hình tắt, vai trò sai hoặc tài khoản khóa")
+    @DisplayName("trả về 403 và lỗi phù hợp khi cấu hình tắt, vai trò sai hoặc tài khoản khóa")
     void test_create_026() {
         properties.setEnabled(false);
         assertThatThrownBy(() -> payments.create(teacher, "key-for-test-123456", "127.0.0.1"))
@@ -454,14 +457,15 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException khi xác minh lại trước khi hết thời gian chờ")
+    @DisplayName("trả về 200 và trạng thái PENDING khi xác minh lại trước khi hết thời gian chờ")
     void test_verify_027() {
         assertThat(payments.verify("teacher", id, "127.0.0.1").getStatus()).isEqualTo("PENDING");
         verify(gateway, never()).query(any());
     }
 
     @Test
-    @DisplayName("trả về trạng thái chờ khi mã thành công query thiếu kết quả giao dịch thành công")
+    @DisplayName(
+            "trả về 200 và trạng thái chờ khi mã thành công query thiếu kết quả giao dịch thành công")
     void test_verify_028() {
         when(repository.claimVerification(any(), any(), any())).thenReturn(true);
         doReturn(result("00", "01")).when(gateway).query(order);
@@ -471,7 +475,7 @@ class PaymentUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về đơn thành công và kết quả cấp PLUS duy nhất khi query đã xác minh rồi nhận IPN")
+            "trả về 200 và đơn thành công và kết quả cấp PLUS duy nhất khi query đã xác minh rồi nhận IPN")
     void test_verify_029() {
         when(repository.claimVerification(any(), any(), any())).thenReturn(true);
         Map<String, String> result = result("00", "00");
@@ -483,7 +487,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi xác minh và giữ trạng thái chờ khi VNPay timeout")
+    @DisplayName("trả về 503 và lỗi xác minh và giữ trạng thái chờ khi VNPay timeout")
     void test_verify_030() {
         when(repository.claimVerification(any(), any(), any())).thenReturn(true);
         doThrow(new IllegalStateException()).when(gateway).query(order);
@@ -494,7 +498,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi xác minh khi VNPay trả kết quả chưa thể xác thực")
+    @DisplayName("trả về 503 và lỗi xác minh khi VNPay trả kết quả chưa thể xác thực")
     void test_verify_031() {
         when(repository.claimVerification(any(), any(), any())).thenReturn(true);
         doThrow(new VnpayQueryException("UNVERIFIED_RESPONSE", "99", null))
@@ -508,7 +512,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về giá, thời hạn và trạng thái tắt khi merchant chưa được bật")
+    @DisplayName("trả về 200 và giá, thời hạn và trạng thái tắt khi merchant chưa được bật")
     void test_plan_032() {
         properties.setEnabled(false);
 
@@ -517,7 +521,7 @@ class PaymentUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ và không ghi khi đơn chờ vẫn còn hạn")
+    @DisplayName("trả về 200 và không có ngoại lệ và không ghi khi đơn chờ vẫn còn hạn")
     void test_expire_033() {
         payments.expire(id);
 

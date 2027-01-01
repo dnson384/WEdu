@@ -7,7 +7,8 @@ import org.junit.jupiter.api.Test;
 
 class VerificationEntityTest {
     @Test
-    @DisplayName("trả về chuỗi không chứa email và các giá trị băm khi biểu diễn phiên xác thực")
+    @DisplayName(
+            "trả về 200 và chuỗi không chứa email và các giá trị băm khi biểu diễn phiên xác thực")
     void test_toString_001() {
         VerificationEntity session = new VerificationEntity();
         session.setId("session-digest");

@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 class MatrixAllocationTest {
     @Test
-    @DisplayName("trả về phân bổ chính xác hai nhóm tỷ lệ khi tổng lệnh hỏi bằng 40 hoặc 80")
+    @DisplayName("trả về 200 và phân bổ chính xác hai nhóm tỷ lệ khi tổng lệnh hỏi bằng 40 hoặc 80")
     void test_allocate_001() {
         for (int multiplier : List.of(1, 2)) {
             MatrixAllocation.Allocation allocation =
@@ -29,7 +29,7 @@ class MatrixAllocationTest {
     }
 
     @Test
-    @DisplayName("trả về phân bổ khả thi có sai lệch nhỏ nhất khi tổng lệnh hỏi thay đổi")
+    @DisplayName("trả về 200 và phân bổ khả thi có sai lệch nhỏ nhất khi tổng lệnh hỏi thay đổi")
     void test_allocate_002() {
         for (int total = 3; total <= 80; total++) {
             MatrixAllocation.Allocation allocation =
@@ -78,7 +78,7 @@ class MatrixAllocationTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi đặc tả không khớp ô ma trận")
+    @DisplayName("trả về 400 và BadRequestException khi đặc tả không khớp ô ma trận")
     void test_validateMatrix_003() {
         LessonDraftDTO lesson = new LessonDraftDTO("lesson", "Bài", List.of(), List.of());
         List<ChapterDraftDTO> chapters =
@@ -110,7 +110,7 @@ class MatrixAllocationTest {
     }
 
     @Test
-    @DisplayName("trả về điểm tối đa 4,5/4/1,5 khi lấy điểm theo tỷ lệ định dạng hiện tại")
+    @DisplayName("trả về 200 và điểm tối đa 4,5/4/1,5 khi lấy điểm theo tỷ lệ định dạng hiện tại")
     void test_pointsForType_004() {
         assertThat(MatrixAllocation.pointsForType("Nhiều lựa chọn")).isEqualByComparingTo("4.5");
         assertThat(MatrixAllocation.pointsForType("Đúng sai")).isEqualByComparingTo("4");
@@ -118,7 +118,7 @@ class MatrixAllocationTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi loại câu hỏi không thuộc cấu hình điểm")
+    @DisplayName("trả về 400 và BadRequestException khi loại câu hỏi không thuộc cấu hình điểm")
     void test_pointsForType_005() {
         assertThatThrownBy(() -> MatrixAllocation.pointsForType("Tự luận"))
                 .isInstanceOf(BadRequestException.class);

@@ -13,7 +13,8 @@ import org.junit.jupiter.api.Test;
 
 class PaymentJobsTest {
     @Test
-    @DisplayName("trả về không có ngoại lệ và ghi nhận gửi thất bại khi mail service báo lỗi")
+    @DisplayName(
+            "trả về 200 và không có ngoại lệ và ghi nhận gửi thất bại khi mail service báo lỗi")
     void test_sendEmails_001() {
         IPaymentRepository repository = mock(IPaymentRepository.class);
         PaymentUsecase payments = mock(PaymentUsecase.class);
@@ -36,7 +37,7 @@ class PaymentJobsTest {
 
     @Test
     @DisplayName(
-            "trả về không có ngoại lệ và đánh dấu email đã gửi khi mail service gửi thành công")
+            "trả về 200 và không có ngoại lệ và đánh dấu email đã gửi khi mail service gửi thành công")
     void test_sendEmails_002() {
         IPaymentRepository repository = mock(IPaymentRepository.class);
         MailService mail = mock(MailService.class);
@@ -55,7 +56,7 @@ class PaymentJobsTest {
 
     @Test
     @DisplayName(
-            "trả về không có ngoại lệ và tiếp tục xử lý đơn sau khi một đơn hết hạn cập nhật lỗi")
+            "trả về 200 và không có ngoại lệ và tiếp tục xử lý đơn sau khi một đơn hết hạn cập nhật lỗi")
     void test_expireOrders_003() {
         IPaymentRepository repository = mock(IPaymentRepository.class);
         PaymentUsecase payments = mock(PaymentUsecase.class);

@@ -53,7 +53,7 @@ class UserUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về tài khoản giáo viên FREE với avatar mặc định khi tạo mới bằng mật khẩu đã băm")
+            "trả về 200 và tài khoản giáo viên FREE với avatar mặc định khi tạo mới bằng mật khẩu đã băm")
     void test_createNewUser_001() {
         NewUserRequestDTO request =
                 new NewUserRequestDTO(EMAIL, "plain-fixture", "plain-fixture", "Tên", "LOCAL");
@@ -87,7 +87,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi lưu trữ gốc khi repository không thể tạo tài khoản")
+    @DisplayName("trả về 409 và lỗi lưu trữ gốc khi repository không thể tạo tài khoản")
     void test_createNewUser_002() {
         NewUserRequestDTO request =
                 new NewUserRequestDTO(EMAIL, "plain-fixture", "plain-fixture", "Tên", "LOCAL");
@@ -101,7 +101,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về hồ sơ có URL xem ảnh khi S3 ký được khóa avatar trong hồ sơ")
+    @DisplayName("trả về 200 và hồ sơ có URL xem ảnh khi S3 ký được khóa avatar trong hồ sơ")
     void test_getMe_003() {
         CommonUserResponseAllDTO account = new CommonUserResponseAllDTO();
         account.setAvatarUrl(OLD_AVATAR);
@@ -123,7 +123,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi ký URL gốc khi S3 không tạo được URL avatar")
+    @DisplayName("trả về 500 và lỗi ký URL gốc khi S3 không tạo được URL avatar")
     void test_getMe_004() {
         CommonUserResponseAllDTO account = new CommonUserResponseAllDTO();
         account.setAvatarUrl(OLD_AVATAR);
@@ -140,7 +140,7 @@ class UserUsecaseTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    @DisplayName("trả về kết quả so khớp subject Google khi email tìm thấy tài khoản")
+    @DisplayName("trả về 200 và kết quả so khớp subject Google khi email tìm thấy tài khoản")
     void test_hasGoogleLink_005(boolean matching) {
         UserEntity account = user(true, DEFAULT_AVATAR);
         account.setGoogleSubject("linked-subject");
@@ -152,7 +152,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về false khi email chưa có người dùng để xác nhận liên kết Google")
+    @DisplayName("trả về 200 và false khi email chưa có người dùng để xác nhận liên kết Google")
     void test_hasGoogleLink_006() {
         when(repo.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
@@ -162,7 +162,7 @@ class UserUsecaseTest {
     @ParameterizedTest
     @ValueSource(strings = {"LOCAL", "MIXED", "GOOGLE"})
     @DisplayName(
-            "trả về phương thức đăng nhập tương ứng khi liên kết Google cho tài khoản có thông tin hợp lệ")
+            "trả về 200 và phương thức đăng nhập tương ứng khi liên kết Google cho tài khoản có thông tin hợp lệ")
     void test_linkGoogle_007(String method) {
         UserEntity account = user(true, DEFAULT_AVATAR);
         account.setLoginMethod(method);
@@ -186,7 +186,7 @@ class UserUsecaseTest {
     @NullAndEmptySource
     @ValueSource(strings = {" "})
     @DisplayName(
-            "trả về BadRequestException khi gắn liên kết Google cho tài khoản LOCAL thiếu mật khẩu")
+            "trả về 400 và BadRequestException khi gắn liên kết Google cho tài khoản LOCAL thiếu mật khẩu")
     void test_linkGoogle_008(String password) {
         UserEntity account = user(true, DEFAULT_AVATAR);
         account.setHashedPassword(password);
@@ -198,7 +198,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi không tìm thấy tài khoản để liên kết Google")
+    @DisplayName("trả về 404 và NotFoundException khi không tìm thấy tài khoản để liên kết Google")
     void test_linkGoogle_009() {
         assertThatThrownBy(() -> usecase.linkGoogle(ID, "subject"))
                 .isInstanceOf(NotFoundException.class);
@@ -206,7 +206,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException khi repository từ chối thay đổi liên kết Google")
+    @DisplayName("trả về 409 và ConflictException khi repository từ chối thay đổi liên kết Google")
     void test_linkGoogle_010() {
         when(repo.findById(ID)).thenReturn(user(true, DEFAULT_AVATAR));
         ConflictException failure = new ConflictException("Không thể liên kết tài khoản Google");
@@ -216,7 +216,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về thông tin đăng nhập đã ánh xạ khi tìm thấy người dùng theo email")
+    @DisplayName("trả về 200 và thông tin đăng nhập đã ánh xạ khi tìm thấy người dùng theo email")
     void test_findByEmail_011() {
         UserEntity account = user(true, DEFAULT_AVATAR);
         CommonUserResponseAllDTO response = stubAccount(account);
@@ -226,7 +226,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về Optional rỗng khi không tìm thấy người dùng theo email")
+    @DisplayName("trả về 200 và Optional rỗng khi không tìm thấy người dùng theo email")
     void test_findByEmail_012() {
         when(repo.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
@@ -234,7 +234,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về đúng tài khoản đã ánh xạ khi ID tồn tại")
+    @DisplayName("trả về 200 và đúng tài khoản đã ánh xạ khi ID tồn tại")
     void test_findById_013() {
         UserEntity account = user(true, DEFAULT_AVATAR);
         CommonUserResponseAllDTO response = stubAccount(account);
@@ -244,13 +244,13 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về null khi repository không tìm thấy người dùng theo ID")
+    @DisplayName("trả về 200 và null khi repository không tìm thấy người dùng theo ID")
     void test_findById_014() {
         assertThat(usecase.findById(ID)).isNull();
     }
 
     @Test
-    @DisplayName("trả về danh sách thông tin công khai khi hệ thống có người dùng")
+    @DisplayName("trả về 200 và danh sách thông tin công khai khi hệ thống có người dùng")
     void test_getAllUsers_015() {
         UserEntity account = user(true, OLD_AVATAR);
         CommonUserResponseDTO response = new CommonUserResponseDTO();
@@ -261,7 +261,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi hệ thống chưa có người dùng")
+    @DisplayName("trả về 404 và NotFoundException khi hệ thống chưa có người dùng")
     void test_getAllUsers_016() {
         when(repo.all()).thenReturn(List.of());
 
@@ -269,7 +269,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về người dùng khớp khi tìm bằng từ khóa có khoảng trắng ở hai đầu")
+    @DisplayName("trả về 200 và người dùng khớp khi tìm bằng từ khóa có khoảng trắng ở hai đầu")
     void test_findUserByKeyword_017() {
         UserEntity account = user(true, DEFAULT_AVATAR);
         CommonUserResponseDTO response = new CommonUserResponseDTO();
@@ -282,7 +282,7 @@ class UserUsecaseTest {
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"  "})
-    @DisplayName("trả về BadRequestException khi từ khóa tìm người dùng bị bỏ trống")
+    @DisplayName("trả về 400 và BadRequestException khi từ khóa tìm người dùng bị bỏ trống")
     void test_findUserByKeyword_018(String keyword) {
         assertThatThrownBy(() -> usecase.findUserByKeyword(keyword))
                 .isInstanceOf(BadRequestException.class);
@@ -290,7 +290,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi không có người dùng khớp từ khóa")
+    @DisplayName("trả về 404 và NotFoundException khi không có người dùng khớp từ khóa")
     void test_findUserByKeyword_019() {
         when(repo.findByKeyword("missing")).thenReturn(List.of());
 
@@ -299,7 +299,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về true và xóa ảnh cũ sau khi lưu thành công khóa avatar mới")
+    @DisplayName("trả về 200 và true và xóa ảnh cũ sau khi lưu thành công khóa avatar mới")
     void test_updateAvatar_020() {
         when(repo.findById(ID)).thenReturn(user(true, OLD_AVATAR));
         UserUpdateFields fields = new UserUpdateFields();
@@ -315,7 +315,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về true và giữ ảnh mặc định khi lưu thành công avatar riêng")
+    @DisplayName("trả về 200 và true và giữ ảnh mặc định khi lưu thành công avatar riêng")
     void test_updateAvatar_021() {
         when(repo.findById(ID)).thenReturn(user(true, DEFAULT_AVATAR));
         when(repo.updateField(eq(ID), any(UserUpdateFields.class)))
@@ -327,7 +327,7 @@ class UserUsecaseTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    @DisplayName("trả về InternalServerException và thử dọn ảnh mới khi lưu avatar thất bại")
+    @DisplayName("trả về 500 và InternalServerException và thử dọn ảnh mới khi lưu avatar thất bại")
     void test_updateAvatar_022(boolean cleanupFails) {
         when(repo.findById(ID)).thenReturn(user(true, OLD_AVATAR));
         if (cleanupFails) {
@@ -346,7 +346,7 @@ class UserUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về true và gửi thông báo dọn ảnh khi lưu được avatar mới nhưng S3 không xóa được ảnh cũ")
+            "trả về 200 và true và gửi thông báo dọn ảnh khi lưu được avatar mới nhưng S3 không xóa được ảnh cũ")
     void test_updateAvatar_023() {
         when(repo.findById(ID)).thenReturn(user(true, OLD_AVATAR));
         when(repo.updateField(eq(ID), any(UserUpdateFields.class)))
@@ -360,7 +360,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi khóa avatar mới rỗng")
+    @DisplayName("trả về 400 và BadRequestException khi khóa avatar mới rỗng")
     void test_updateAvatar_024() {
         assertThatThrownBy(() -> usecase.updateAvatar(ID, ""))
                 .isInstanceOf(BadRequestException.class)
@@ -369,7 +369,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ForbiddenException khi tài khoản bị khóa yêu cầu đổi avatar")
+    @DisplayName("trả về 403 và ForbiddenException khi tài khoản bị khóa yêu cầu đổi avatar")
     void test_updateAvatar_025() {
         when(repo.findById(ID)).thenReturn(user(false, OLD_AVATAR));
 
@@ -380,7 +380,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi tài khoản cần đổi avatar không tồn tại")
+    @DisplayName("trả về 404 và NotFoundException khi tài khoản cần đổi avatar không tồn tại")
     void test_updateAvatar_026() {
         assertThatThrownBy(() -> usecase.updateAvatar(ID, NEW_AVATAR))
                 .isInstanceOf(NotFoundException.class);
@@ -390,7 +390,7 @@ class UserUsecaseTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"Nguyễn Văn A", "Teacher123", "GV🎓"})
-    @DisplayName("trả về true và giữ nguyên tên mới khi tên có Unicode, chữ số hoặc emoji")
+    @DisplayName("trả về 200 và true và giữ nguyên tên mới khi tên có Unicode, chữ số hoặc emoji")
     void test_updateUsername_027(String name) {
         when(repo.findById(ID)).thenReturn(user(true, DEFAULT_AVATAR));
         UserUpdateFields fields = new UserUpdateFields();
@@ -403,7 +403,7 @@ class UserUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về true khi tên còn đúng 254 ký tự sau khi bỏ khoảng trắng hai đầu để kiểm tra")
+            "trả về 200 và true khi tên còn đúng 254 ký tự sau khi bỏ khoảng trắng hai đầu để kiểm tra")
     void test_updateUsername_028() {
         String name = " " + "a".repeat(254) + " ";
         when(repo.findById(ID)).thenReturn(user(true, DEFAULT_AVATAR));
@@ -418,7 +418,7 @@ class UserUsecaseTest {
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"  "})
-    @DisplayName("trả về BadRequestException khi tên mới rỗng hoặc chỉ có khoảng trắng")
+    @DisplayName("trả về 400 và BadRequestException khi tên mới rỗng hoặc chỉ có khoảng trắng")
     void test_updateUsername_029(String name) {
         assertThatThrownBy(() -> usecase.updateUsername(ID, name))
                 .isInstanceOf(BadRequestException.class)
@@ -427,7 +427,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi tên mới vượt quá 254 ký tự")
+    @DisplayName("trả về 400 và BadRequestException khi tên mới vượt quá 254 ký tự")
     void test_updateUsername_030() {
         String name = "a".repeat(255);
 
@@ -438,7 +438,8 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về InternalServerException khi repository không lưu được tên người dùng")
+    @DisplayName(
+            "trả về 500 và InternalServerException khi repository không lưu được tên người dùng")
     void test_updateUsername_031() {
         when(repo.findById(ID)).thenReturn(user(true, DEFAULT_AVATAR));
 
@@ -447,7 +448,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ForbiddenException khi tài khoản bị khóa yêu cầu đổi tên")
+    @DisplayName("trả về 403 và ForbiddenException khi tài khoản bị khóa yêu cầu đổi tên")
     void test_updateUsername_032() {
         when(repo.findById(ID)).thenReturn(user(false, DEFAULT_AVATAR));
 
@@ -457,7 +458,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi tài khoản cần đổi tên không tồn tại")
+    @DisplayName("trả về 404 và NotFoundException khi tài khoản cần đổi tên không tồn tại")
     void test_updateUsername_033() {
         assertThatThrownBy(() -> usecase.updateUsername(ID, "Tên mới"))
                 .isInstanceOf(NotFoundException.class);
@@ -465,7 +466,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về hồ sơ với vai trò mới khi repository cập nhật vai trò thành công")
+    @DisplayName("trả về 200 và hồ sơ với vai trò mới khi repository cập nhật vai trò thành công")
     void test_updateRole_034() {
         UserEntity account = user(true, DEFAULT_AVATAR);
         account.setRole("ROLE_MODERATOR");
@@ -478,7 +479,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về InternalServerException khi repository không cập nhật được vai trò")
+    @DisplayName("trả về 500 và InternalServerException khi repository không cập nhật được vai trò")
     void test_updateRole_035() {
         CommonUserResponseAllDTO request = new CommonUserResponseAllDTO();
         when(mapper.commonAllToEntity(request)).thenReturn(user(true, DEFAULT_AVATAR));
@@ -488,7 +489,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về tài khoản bị khóa khi lưu trạng thái không hoạt động thành công")
+    @DisplayName("trả về 200 và tài khoản bị khóa khi lưu trạng thái không hoạt động thành công")
     void test_lockUser_036() {
         UserUpdateFields fields = new UserUpdateFields();
         fields.setIsActive(false);
@@ -500,13 +501,13 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về InternalServerException khi repository không khóa được tài khoản")
+    @DisplayName("trả về 500 và InternalServerException khi repository không khóa được tài khoản")
     void test_lockUser_037() {
         assertThatThrownBy(() -> usecase.lockUser(ID)).isInstanceOf(InternalServerException.class);
     }
 
     @Test
-    @DisplayName("trả về tài khoản hoạt động khi lưu trạng thái mở khóa thành công")
+    @DisplayName("trả về 200 và tài khoản hoạt động khi lưu trạng thái mở khóa thành công")
     void test_unlockUser_038() {
         UserUpdateFields fields = new UserUpdateFields();
         fields.setIsActive(true);
@@ -518,14 +519,16 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về InternalServerException khi repository không mở khóa được tài khoản")
+    @DisplayName(
+            "trả về 500 và InternalServerException khi repository không mở khóa được tài khoản")
     void test_unlockUser_039() {
         assertThatThrownBy(() -> usecase.unlockUser(ID))
                 .isInstanceOf(InternalServerException.class);
     }
 
     @Test
-    @DisplayName("trả về hồ sơ có mật khẩu băm mới khi repository cập nhật mật khẩu thành công")
+    @DisplayName(
+            "trả về 200 và hồ sơ có mật khẩu băm mới khi repository cập nhật mật khẩu thành công")
     void test_updatePassword_040() {
         UserEntity account = user(true, DEFAULT_AVATAR);
         account.setHashedPassword("new-hash");
@@ -538,7 +541,8 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về InternalServerException khi repository không cập nhật được mật khẩu")
+    @DisplayName(
+            "trả về 500 và InternalServerException khi repository không cập nhật được mật khẩu")
     void test_updatePassword_041() {
         CommonUserResponseAllDTO request = new CommonUserResponseAllDTO();
         when(mapper.commonAllToEntity(request)).thenReturn(user(true, DEFAULT_AVATAR));
@@ -549,7 +553,7 @@ class UserUsecaseTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    @DisplayName("trả về hạn PLUS mới theo hạn hiện có khi repository lưu thành công")
+    @DisplayName("trả về 200 và hạn PLUS mới theo hạn hiện có khi repository lưu thành công")
     void test_grantPaidPlus_042(boolean currentPlus) {
         Instant existing = currentPlus ? NOW.plus(5, ChronoUnit.DAYS) : NOW.minusSeconds(1);
         Instant expiration = NOW.plus(currentPlus ? 35 : 30, ChronoUnit.DAYS);
@@ -562,14 +566,14 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về null khi người dùng cần cấp PLUS không tồn tại")
+    @DisplayName("trả về 200 và null khi người dùng cần cấp PLUS không tồn tại")
     void test_grantPaidPlus_043() {
         assertThat(usecase.grantPaidPlus(ID, NOW, 30)).isNull();
         verify(repo, never()).grantPlus(any(), any());
     }
 
     @Test
-    @DisplayName("trả về null khi repository không lưu được hạn PLUS")
+    @DisplayName("trả về 200 và null khi repository không lưu được hạn PLUS")
     void test_grantPaidPlus_044() {
         when(repo.findById(ID)).thenReturn(user(true, DEFAULT_AVATAR));
 
@@ -578,7 +582,8 @@ class UserUsecaseTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    @DisplayName("trả về kết quả thu hồi refresh token khi xóa được tài khoản có phiên đăng nhập")
+    @DisplayName(
+            "trả về 200 và kết quả thu hồi refresh token khi xóa được tài khoản có phiên đăng nhập")
     void test_deleteUser_045(boolean revoked) {
         when(repo.delete(ID)).thenReturn(true);
         when(refreshTokens.getUserRefreshToken(ID))
@@ -594,7 +599,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về true khi tài khoản bị xóa và không có refresh token cần thu hồi")
+    @DisplayName("trả về 200 và true khi tài khoản bị xóa và không có refresh token cần thu hồi")
     void test_deleteUser_046() {
         when(repo.delete(ID)).thenReturn(true);
         when(refreshTokens.getUserRefreshToken(ID)).thenReturn(List.of());
@@ -604,7 +609,7 @@ class UserUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về false và giữ các phiên khi repository không xóa tài khoản")
+    @DisplayName("trả về 200 và false và giữ các phiên khi repository không xóa tài khoản")
     void test_deleteUser_047() {
         assertThat(usecase.deleteUser(ID)).isFalse();
         verifyNoInteractions(refreshTokens);

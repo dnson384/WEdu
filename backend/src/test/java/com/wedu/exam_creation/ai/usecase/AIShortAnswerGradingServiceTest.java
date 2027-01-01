@@ -57,7 +57,7 @@ class AIShortAnswerGradingServiceTest {
     }
 
     @Test
-    @DisplayName("trả về chấp nhận cùng lý do khi AI xác nhận câu diễn đạt tương đương")
+    @DisplayName("trả về 200 và chấp nhận cùng lý do khi AI xác nhận câu diễn đạt tương đương")
     void test_grade_001() throws Exception {
         properties.setModel("model");
         when(provider.request(anyString(), anyString(), anyList()))
@@ -69,7 +69,7 @@ class AIShortAnswerGradingServiceTest {
     }
 
     @Test
-    @DisplayName("trả về không chấp nhận khi AI kết luận câu trả lời sai ý")
+    @DisplayName("trả về 200 và không chấp nhận khi AI kết luận câu trả lời sai ý")
     void test_grade_002() throws Exception {
         when(provider.request(anyString(), anyString(), anyList()))
                 .thenReturn(mapper.readTree("{\"accepted\":false,\"reason\":\"Sai bản chất\"}"));
@@ -78,7 +78,7 @@ class AIShortAnswerGradingServiceTest {
 
     @Test
     @DisplayName(
-            "trả về BadRequestException khi AI thiếu kết luận hoặc trả boolean dưới dạng chuỗi")
+            "trả về 400 và BadRequestException khi AI thiếu kết luận hoặc trả boolean dưới dạng chuỗi")
     void test_grade_003() throws Exception {
         for (String json :
                 List.of(
@@ -94,7 +94,8 @@ class AIShortAnswerGradingServiceTest {
     }
 
     @Test
-    @DisplayName("trả về request đầy đủ công thức ảnh và đáp án chính thức khi gọi provider chấm")
+    @DisplayName(
+            "trả về 200 và request đầy đủ công thức ảnh và đáp án chính thức khi gọi provider chấm")
     void test_grade_004() throws Exception {
         RestClient.Builder builder = RestClient.builder().baseUrl("https://ai.invalid");
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
@@ -139,7 +140,7 @@ class AIShortAnswerGradingServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi dịch vụ và vẫn ghi usage khi provider trả lỗi máy chủ")
+    @DisplayName("trả về 500 và lỗi dịch vụ và vẫn ghi usage khi provider trả lỗi máy chủ")
     void test_grade_005() {
         RestClient.Builder builder = RestClient.builder().baseUrl("https://ai.invalid");
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();

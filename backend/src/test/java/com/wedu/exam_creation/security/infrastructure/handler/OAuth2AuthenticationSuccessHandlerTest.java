@@ -31,7 +31,7 @@ class OAuth2AuthenticationSuccessHandlerTest {
         "test@example.test,,false"
     })
     @DisplayName(
-            "trả về redirect kèm mã handoff và hủy session khi OIDC identity được xử lý thành công")
+            "trả về 302 và redirect kèm mã handoff và hủy session khi OIDC identity được xử lý thành công")
     void test_onAuthenticationSuccess_001(String email, String hostedDomain, boolean authoritative)
             throws Exception {
         MockHttpSession session = freshSession();
@@ -48,7 +48,7 @@ class OAuth2AuthenticationSuccessHandlerTest {
     }
 
     @Test
-    @DisplayName("trả về redirect lỗi khi callback không có session tạm")
+    @DisplayName("trả về 302 và redirect lỗi khi callback không có session tạm")
     void test_onAuthenticationSuccess_002() throws Exception {
         handler.onAuthenticationSuccess(request, response, mock(Authentication.class));
 
@@ -57,7 +57,7 @@ class OAuth2AuthenticationSuccessHandlerTest {
     }
 
     @Test
-    @DisplayName("trả về redirect lỗi và hủy session khi phiên OAuth đã hết hạn")
+    @DisplayName("trả về 302 và redirect lỗi và hủy session khi phiên OAuth đã hết hạn")
     void test_onAuthenticationSuccess_003() throws Exception {
         MockHttpSession session = new MockHttpSession();
         session.setAttribute("googleStarted", Instant.parse("2000-01-01T00:00:00Z").toEpochMilli());
@@ -71,7 +71,7 @@ class OAuth2AuthenticationSuccessHandlerTest {
     }
 
     @Test
-    @DisplayName("trả về redirect lỗi chung và hủy session khi tạo handoff thất bại")
+    @DisplayName("trả về 302 và redirect lỗi chung và hủy session khi tạo handoff thất bại")
     void test_onAuthenticationSuccess_004() throws Exception {
         MockHttpSession session = freshSession();
         Authentication auth = authentication("test@gmail.com", null);

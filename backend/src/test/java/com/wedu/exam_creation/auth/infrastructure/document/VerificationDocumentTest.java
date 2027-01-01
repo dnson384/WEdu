@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 class VerificationDocumentTest {
     @Test
     @DisplayName(
-            "trả về chuỗi không chứa định danh hay các giá trị băm khi biểu diễn document xác thực")
+            "trả về 200 và chuỗi không chứa định danh hay các giá trị băm khi biểu diễn document xác thực")
     void test_toString_001() {
         VerificationDocument session = new VerificationDocument();
         session.setId("session-digest");

@@ -41,7 +41,7 @@ class AiUsageRepositoryImplTest {
     private final AiUsageRepositoryImpl repository = new AiUsageRepositoryImpl(mongo, mapper);
 
     @Test
-    @DisplayName("trả về ngân sách revision 0 và hạn mức trống khi chưa có cấu hình")
+    @DisplayName("trả về 200 và ngân sách revision 0 và hạn mức trống khi chưa có cấu hình")
     void test_getBudget_001() {
         AiBudgetEntity budget = repository.getBudget();
         assertThat(budget.getRevision()).isZero();
@@ -51,7 +51,7 @@ class AiUsageRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException khi cấu hình đã được tạo bởi yêu cầu khác")
+    @DisplayName("trả về 409 và ConflictException khi cấu hình đã được tạo bởi yêu cầu khác")
     void test_updateBudget_002() {
         AiBudgetEntity budget = new AiBudgetEntity();
         when(mapper.toDocument(budget)).thenReturn(new AiBudgetDocument());
@@ -62,7 +62,7 @@ class AiUsageRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về revision mới và quota trống khi cập nhật đúng ID và revision")
+    @DisplayName("trả về 200 và revision mới và quota trống khi cập nhật đúng ID và revision")
     void test_updateBudget_003() {
         AiBudgetEntity budget = new AiBudgetEntity();
         budget.setId("global");
@@ -100,7 +100,8 @@ class AiUsageRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException khi revision cũ và không có bản ghi được cập nhật")
+    @DisplayName(
+            "trả về 409 và ConflictException khi revision cũ và không có bản ghi được cập nhật")
     void test_updateBudget_004() {
         AiBudgetEntity budget = new AiBudgetEntity();
         budget.setRevision(2);
@@ -110,7 +111,8 @@ class AiUsageRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về usage theo ngày Việt Nam khi lọc model và khoảng thời gian trước khi nhóm")
+    @DisplayName(
+            "trả về 200 và usage theo ngày Việt Nam khi lọc model và khoảng thời gian trước khi nhóm")
     void test_findDaily_005() {
         when(mongo.indexOps(AiUsageDocument.class)).thenReturn(mock(IndexOperations.class));
         when(mongo.aggregate(any(Aggregation.class), eq("AiUsage"), eq(AiDailyUsageEntity.class)))
@@ -136,7 +138,8 @@ class AiUsageRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi ghi usage ngoài transaction câu hỏi bị rollback")
+    @DisplayName(
+            "trả về 200 và không có ngoại lệ khi ghi usage ngoài transaction câu hỏi bị rollback")
     void test_saveUsage_006() {
         TestTransactions manager = new TestTransactions();
         IndexOperations indexes = mock(IndexOperations.class);
@@ -172,7 +175,7 @@ class AiUsageRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về ngân sách đã lưu khi tạo cấu hình global với revision 1")
+    @DisplayName("trả về 200 và ngân sách đã lưu khi tạo cấu hình global với revision 1")
     void test_updateBudget_007() {
         AiBudgetEntity budget = new AiBudgetEntity();
         AiBudgetDocument document = new AiBudgetDocument();
@@ -189,7 +192,7 @@ class AiUsageRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách model từng được sử dụng khi đọc các model đã ghi nhận")
+    @DisplayName("trả về 200 và danh sách model từng được sử dụng khi đọc các model đã ghi nhận")
     void test_findModels_008() {
         when(mongo.findDistinct(
                         any(Query.class), eq("model"), eq(AiUsageDocument.class), eq(String.class)))

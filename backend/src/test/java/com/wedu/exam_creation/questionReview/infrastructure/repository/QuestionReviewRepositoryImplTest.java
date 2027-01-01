@@ -24,7 +24,8 @@ class QuestionReviewRepositoryImplTest {
             new QuestionReviewRepositoryImpl(mongo, mapper);
 
     @Test
-    @DisplayName("trả về true khi update revision 0 khớp cả review legacy chưa có trường revision")
+    @DisplayName(
+            "trả về 200 và true khi update revision 0 khớp cả review legacy chưa có trường revision")
     void test_update_001() {
         QuestionReviewEntity review =
                 QuestionReviewEntity.builder().id("id").regenerationCount(1).build();
@@ -54,7 +55,7 @@ class QuestionReviewRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về false khi không có review khớp ID và revision để xóa")
+    @DisplayName("trả về 200 và false khi không có review khớp ID và revision để xóa")
     void test_delete_002() {
         when(mongo.remove(any(Query.class), eq(QuestionReviewDocument.class)))
                 .thenReturn(DeleteResult.acknowledged(0));
@@ -67,7 +68,8 @@ class QuestionReviewRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi upsert chỉ gán trạng thái mặc định cho review mới")
+    @DisplayName(
+            "trả về 200 và không có ngoại lệ khi upsert chỉ gán trạng thái mặc định cho review mới")
     void test_ensureExists_003() {
         repo.ensureExists("id");
         ArgumentCaptor<Query> query = ArgumentCaptor.forClass(Query.class);
@@ -83,7 +85,7 @@ class QuestionReviewRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi insert batch bằng các document đã ánh xạ")
+    @DisplayName("trả về 200 và không có ngoại lệ khi insert batch bằng các document đã ánh xạ")
     void test_saveReviews_004() {
         QuestionReviewEntity a = QuestionReviewEntity.builder().id("a").build();
         QuestionReviewEntity b = QuestionReviewEntity.builder().id("b").build();
@@ -98,7 +100,7 @@ class QuestionReviewRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ và bỏ qua insert khi batch review rỗng")
+    @DisplayName("trả về 200 và không có ngoại lệ và bỏ qua insert khi batch review rỗng")
     void test_saveReviews_005() {
         repo.saveReviews(List.of());
 
@@ -106,7 +108,7 @@ class QuestionReviewRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách review đã ánh xạ khi MongoDB tìm thấy các ID yêu cầu")
+    @DisplayName("trả về 200 và danh sách review đã ánh xạ khi MongoDB tìm thấy các ID yêu cầu")
     void test_findByIds_006() {
         QuestionReviewDocument document = QuestionReviewDocument.builder().id("id").build();
         QuestionReviewEntity entity = QuestionReviewEntity.builder().id("id").build();
@@ -123,7 +125,7 @@ class QuestionReviewRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng và bỏ qua MongoDB khi danh sách ID rỗng")
+    @DisplayName("trả về 200 và danh sách rỗng và bỏ qua MongoDB khi danh sách ID rỗng")
     void test_findByIds_007() {
         assertThat(repo.findByIds(List.of())).isEmpty();
 
@@ -131,7 +133,7 @@ class QuestionReviewRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về false khi update có điều kiện không khớp revision")
+    @DisplayName("trả về 200 và false khi update có điều kiện không khớp revision")
     void test_update_008() {
         QuestionReviewEntity review = QuestionReviewEntity.builder().id("id").build();
         when(mapper.toDocument(review)).thenReturn(QuestionReviewDocument.builder().build());
@@ -150,7 +152,7 @@ class QuestionReviewRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về true khi MongoDB xóa đúng một review")
+    @DisplayName("trả về 200 và true khi MongoDB xóa đúng một review")
     void test_delete_009() {
         when(mongo.remove(any(Query.class), eq(QuestionReviewDocument.class)))
                 .thenReturn(DeleteResult.acknowledged(1));

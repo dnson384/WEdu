@@ -162,7 +162,8 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 200 với IDs đã nhập và xác nhận xóa khi duyệt tệp gốc")
+    @DisplayName(
+            "trả về 200 và danh sách ID câu hỏi đã nhập, xác nhận đã xóa tệp gốc khi duyệt tệp gốc")
     void test_approveQuestionFile_001() throws Exception {
         mvc.perform(multipart("/moderator/question-files/approve").param("key", KEY))
                 .andExpect(status().isOk())
@@ -182,7 +183,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 200 khi duyệt tệp sửa theo môn học của tệp gốc")
+    @DisplayName("trả về 200 và xác nhận đã xóa tệp gốc khi duyệt tệp sửa theo môn học của tệp gốc")
     void test_approveQuestionFile_002() throws Exception {
         byte[] edited = document("edited");
         mvc.perform(
@@ -201,7 +202,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 500 và giữ tệp gốc khi import thất bại")
+    @DisplayName("trả về 500 và giữ tệp gốc, không xóa tệp khi import thất bại")
     void test_approveQuestionFile_003() throws Exception {
         when(importer.parseDocument(any(), anyString()))
                 .thenThrow(new IllegalArgumentException("bad document"));
@@ -211,7 +212,8 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 200 với fileDeleted false khi đã nhập nhưng xóa tệp gốc thất bại")
+    @DisplayName(
+            "trả về 200 và fileDeleted false, vẫn trả đủ 2 ID câu hỏi khi đã nhập nhưng xóa tệp gốc thất bại")
     void test_approveQuestionFile_004() throws Exception {
         when(s3.deleteObject(any(DeleteObjectRequest.class)))
                 .thenThrow(S3Exception.builder().statusCode(503).build());
@@ -224,7 +226,8 @@ class ModeratorControllerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"Empty.docx", "Bad.pdf", "Fake.docx"})
-    @DisplayName("trả về HTTP 400 khi tệp sửa rỗng, sai đuôi hoặc sai định dạng")
+    @DisplayName(
+            "trả về 400 và không gọi importer hay xóa tệp khi tệp sửa rỗng, sai đuôi hoặc sai định dạng")
     void test_approveQuestionFile_005(String name) throws Exception {
         byte[] content = name.startsWith("Empty") ? new byte[0] : new byte[] {1, 2, 3};
         mvc.perform(
@@ -239,7 +242,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 khi tệp sửa vượt quá 50 MiB")
+    @DisplayName("trả về 400 và không gọi importer khi tệp sửa vượt quá 50 MiB")
     void test_approveQuestionFile_006() throws Exception {
         mvc.perform(
                         multipart("/moderator/question-files/approve")
@@ -255,7 +258,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 khi tệp gốc vượt quá 50 MiB")
+    @DisplayName("trả về 400 và không gọi importer khi tệp gốc vượt quá 50 MiB")
     void test_approveQuestionFile_007() throws Exception {
         when(s3.getObjectAsBytes(any(GetObjectRequest.class)))
                 .thenReturn(
@@ -268,7 +271,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 204 khi xóa tệp trước khi gửi lý do đã trim")
+    @DisplayName("trả về 204 và xóa tệp rồi gửi email chứa lý do đã trim khi từ chối tệp")
     void test_rejectQuestionFile_008() throws Exception {
         mvc.perform(
                         post("/moderator/question-files/reject")
@@ -288,7 +291,8 @@ class ModeratorControllerTest {
 
     @Test
     @ExtendWith(OutputCaptureExtension.class)
-    @DisplayName("trả về HTTP 204 khi gửi email thất bại sau khi xóa và chỉ ghi loại lỗi")
+    @DisplayName(
+            "trả về 204 và không trả nội dung, chỉ ghi loại lỗi khi gửi email thất bại sau khi xóa tệp")
     void test_rejectQuestionFile_009(CapturedOutput output) throws Exception {
         doThrow(new org.springframework.mail.MailSendException("private SMTP details"))
                 .when(mail)
@@ -307,7 +311,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 500 và không gửi email khi xóa tệp thất bại")
+    @DisplayName("trả về 500 và không gửi email khi xóa tệp thất bại")
     void test_rejectQuestionFile_010() throws Exception {
         when(s3.deleteObject(any(DeleteObjectRequest.class)))
                 .thenThrow(S3Exception.builder().statusCode(503).build());
@@ -321,7 +325,8 @@ class ModeratorControllerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"", "   "})
-    @DisplayName("trả về HTTP 400 khi lý do từ chối rỗng hoặc chỉ có khoảng trắng")
+    @DisplayName(
+            "trả về 400 và không gọi S3 hay gửi email khi lý do từ chối rỗng hoặc chỉ có khoảng trắng")
     void test_rejectQuestionFile_011(String reason) throws Exception {
         mvc.perform(
                         post("/moderator/question-files/reject")
@@ -332,7 +337,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 khi lý do từ chối vượt 2000 ký tự")
+    @DisplayName("trả về 400 và không gọi S3 hay gửi email khi lý do từ chối vượt 2000 ký tự")
     void test_rejectQuestionFile_012() throws Exception {
         mvc.perform(
                         post("/moderator/question-files/reject")
@@ -351,7 +356,8 @@ class ModeratorControllerTest {
                 "question-files/physics/x.pdf",
                 "question-files/physics/sub/x.docx"
             })
-    @DisplayName("trả về HTTP 400 khi key duyệt hoặc từ chối tệp không hợp lệ")
+    @DisplayName(
+            "trả về 400 và không gọi S3, importer hay mail khi key duyệt hoặc từ chối tệp không hợp lệ")
     void test_approveQuestionFile_013(String key) throws Exception {
         mvc.perform(multipart("/moderator/question-files/approve").param("key", key))
                 .andExpect(status().isBadRequest());
@@ -365,7 +371,7 @@ class ModeratorControllerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"noemail.docx", "bad-email-X.docx", "user@example.com.docx"})
-    @DisplayName("trả về HTTP 400 và giữ tệp khi tên tệp không chứa email hợp lệ")
+    @DisplayName("trả về 400 và giữ tệp, không gọi S3 hay mail khi tên tệp không chứa email hợp lệ")
     void test_rejectQuestionFile_014(String fileName) throws Exception {
         mvc.perform(
                         post("/moderator/question-files/reject")
@@ -376,7 +382,8 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 404 khi tệp gốc cần duyệt hoặc từ chối đã biến mất")
+    @DisplayName(
+            "trả về 404 và không nhập, không xóa tệp hay gửi email khi tệp gốc cần duyệt hoặc từ chối đã biến mất")
     void test_approveQuestionFile_015() throws Exception {
         when(s3.getObjectAsBytes(any(GetObjectRequest.class)))
                 .thenThrow(S3Exception.builder().statusCode(404).build());
@@ -393,7 +400,8 @@ class ModeratorControllerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"ROLE_TEACHER", "ROLE_ADMIN"})
-    @DisplayName("trả về HTTP 403 khi vai trò không phải moderator gọi API duyệt hoặc từ chối tệp")
+    @DisplayName(
+            "trả về 403 và không gọi S3, importer hay mail khi vai trò không phải moderator gọi API duyệt hoặc từ chối tệp")
     void test_approveQuestionFile_016(String role) throws Exception {
         moderator.setRole(role);
         mvc.perform(multipart("/moderator/question-files/approve").param("key", KEY))
@@ -407,7 +415,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 401 khi yêu cầu duyệt hoặc từ chối tệp có Bearer token rỗng")
+    @DisplayName("trả về 401 và chặn yêu cầu khi Bearer token duyệt hoặc từ chối tệp rỗng")
     void test_approveQuestionFile_017() throws Exception {
         mvc.perform(
                         multipart("/moderator/question-files/approve")
@@ -423,7 +431,8 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 204 khi xóa đúng key chứa Unicode và ký tự đặc biệt")
+    @DisplayName(
+            "trả về 204 và xóa đúng tệp, không trả nội dung khi xóa key chứa Unicode và ký tự đặc biệt")
     void test_deleteQuestionFile_018() throws Exception {
         String key = "question-files/vật lý/user+1@example.com-Đề thi #1%.docx";
         mvc.perform(delete("/moderator/question-files").queryParam("key", key))
@@ -439,7 +448,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 204 khi xóa cùng key nhiều lần")
+    @DisplayName("trả về 204 và gọi xóa S3 hai lần khi xóa cùng key nhiều lần")
     void test_deleteQuestionFile_019() throws Exception {
         String key = "question-files/math/test.docx";
         for (int i = 0; i < 2; i++) {
@@ -463,7 +472,7 @@ class ModeratorControllerTest {
                 "question-files/../avatars/test.png",
                 "question-files/./test.docx"
             })
-    @DisplayName("trả về HTTP 400 khi key xóa tệp không hợp lệ")
+    @DisplayName("trả về 400 và không gọi S3 khi key xóa tệp không hợp lệ")
     void test_deleteQuestionFile_020(String key) throws Exception {
         MockHttpServletRequestBuilder request = delete("/moderator/question-files");
         if (key != null) request.queryParam("key", key);
@@ -473,7 +482,7 @@ class ModeratorControllerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"TEACHER", "ADMIN"})
-    @DisplayName("trả về HTTP 403 khi người gọi xóa tệp có vai trò khác moderator")
+    @DisplayName("trả về 403 và không gọi S3 khi người gọi xóa tệp có vai trò khác moderator")
     void test_deleteQuestionFile_021(String role) throws Exception {
         when(users.loadUserByUsername("moderator@example.com"))
                 .thenReturn(User.withUsername("user").password("unused").roles(role).build());
@@ -485,7 +494,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 401 khi Bearer token của yêu cầu xóa tệp rỗng")
+    @DisplayName("trả về 401 và không gọi S3 khi Bearer token của yêu cầu xóa tệp rỗng")
     void test_deleteQuestionFile_022() throws Exception {
         mvc.perform(
                         delete("/moderator/question-files")
@@ -496,7 +505,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 500 với thông báo chung khi S3 từ chối xóa tệp")
+    @DisplayName("trả về 500 và thông báo lỗi chung khi S3 từ chối xóa tệp")
     void test_deleteQuestionFile_023() throws Exception {
         when(s3.deleteObject(any(DeleteObjectRequest.class)))
                 .thenThrow(
@@ -514,7 +523,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 200 kèm bytes DOCX, no-store và nosniff khi xem trước tệp")
+    @DisplayName("trả về 200 và nội dung DOCX, header no-store và nosniff khi xem trước tệp")
     void test_getQuestionFileContent_024() throws Exception {
         String key = "question-files/vật lý/user+1-Đề #1%.docx";
         byte[] bytes = {80, 75, 3, 4};
@@ -548,7 +557,8 @@ class ModeratorControllerTest {
                 "question-files/x.pdf",
                 "question-files-other/x.docx"
             })
-    @DisplayName("trả về HTTP 400 khi key xem trước thiếu, sai prefix hoặc sai định dạng DOCX")
+    @DisplayName(
+            "trả về 400 và không gọi S3 khi key xem trước thiếu, sai prefix hoặc sai định dạng DOCX")
     void test_getQuestionFileContent_025(String key) throws Exception {
         MockHttpServletRequestBuilder request = get("/moderator/question-files/content");
         if (key != null) request.queryParam("key", key);
@@ -558,7 +568,7 @@ class ModeratorControllerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"TEACHER", "ADMIN"})
-    @DisplayName("trả về HTTP 403 khi người xem trước tệp có vai trò khác moderator")
+    @DisplayName("trả về 403 và không gọi S3 khi người xem trước tệp có vai trò khác moderator")
     void test_getQuestionFileContent_026(String role) throws Exception {
         when(users.loadUserByUsername("moderator@example.com"))
                 .thenReturn(User.withUsername("user").password("unused").roles(role).build());
@@ -570,7 +580,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 401 khi Bearer token của yêu cầu xem trước rỗng")
+    @DisplayName("trả về 401 và không gọi S3 khi Bearer token của yêu cầu xem trước rỗng")
     void test_getQuestionFileContent_027() throws Exception {
         mvc.perform(
                         get("/moderator/question-files/content")
@@ -581,7 +591,8 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 404 khi tệp xem trước không còn trên S3")
+    @DisplayName(
+            "trả về 404 và thông báo tệp không còn tồn tại khi tệp xem trước không còn trên S3")
     void test_getQuestionFileContent_028() throws Exception {
         when(s3.getObjectAsBytes(any(GetObjectRequest.class)))
                 .thenThrow(S3Exception.builder().statusCode(404).build());
@@ -593,7 +604,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 500 với thông báo chung khi S3 không cho đọc tệp")
+    @DisplayName("trả về 500 và thông báo lỗi chung khi S3 không cho đọc tệp")
     void test_getQuestionFileContent_029() throws Exception {
         when(s3.getObjectAsBytes(any(GetObjectRequest.class)))
                 .thenThrow(
@@ -609,7 +620,8 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 204 khi duyệt câu và HTTP 200 khi từ chối câu, cùng no-store")
+    @DisplayName(
+            "trả về 204 và không có nội dung, có header no-store khi duyệt câu, hoặc 200 và trạng thái NEEDS_CONSIDERATION, regenerationCount 5 khi từ chối câu")
     void test_approvePendingQuestion_030() throws Exception {
         String id = "507f1f77bcf86cd799439011";
         String body = "{\"updatedAt\":null,\"reviewRevision\":0}";
@@ -637,7 +649,7 @@ class ModeratorControllerTest {
     @ParameterizedTest
     @ValueSource(strings = {"approve", "reject"})
     @DisplayName(
-            "trả về lỗi xác thực hoặc HTTP 403 khi người gọi không có quyền duyệt hoặc từ chối câu")
+            "trả về 400 và không gọi usecase khi thiếu token, đồng thời trả về 403 khi người dùng không có quyền duyệt hoặc từ chối câu")
     void test_rejectPendingQuestion_031(String action) throws Exception {
         MockHttpServletRequestBuilder request =
                 post("/moderator/questions/507f1f77bcf86cd799439011/" + action)
@@ -653,7 +665,8 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về revision và ảnh đã ký khi bản sinh lại có cả key S3 và mô tả AI")
+    @DisplayName(
+            "trả về 200 và revision, ảnh S3 đã ký lẫn mô tả AI giữ nguyên khi bản sinh lại có cả key S3 và mô tả AI")
     void test_listPendingQuestions_032() throws Exception {
         PendingQuestionDTO question = new PendingQuestionDTO();
         question.setReviewRevision(2);
@@ -688,7 +701,8 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về mô tả ảnh giữ nguyên khi câu hỏi chỉ có mô tả từ AI")
+    @DisplayName(
+            "trả về 200 và giữ nguyên mô tả ảnh AI, không gọi tạo URL khi câu hỏi chỉ có mô tả từ AI")
     void test_listPendingQuestions_033() throws Exception {
         PendingQuestionDTO question = new PendingQuestionDTO();
         question.setQuestion(
@@ -707,7 +721,8 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về chín câu trong một trang khi có chín kết quả và ảnh lưu trên S3")
+    @DisplayName(
+            "trả về 200 và trang gồm 9 câu, ảnh S3 đã ký, header no-store khi có chín câu và ảnh lưu trên S3")
     void test_listPendingQuestions_034() throws Exception {
         doReturn("https://example.test/image")
                 .when(storage)
@@ -749,7 +764,7 @@ class ModeratorControllerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"-1", "abc", "1.5", "2147483648", ""})
-    @DisplayName("trả về HTTP 400 khi page không phải số nguyên không âm hợp lệ")
+    @DisplayName("trả về 400 và không gọi usecase khi page không phải số nguyên không âm hợp lệ")
     void test_listPendingQuestions_035(String page) throws Exception {
         mvc.perform(
                         get("/moderator/questions/pending")
@@ -760,7 +775,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 403 khi giáo viên đọc danh sách chờ duyệt")
+    @DisplayName("trả về 403 và không gọi usecase khi giáo viên đọc danh sách chờ duyệt")
     void test_listPendingQuestions_036() throws Exception {
         when(users.loadUserByUsername("moderator@example.com"))
                 .thenReturn(
@@ -773,7 +788,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi xác thực khi yêu cầu danh sách chờ duyệt thiếu token")
+    @DisplayName("trả về 400 và không gọi usecase khi yêu cầu danh sách chờ duyệt thiếu token")
     void test_listPendingQuestions_037() throws Exception {
         mvcWithoutToken
                 .perform(get("/moderator/questions/pending"))
@@ -782,7 +797,8 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về trang kết quả đúng khi tìm không phân biệt hoa thường theo chương và bài")
+    @DisplayName(
+            "trả về 200 và trang 1 rỗng với tổng 9 phần tử khi tìm không phân biệt hoa thường theo chương và bài")
     void test_listPendingQuestions_038() throws Exception {
         LessonDataResponseDTO lesson = new LessonDataResponseDTO("lesson", "Sóng cơ", List.of());
         ChapterResponseDTO chapter =
@@ -804,7 +820,8 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 204 khi PATCH có JSON và ảnh thay thế hợp lệ")
+    @DisplayName(
+            "trả về 204 và header no-store, lưu ảnh thay thế và cập nhật nội dung khi PATCH có JSON và ảnh thay thế hợp lệ")
     void test_editPendingQuestion_039() throws Exception {
         doReturn("media/questions/new.png")
                 .when(storage)
@@ -837,7 +854,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 403 khi giáo viên chỉnh sửa câu chờ duyệt")
+    @DisplayName("trả về 403 và không gọi storage khi giáo viên chỉnh sửa câu chờ duyệt")
     void test_editPendingQuestion_040() throws Exception {
         when(users.loadUserByUsername("moderator@example.com"))
                 .thenReturn(
@@ -851,7 +868,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi xác thực khi yêu cầu chỉnh sửa thiếu token")
+    @DisplayName("trả về 400 và không gọi storage khi yêu cầu chỉnh sửa thiếu token")
     void test_editPendingQuestion_041() throws Exception {
         mvcWithoutToken
                 .perform(multipart(HttpMethod.PATCH, "/moderator/questions/" + ID).file(payload()))
@@ -860,7 +877,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 khi thiếu ảnh cần thay thế")
+    @DisplayName("trả về 400 và không cập nhật nội dung khi thiếu ảnh cần thay thế")
     void test_editPendingQuestion_042() throws Exception {
         mvc.perform(
                         multipart(HttpMethod.PATCH, "/moderator/questions/" + ID)
@@ -871,7 +888,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 409 khi câu hỏi đã hết trạng thái chờ duyệt")
+    @DisplayName("trả về 409 và không gọi storage khi câu hỏi đã hết trạng thái chờ duyệt")
     void test_editPendingQuestion_043() throws Exception {
         when(questions.getPendingForEdit(ID)).thenThrow(new ConflictException("no longer pending"));
         mvc.perform(
@@ -883,7 +900,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 khi payload JSON hoặc ID chỉnh sửa không hợp lệ")
+    @DisplayName("trả về 400 và không gọi storage khi payload JSON hoặc ID chỉnh sửa không hợp lệ")
     void test_editPendingQuestion_044() throws Exception {
         mvc.perform(
                         multipart(HttpMethod.PATCH, "/moderator/questions/" + ID)
@@ -904,7 +921,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 200 cùng danh sách tệp khi moderator mở danh sách tài liệu")
+    @DisplayName("trả về 200 và danh sách tệp khi moderator mở danh sách tài liệu")
     void test_listQuestionFiles_045() throws Exception {
         doReturn(List.of(new S3ObjectInfo(KEY, "DeThi.docx", 10, null, null)))
                 .when(storage)
@@ -917,7 +934,8 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 200 cùng ID câu hỏi khi moderator import tài liệu qua multipart")
+    @DisplayName(
+            "trả về 200 và danh sách ID câu hỏi đã import khi moderator import tài liệu qua multipart")
     void test_parseDocument_046() throws Exception {
         MockMultipartFile file =
                 new MockMultipartFile("file", "input.docx", "application/octet-stream", original);
@@ -931,7 +949,7 @@ class ModeratorControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 khi yêu cầu import thiếu part file")
+    @DisplayName("trả về 400 và không gọi importer khi yêu cầu import thiếu part file")
     void test_parseDocument_047() throws Exception {
         mvc.perform(multipart("/moderator/parse").param("subject", "physics"))
                 .andExpect(status().isBadRequest());

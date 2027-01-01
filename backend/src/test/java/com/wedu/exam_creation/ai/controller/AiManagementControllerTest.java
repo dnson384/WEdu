@@ -44,7 +44,7 @@ class AiManagementControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 200 và Cache-Control no-store khi ADMIN xem usage")
+    @DisplayName("trả về 200 và Cache-Control no-store khi ADMIN xem usage")
     void test_usage_001() throws Exception {
         role("ADMIN");
         when(usecase.report("2026-11-01", "2026-11-02", "deepseek-flash"))
@@ -62,7 +62,8 @@ class AiManagementControllerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"TEACHER", "MODERATOR"})
-    @DisplayName("trả về HTTP 403 khi TEACHER hoặc MODERATOR truy cập API quản lý AI")
+    @DisplayName(
+            "trả về 403 và không gọi usecase khi TEACHER hoặc MODERATOR truy cập API quản lý AI")
     void test_budget_002(String role) throws Exception {
         role(role);
         for (String path :
@@ -80,7 +81,7 @@ class AiManagementControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 khi request status thiếu header Authorization")
+    @DisplayName("trả về 400 và không gọi usecase khi request status thiếu header Authorization")
     void test_status_003() throws Exception {
         // Existing JwtAuthenticationFilter returns 400 for a missing Authorization header.
         mvc.perform(get("/admin/ai/status")).andExpect(status().isBadRequest());
@@ -88,7 +89,7 @@ class AiManagementControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 409 khi ADMIN gửi revision đã cũ")
+    @DisplayName("trả về 409 và lỗi xung đột khi ADMIN gửi revision đã cũ")
     void test_updateBudget_004() throws Exception {
         role("ADMIN");
         when(usecase.updateBudget(any())).thenThrow(new ConflictException("reload"));
@@ -102,7 +103,7 @@ class AiManagementControllerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"{\"revision\":0.5}", "{\"revision\":0,\"monthlyTokenQuota\":1.5}"})
-    @DisplayName("trả về HTTP 400 khi revision hoặc quota là số thập phân")
+    @DisplayName("trả về 400 và không gọi usecase khi revision hoặc quota là số thập phân")
     void test_updateBudget_005(String body) throws Exception {
         role("ADMIN");
         mvc.perform(
@@ -115,7 +116,7 @@ class AiManagementControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 429 kèm mã AI_BUDGET_EXCEEDED khi use case báo vượt ngân sách")
+    @DisplayName("trả về 429 và mã AI_BUDGET_EXCEEDED khi use case báo vượt ngân sách")
     void test_status_006() throws Exception {
         role("ADMIN");
         when(usecase.status()).thenThrow(new AiAccessException("AI_BUDGET_EXCEEDED", 429, "limit"));
@@ -125,7 +126,7 @@ class AiManagementControllerTest {
     }
 
     @Test
-    @DisplayName("trả về trạng thái AI và Cache-Control no-store khi ADMIN xem hạn mức")
+    @DisplayName("trả về 200 và trạng thái AI kèm Cache-Control no-store khi ADMIN xem hạn mức")
     void test_status_007() throws Exception {
         role("ADMIN");
         StatusDTO status = new StatusDTO();
@@ -139,7 +140,7 @@ class AiManagementControllerTest {
     }
 
     @Test
-    @DisplayName("trả về ngân sách và Cache-Control no-store khi ADMIN xem cấu hình")
+    @DisplayName("trả về 200 và ngân sách kèm Cache-Control no-store khi ADMIN xem cấu hình")
     void test_budget_008() throws Exception {
         role("ADMIN");
         BudgetDTO budget = new BudgetDTO();
@@ -153,7 +154,8 @@ class AiManagementControllerTest {
     }
 
     @Test
-    @DisplayName("trả về revision mới và Cache-Control no-store khi ADMIN gửi ngân sách hợp lệ")
+    @DisplayName(
+            "trả về 200 và revision mới kèm Cache-Control no-store khi ADMIN gửi ngân sách hợp lệ")
     void test_updateBudget_009() throws Exception {
         role("ADMIN");
         BudgetDTO input = new BudgetDTO();

@@ -14,7 +14,7 @@ class PaymentStorageMigrationRunnerTest {
     private final DefaultApplicationArguments args = new DefaultApplicationArguments();
 
     @Test
-    @DisplayName("trả về không có ngoại lệ và chạy di trú khi cờ bảo trì được bật")
+    @DisplayName("trả về 200 và không có ngoại lệ và chạy di trú khi cờ bảo trì được bật")
     void test_run_001() {
         new PaymentStorageMigrationRunner(migration, true).run(args);
 
@@ -23,7 +23,7 @@ class PaymentStorageMigrationRunnerTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ và chỉ kiểm tra schema khi cờ bảo trì tắt")
+    @DisplayName("trả về 200 và không có ngoại lệ và chỉ kiểm tra schema khi cờ bảo trì tắt")
     void test_run_002() {
         new PaymentStorageMigrationRunner(migration, false).run(args);
 
@@ -32,7 +32,7 @@ class PaymentStorageMigrationRunnerTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi gốc khi schema chưa sẵn sàng và di trú chưa được bật")
+    @DisplayName("trả về 500 và lỗi gốc khi schema chưa sẵn sàng và di trú chưa được bật")
     void test_run_003() {
         IllegalStateException failure = new IllegalStateException("schema not current");
         doThrow(failure).when(migration).assertCurrent();

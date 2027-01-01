@@ -16,7 +16,7 @@ class PasswordResetTokenMapperTest {
             Mappers.getMapper(PasswordResetTokenMapper.class);
 
     @Test
-    @DisplayName("trả về entity giữ đủ trường khi đọc document của token đã dùng")
+    @DisplayName("trả về 200 và entity giữ đủ trường khi đọc document của token đã dùng")
     void test_toEntity_001() {
         PasswordResetTokenDocument document =
                 new PasswordResetTokenDocument("id", "hash", "user", EXPIRY, true, CREATED_AT);
@@ -28,13 +28,13 @@ class PasswordResetTokenMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi document nguồn không tồn tại")
+    @DisplayName("trả về 200 và null khi document nguồn không tồn tại")
     void test_toEntity_002() {
         assertThat(mapper.toEntity(null)).isNull();
     }
 
     @Test
-    @DisplayName("trả về document giữ đủ trường khi ghi entity của token chưa dùng")
+    @DisplayName("trả về 200 và document giữ đủ trường khi ghi entity của token chưa dùng")
     void test_toDocument_003() {
         PasswordResetTokenEntity entity =
                 new PasswordResetTokenEntity("id", "hash", "user", EXPIRY, false, CREATED_AT);
@@ -46,7 +46,7 @@ class PasswordResetTokenMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi entity nguồn không tồn tại")
+    @DisplayName("trả về 200 và null khi entity nguồn không tồn tại")
     void test_toDocument_004() {
         assertThat(mapper.toDocument(null)).isNull();
     }

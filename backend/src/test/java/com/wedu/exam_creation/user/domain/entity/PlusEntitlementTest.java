@@ -10,7 +10,7 @@ class PlusEntitlementTest {
     final Instant now = Instant.parse("2026-11-03T00:00:00Z");
 
     @Test
-    @DisplayName("trả về FREE tại thời điểm hết hạn và PLUS khi vẫn còn hiệu lực")
+    @DisplayName("trả về 200 và FREE tại thời điểm hết hạn và PLUS khi vẫn còn hiệu lực")
     void test_effectiveType_001() {
         assertThat(PlusEntitlement.effectiveType("PLUS", now, now)).isEqualTo("FREE");
         assertThat(PlusEntitlement.effectiveType("PLUS", now.plusSeconds(1), now))
@@ -22,7 +22,7 @@ class PlusEntitlementTest {
 
     @Test
     @DisplayName(
-            "trả về hạn mới thêm 30 ngày khi tính từ thời điểm hiện tại hoặc hạn cũ còn hiệu lực")
+            "trả về 200 và hạn mới thêm 30 ngày khi tính từ thời điểm hiện tại hoặc hạn cũ còn hiệu lực")
     void test_extend_002() {
         assertThat(PlusEntitlement.extend(null, now, 30)).isEqualTo(now.plusSeconds(2592000));
         assertThat(PlusEntitlement.extend(now.minusSeconds(1), now, 30))

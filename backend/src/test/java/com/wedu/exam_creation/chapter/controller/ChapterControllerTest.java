@@ -49,7 +49,7 @@ class ChapterControllerTest {
     @MockitoBean private ClientRegistrationRepository clients;
 
     @Test
-    @DisplayName("trả về 200 và JSON chương bài bankStats đầy đủ khi đã xác thực")
+    @DisplayName("trả về 200 và JSON chương bài có bankStats đầy đủ khi đã xác thực")
     void test_getAll_001() throws Exception {
         authenticate("TEACHER", true);
         when(usecase.getAll())
@@ -94,7 +94,7 @@ class ChapterControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 và không đọc chương khi thiếu tiêu đề Authorization")
+    @DisplayName("trả về 400 và không đọc chương khi thiếu tiêu đề Authorization")
     void test_getAll_003() throws Exception {
         mvc.perform(get(PATH))
                 .andExpect(status().isBadRequest())
@@ -103,7 +103,7 @@ class ChapterControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 404 cùng thông báo khi usecase báo không tìm thấy")
+    @DisplayName("trả về 404 và thông báo không tồn tại chương khi usecase báo không tìm thấy")
     void test_getAll_004() throws Exception {
         authenticate("TEACHER", true);
         when(usecase.getAll()).thenThrow(new NotFoundException("Không tồn tại chương này"));
@@ -114,7 +114,7 @@ class ChapterControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 500 khi dependency không đọc được dữ liệu")
+    @DisplayName("trả về 500 và không đọc được chương khi dependency không đọc được dữ liệu")
     void test_getAll_005() throws Exception {
         authenticate("TEACHER", true);
         when(usecase.getAll()).thenThrow(new InternalServerException("read failed"));
@@ -134,7 +134,7 @@ class ChapterControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 401 và không đọc chương khi JWT bị bộ xác thực từ chối")
+    @DisplayName("trả về 401 và không đọc chương khi JWT bị bộ xác thực từ chối")
     void test_getAll_007() throws Exception {
         String message = "Token không hợp lệ";
         doThrow(new UnAuthorizedException(message)).when(tokens).validateAccessToken(TOKEN);
@@ -146,7 +146,7 @@ class ChapterControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 403 và không đọc chương khi tài khoản đã bị khóa")
+    @DisplayName("trả về 403 và không đọc chương khi tài khoản đã bị khóa")
     void test_getAll_008() throws Exception {
         authenticate("TEACHER", false);
 

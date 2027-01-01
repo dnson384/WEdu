@@ -14,7 +14,7 @@ class UserCommonDTOMapperTest {
 
     @Test
     @DisplayName(
-            "trả về đủ dữ liệu hồ sơ công khai khi tài khoản PLUS có thông tin đăng nhập và hạn sử dụng")
+            "trả về 200 và đủ dữ liệu hồ sơ công khai khi tài khoản PLUS có thông tin đăng nhập và hạn sử dụng")
     void test_commonAllToCommonDTO_001() {
         Instant createdAt = Instant.parse("2026-11-01T00:00:00Z");
         Instant updatedAt = Instant.parse("2026-11-02T00:00:00Z");
@@ -50,7 +50,7 @@ class UserCommonDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi nguồn dữ liệu người dùng bị thiếu")
+    @DisplayName("trả về 200 và null khi nguồn dữ liệu người dùng bị thiếu")
     void test_commonAllToCommonDTO_002() {
         assertThat(mapper.commonAllToCommonDTO(null)).isNull();
     }

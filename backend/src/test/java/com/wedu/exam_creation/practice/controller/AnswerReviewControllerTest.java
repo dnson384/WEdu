@@ -54,7 +54,7 @@ class AnswerReviewControllerTest {
     @MockitoBean private AnswerReviewUsecase review;
 
     @Test
-    @DisplayName("trả về 200 hàng chờ khi moderator xem đáp án")
+    @DisplayName("trả về 200 và danh sách hàng chờ rỗng khi moderator xem đáp án")
     void test_list_001() throws Exception {
         authenticate("ROLE_MODERATOR");
         when(review.list(0)).thenReturn(new Page<>(List.of(), 0, 0, 20));
@@ -64,7 +64,7 @@ class AnswerReviewControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 403 khi teacher thử duyệt đáp án")
+    @DisplayName("trả về 403 và không gọi usecase khi teacher thử duyệt đáp án")
     void test_approve_002() throws Exception {
         authenticate("ROLE_TEACHER");
         mvc.perform(
@@ -77,7 +77,7 @@ class AnswerReviewControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 204 khi moderator duyệt đáp án đúng updatedAt")
+    @DisplayName("trả về 204 và duyệt đáp án theo đúng updatedAt khi moderator gửi yêu cầu duyệt")
     void test_approve_003() throws Exception {
         authenticate("ROLE_MODERATOR");
         mvc.perform(
@@ -90,7 +90,8 @@ class AnswerReviewControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 409 khi đáp án được người khác thay đổi trước khi duyệt")
+    @DisplayName(
+            "trả về 409 và báo lỗi xung đột khi đáp án được người khác thay đổi trước khi duyệt")
     void test_approve_004() throws Exception {
         authenticate("ROLE_MODERATOR");
         doThrow(new ConflictException("Đã thay đổi"))
@@ -105,7 +106,7 @@ class AnswerReviewControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 204 khi moderator đánh dấu đáp án cần xử lý")
+    @DisplayName("trả về 204 và đánh dấu đáp án cần xử lý khi moderator gửi yêu cầu đánh dấu")
     void test_attention_005() throws Exception {
         authenticate("ROLE_MODERATOR");
         mvc.perform(
@@ -118,7 +119,7 @@ class AnswerReviewControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 204 khi moderator gửi nội dung đáp án và ảnh bằng multipart")
+    @DisplayName("trả về 204 và lưu nội dung đáp án lẫn ảnh khi moderator gửi bằng multipart")
     void test_editWithImages_006() throws Exception {
         authenticate("ROLE_MODERATOR");
         MockMultipartFile payload =
@@ -143,7 +144,7 @@ class AnswerReviewControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 403 khi teacher gửi ảnh sửa đáp án bằng multipart")
+    @DisplayName("trả về 403 và không gọi usecase khi teacher gửi ảnh sửa đáp án bằng multipart")
     void test_editWithImages_007() throws Exception {
         authenticate("ROLE_TEACHER");
         mvc.perform(
@@ -161,7 +162,7 @@ class AnswerReviewControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 204 khi moderator vẫn gửi đáp án bằng JSON")
+    @DisplayName("trả về 204 và cập nhật đáp án khi moderator gửi đáp án bằng JSON")
     void test_edit_008() throws Exception {
         authenticate("ROLE_MODERATOR");
         mvc.perform(
@@ -175,7 +176,7 @@ class AnswerReviewControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi yêu cầu multipart thiếu payload")
+    @DisplayName("trả về 400 và không gọi usecase khi yêu cầu multipart thiếu payload")
     void test_editWithImages_009() throws Exception {
         authenticate("ROLE_MODERATOR");
         mvc.perform(

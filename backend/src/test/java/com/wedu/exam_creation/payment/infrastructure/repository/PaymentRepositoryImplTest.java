@@ -25,7 +25,7 @@ import org.springframework.data.mongodb.core.query.Update;
 
 class PaymentRepositoryImplTest {
     @Test
-    @DisplayName("trả về đơn đúng khi truy vấn bằng hash yêu cầu độc lập với mã giao dịch")
+    @DisplayName("trả về 200 và đơn đúng khi truy vấn bằng hash yêu cầu độc lập với mã giao dịch")
     void test_findByIdempotencyKeyHash_001() {
         PaymentMapper mapper = mock(PaymentMapper.class);
         PaymentOrderEntity order = new PaymentOrderEntity();
@@ -47,7 +47,7 @@ class PaymentRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ và áp dụng lease khi tìm email còn lượt gửi lại")
+    @DisplayName("trả về 200 và không có ngoại lệ và áp dụng lease khi tìm email còn lượt gửi lại")
     void test_claimEmail_002() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         PaymentRepositoryImpl repository =
@@ -73,7 +73,7 @@ class PaymentRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ và lọc theo lease khi hoàn tất gửi email")
+    @DisplayName("trả về 200 và không có ngoại lệ và lọc theo lease khi hoàn tất gửi email")
     void test_completeEmail_003() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         PaymentRepositoryImpl repository =
@@ -89,7 +89,7 @@ class PaymentRepositoryImplTest {
 
     @Test
     @DisplayName(
-            "trả về IllegalArgumentException trước khi ghi khi đơn thiếu giao dịch VNPay nhúng")
+            "trả về 400 và IllegalArgumentException trước khi ghi khi đơn thiếu giao dịch VNPay nhúng")
     void test_insert_004() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         PaymentRepositoryImpl repository =
@@ -104,7 +104,7 @@ class PaymentRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về kết quả theo chủ đơn khi cập nhật riêng thời điểm xác minh nhúng")
+    @DisplayName("trả về 200 và kết quả theo chủ đơn khi cập nhật riêng thời điểm xác minh nhúng")
     void test_claimVerification_005() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         PaymentRepositoryImpl repository =
@@ -127,7 +127,8 @@ class PaymentRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về false với revision cũ và true khi cập nhật được mà giữ timestamp xác minh")
+    @DisplayName(
+            "trả về 200 và false với revision cũ và true khi cập nhật được mà giữ timestamp xác minh")
     void test_update_006() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         PaymentRepositoryImpl repository =
@@ -154,7 +155,7 @@ class PaymentRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về trang và count theo cùng bộ lọc khi từ khóa có ký tự regex")
+    @DisplayName("trả về 200 và trang và count theo cùng bộ lọc khi từ khóa có ký tự regex")
     void test_searchTransactions_007() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         when(mongo.find(any(Query.class), eq(PaymentOrderDocument.class))).thenReturn(List.of());
@@ -191,7 +192,7 @@ class PaymentRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về giao dịch VNPay được ánh xạ khi tìm thấy đơn có dữ liệu nhúng")
+    @DisplayName("trả về 200 và giao dịch VNPay được ánh xạ khi tìm thấy đơn có dữ liệu nhúng")
     void test_find_008() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         PaymentMapper mapper = mock(PaymentMapper.class);
@@ -206,7 +207,7 @@ class PaymentRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về null khi không tìm thấy đơn theo mã tham chiếu")
+    @DisplayName("trả về 200 và null khi không tìm thấy đơn theo mã tham chiếu")
     void test_find_009() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         PaymentMapper mapper = mock(PaymentMapper.class);
@@ -216,7 +217,8 @@ class PaymentRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng khi không có đơn chờ quá hạn và query giới hạn 100 đơn")
+    @DisplayName(
+            "trả về 200 và danh sách rỗng khi không có đơn chờ quá hạn và query giới hạn 100 đơn")
     void test_expiredPending_010() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         PaymentMapper mapper = mock(PaymentMapper.class);
@@ -234,7 +236,7 @@ class PaymentRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi ghi email đã ánh xạ vào outbox")
+    @DisplayName("trả về 200 và không có ngoại lệ khi ghi email đã ánh xạ vào outbox")
     void test_enqueueEmail_011() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         PaymentMapper mapper = mock(PaymentMapper.class);

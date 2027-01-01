@@ -70,7 +70,7 @@ class PracticeGradingServiceTest {
     }
 
     @Test
-    @DisplayName("trả về đủ điểm khi AI chấp nhận diễn đạt khác theo đáp án chính thức")
+    @DisplayName("trả về 200 và đủ điểm khi AI chấp nhận diễn đạt khác theo đáp án chính thức")
     void test_grade_001() {
         attempt.setResponses(List.of(new Response("short", null, null, "Hai mét rưỡi")));
         assertThat(grade().total()).isEqualByComparingTo("1.5");
@@ -89,7 +89,7 @@ class PracticeGradingServiceTest {
     }
 
     @Test
-    @DisplayName("trả về điểm dự kiến khi AI chấm theo đáp án chưa duyệt")
+    @DisplayName("trả về 200 và điểm dự kiến khi AI chấm theo đáp án chưa duyệt")
     void test_grade_002() {
         answers.get(2).setStatus("PENDING_REVIEW");
         assertThat(grade().status()).isEqualTo("PROVISIONAL");
@@ -97,7 +97,7 @@ class PracticeGradingServiceTest {
     }
 
     @Test
-    @DisplayName("trả về 0 điểm cho câu ngắn khi AI không chấp nhận dù văn bản trùng đáp án")
+    @DisplayName("trả về 200 và 0 điểm cho câu ngắn khi AI không chấp nhận dù văn bản trùng đáp án")
     void test_grade_003() {
         when(ai.grade(any())).thenReturn(new AIShortAnswerGradeDTO(false, "Sai đơn vị", "model"));
         assertThat(grade().total()).isEqualByComparingTo("8.5");
@@ -105,7 +105,7 @@ class PracticeGradingServiceTest {
     }
 
     @Test
-    @DisplayName("trả về điểm từ đánh giá đã lưu khi nộp lại cùng câu trả lời và updatedAt")
+    @DisplayName("trả về 200 và điểm từ đánh giá đã lưu khi nộp lại cùng câu trả lời và updatedAt")
     void test_grade_004() {
         assertThat(grade().total()).isEqualByComparingTo("10");
         assertThat(grade().total()).isEqualByComparingTo("10");
@@ -115,7 +115,7 @@ class PracticeGradingServiceTest {
     }
 
     @Test
-    @DisplayName("trả về đánh giá mới khi đáp án được duyệt với updatedAt mới")
+    @DisplayName("trả về 200 và đánh giá mới khi đáp án được duyệt với updatedAt mới")
     void test_grade_005() {
         answers.get(2).setStatus("PENDING_REVIEW");
         grade();
@@ -129,7 +129,7 @@ class PracticeGradingServiceTest {
     }
 
     @Test
-    @DisplayName("trả về điểm không có gọi AI khi câu trả lời ngắn bỏ trống")
+    @DisplayName("trả về 200 và điểm không có gọi AI khi câu trả lời ngắn bỏ trống")
     void test_grade_006() {
         attempt.setResponses(List.of(new Response("short", null, null, "  ")));
         assertThat(grade().total()).isZero();
@@ -137,14 +137,14 @@ class PracticeGradingServiceTest {
     }
 
     @Test
-    @DisplayName("trả về chưa hoàn tất khi chưa có đủ đáp án tham chiếu")
+    @DisplayName("trả về 200 và chưa hoàn tất khi chưa có đủ đáp án tham chiếu")
     void test_grade_007() {
         assertThat(service.grade(attempt, answers.subList(0, 2), now, 1000)).isNull();
         verify(ai, never()).grade(any());
     }
 
     @Test
-    @DisplayName("trả về lỗi xử lý giữ ID bài khi dịch vụ AI thất bại")
+    @DisplayName("trả về 503 và lỗi xử lý giữ ID bài khi dịch vụ AI thất bại")
     void test_grade_008() {
         when(ai.grade(any())).thenThrow(new IllegalStateException("Provider failure"));
         assertThatThrownBy(this::grade).isInstanceOf(PracticeProcessingException.class);
@@ -154,7 +154,7 @@ class PracticeGradingServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi xử lý và hủy tác vụ khi chấm AI vượt thời gian chờ")
+    @DisplayName("trả về 503 và lỗi xử lý và hủy tác vụ khi chấm AI vượt thời gian chờ")
     void test_grade_009() throws Exception {
         Future<AIShortAnswerGradeDTO> future = mock(Future.class);
         when(executor.submit(ArgumentMatchers.<Callable<AIShortAnswerGradeDTO>>any()))
@@ -166,7 +166,7 @@ class PracticeGradingServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi xử lý khi token lưu đánh giá đã mất quyền sở hữu")
+    @DisplayName("trả về 503 và lỗi xử lý khi token lưu đánh giá đã mất quyền sở hữu")
     void test_grade_010() {
         when(repo.saveShortAnswerEvaluations(anyString(), anyString(), anyList(), any()))
                 .thenReturn(false);
@@ -175,7 +175,7 @@ class PracticeGradingServiceTest {
     }
 
     @Test
-    @DisplayName("trả về đánh giá mới khi câu trả lời hoặc phiên bản bộ chấm thay đổi")
+    @DisplayName("trả về 200 và đánh giá mới khi câu trả lời hoặc phiên bản bộ chấm thay đổi")
     void test_grade_011() {
         grade();
         attempt.setResponses(List.of(new Response("short", null, null, "2.50 m")));
@@ -186,7 +186,7 @@ class PracticeGradingServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi xử lý khi hết ngân sách thời gian trước khi gọi AI")
+    @DisplayName("trả về 503 và lỗi xử lý khi hết ngân sách thời gian trước khi gọi AI")
     void test_grade_012() {
         assertThatThrownBy(() -> service.grade(attempt, answers, now, 0))
                 .isInstanceOf(PracticeProcessingException.class);

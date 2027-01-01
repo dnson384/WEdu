@@ -47,7 +47,7 @@ class DraftMapperTest {
     }
 
     @Test
-    @DisplayName("trả về đầy đủ dữ liệu lồng nhau và thời gian khi chuyển entity")
+    @DisplayName("trả về 200 và đầy đủ dữ liệu lồng nhau và thời gian khi chuyển entity")
     void test_toDocument_001() {
 
         DraftEntity entity = entity();
@@ -83,13 +83,13 @@ class DraftMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi entity đầu vào null")
+    @DisplayName("trả về 200 và null khi entity đầu vào null")
     void test_toDocument_002() {
         assertThat(mapper.toDocument(null)).isNull();
     }
 
     @Test
-    @DisplayName("trả về entity giữ nguyên dữ liệu khi chuyển qua document và ngược lại")
+    @DisplayName("trả về 200 và entity giữ nguyên dữ liệu khi chuyển qua document và ngược lại")
     void test_toEntity_003() {
 
         DraftEntity entity = entity();
@@ -97,13 +97,14 @@ class DraftMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi dữ liệu đầu vào null")
+    @DisplayName("trả về 200 và null khi dữ liệu đầu vào null")
     void test_toEntity_004() {
         assertThat(mapper.toEntity(null)).isNull();
     }
 
     @Test
-    @DisplayName("trả về questionTypes rỗng và trường còn lại null khi entity chưa có chương")
+    @DisplayName(
+            "trả về 200 và questionTypes rỗng và trường còn lại null khi entity chưa có chương")
     void test_toDocument_005() {
 
         DraftEntity entity = new DraftEntity();

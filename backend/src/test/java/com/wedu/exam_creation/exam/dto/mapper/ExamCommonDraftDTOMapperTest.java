@@ -18,7 +18,8 @@ class ExamCommonDraftDTOMapperTest {
             Mappers.getMapper(ExamCommonDraftDTOMapper.class);
 
     @Test
-    @DisplayName("trả về snapshot bài đầy đủ đúng thứ tự và giữ số lượng 0 khi map nháp sang đề")
+    @DisplayName(
+            "trả về 200 và snapshot bài đầy đủ đúng thứ tự và giữ số lượng 0 khi map nháp sang đề")
     void test_lessonDraftDTOToLessonExamEntity_001() {
         LessonDraftDTO source =
                 new LessonDraftDTO(
@@ -57,13 +58,13 @@ class ExamCommonDraftDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi DTO bài đầu vào null")
+    @DisplayName("trả về 200 và null khi DTO bài đầu vào null")
     void test_lessonDraftDTOToLessonExamEntity_002() {
         assertThat(mapper.lessonDraftDTOToLessonExamEntity(null)).isNull();
     }
 
     @Test
-    @DisplayName("trả về hai danh sách rỗng khi bài có ma trận và đặc tả rỗng")
+    @DisplayName("trả về 200 và hai danh sách rỗng khi bài có ma trận và đặc tả rỗng")
     void test_lessonDraftDTOToLessonExamEntity_003() {
         assertThat(
                         mapper.lessonDraftDTOToLessonExamEntity(
@@ -72,7 +73,7 @@ class ExamCommonDraftDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về các trường null khi DTO bài thiếu dữ liệu tùy chọn")
+    @DisplayName("trả về 200 và các trường null khi DTO bài thiếu dữ liệu tùy chọn")
     void test_lessonDraftDTOToLessonExamEntity_004() {
         assertThat(mapper.lessonDraftDTOToLessonExamEntity(new LessonDraftDTO()))
                 .isEqualTo(new LessonExamEntity());

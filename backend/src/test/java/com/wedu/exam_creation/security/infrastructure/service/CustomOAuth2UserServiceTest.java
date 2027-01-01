@@ -25,7 +25,7 @@ class CustomOAuth2UserServiceTest {
     private final CustomOAuth2UserService service = new CustomOAuth2UserService();
 
     @Test
-    @DisplayName("trả về tên định danh và email khi dữ liệu OIDC đã xác minh email")
+    @DisplayName("trả về 200 và tên định danh và email khi dữ liệu OIDC đã xác minh email")
     void test_loadUser_001() {
         OidcUser user = service.loadUser(request("teacher@example.test", true));
 
@@ -38,7 +38,7 @@ class CustomOAuth2UserServiceTest {
     @NullSource
     @ValueSource(booleans = false)
     @DisplayName(
-            "trả về OAuth2AuthenticationException khi email chưa xác minh hoặc thiếu cờ xác minh")
+            "trả về 401 và OAuth2AuthenticationException khi email chưa xác minh hoặc thiếu cờ xác minh")
     void test_loadUser_002(Boolean verified) {
         assertThatThrownBy(() -> service.loadUser(request("teacher@example.test", verified)))
                 .isInstanceOfSatisfying(
@@ -49,7 +49,7 @@ class CustomOAuth2UserServiceTest {
     }
 
     @Test
-    @DisplayName("trả về OAuth2AuthenticationException khi claim email không tồn tại")
+    @DisplayName("trả về 401 và OAuth2AuthenticationException khi claim email không tồn tại")
     void test_loadUser_003() {
         assertThatThrownBy(() -> service.loadUser(request(null, true)))
                 .isInstanceOfSatisfying(

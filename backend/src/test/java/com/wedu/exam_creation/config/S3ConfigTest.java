@@ -21,7 +21,7 @@ class S3ConfigTest {
                             "aws.region=ap-southeast-1");
 
     @Test
-    @DisplayName("trả về S3 client dùng đúng region khi khởi tạo từ cấu hình ứng dụng")
+    @DisplayName("trả về 200 và S3 client dùng đúng region khi khởi tạo từ cấu hình ứng dụng")
     void test_s3Client_001() {
         contextRunner.run(
                 context -> {
@@ -33,7 +33,8 @@ class S3ConfigTest {
     }
 
     @Test
-    @DisplayName("trả về yêu cầu GET đã ký cho đúng bucket và region khi tạo liên kết đọc ảnh")
+    @DisplayName(
+            "trả về 200 và yêu cầu GET đã ký cho đúng bucket và region khi tạo liên kết đọc ảnh")
     void test_s3Presigner_002() {
         contextRunner.run(
                 context -> {

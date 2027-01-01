@@ -53,7 +53,7 @@ class PaymentMongoIntegrationTest {
     Instant initialExpiry;
 
     @Test
-    @DisplayName("trả về số đơn di trú và xóa bản giao dịch tách khi đã xác minh bản nhúng")
+    @DisplayName("trả về 200 và số đơn di trú và xóa bản giao dịch tách khi đã xác minh bản nhúng")
     void test_migrate_001() {
         String id = "e".repeat(64);
         mongo.getCollection("PaymentOrders")
@@ -82,7 +82,7 @@ class PaymentMongoIntegrationTest {
     }
 
     @Test
-    @DisplayName("trả về dữ liệu giao dịch được giữ nguyên khi chạy di trú hai lần")
+    @DisplayName("trả về 200 và dữ liệu giao dịch được giữ nguyên khi chạy di trú hai lần")
     void test_migrate_002() {
         String userId = "507f1f77bcf86cd799439011";
         String id = "d".repeat(64);
@@ -254,7 +254,7 @@ class PaymentMongoIntegrationTest {
     }
 
     @Test
-    @DisplayName("trả về một đơn cho các yêu cầu song song và mã mới khi xóa đơn cũ")
+    @DisplayName("trả về 200 và một đơn cho các yêu cầu song song và mã mới khi xóa đơn cũ")
     void test_create_003() throws Exception {
         CommonUserResponseAllDTO teacher = new CommonUserResponseAllDTO();
         teacher.setId("507f1f77bcf86cd799439011");
@@ -285,7 +285,7 @@ class PaymentMongoIntegrationTest {
     }
 
     @Test
-    @DisplayName("trả về một lần cấp PLUS khi Return và IPN cùng xác nhận một đơn")
+    @DisplayName("trả về 200 và một lần cấp PLUS khi Return và IPN cùng xác nhận một đơn")
     void test_confirmReturn_004() throws Exception {
         Map<String, String> values = order("c".repeat(64));
         PaymentDTO.ReturnConfirmation request = new PaymentDTO.ReturnConfirmation();
@@ -338,7 +338,7 @@ class PaymentMongoIntegrationTest {
     }
 
     @Test
-    @DisplayName("trả về một kỳ PLUS khi hai IPN trùng nhau xử lý đồng thời")
+    @DisplayName("trả về 200 và một kỳ PLUS khi hai IPN trùng nhau xử lý đồng thời")
     void test_ipn_005() throws Exception {
         Map<String, String> values = order("a".repeat(64));
         parallel(values, values);
@@ -350,7 +350,7 @@ class PaymentMongoIntegrationTest {
     }
 
     @Test
-    @DisplayName("trả về tổng thời hạn của cả hai kỳ khi hai đơn thành công cùng lúc")
+    @DisplayName("trả về 200 và tổng thời hạn của cả hai kỳ khi hai đơn thành công cùng lúc")
     void test_ipn_006() throws Exception {
         parallel(order("a".repeat(64)), order("b".repeat(64)));
         assertThat(
@@ -361,7 +361,7 @@ class PaymentMongoIntegrationTest {
     }
 
     @Test
-    @DisplayName("trả về mã lỗi retry và rollback khi không ghi được email vào outbox")
+    @DisplayName("trả về 200 và mã lỗi retry và rollback khi không ghi được email vào outbox")
     void test_ipn_007() {
         Map<String, String> values = order("a".repeat(64));
         PaymentEmailDocument collision = new PaymentEmailDocument();

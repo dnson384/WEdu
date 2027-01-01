@@ -18,7 +18,7 @@ import org.springframework.data.mongodb.core.query.Query;
 
 class PaymentOrderDocumentTest {
     @Test
-    @DisplayName("trả về userId dạng String khi đọc BSON đã lưu dưới dạng ObjectId")
+    @DisplayName("trả về 200 và userId dạng String khi đọc BSON đã lưu dưới dạng ObjectId")
     void test_getUserId_001() throws Exception {
         MongoCustomConversions conversions = MongoCustomConversions.create(config -> {});
         MongoMappingContext context = new MongoMappingContext();

@@ -33,7 +33,7 @@ class ExamRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về ID document đã insert khi lưu đề thành công")
+    @DisplayName("trả về 200 và ID document đã insert khi lưu đề thành công")
     void test_saveExam_001() {
         ExamEntity entity = new ExamEntity();
         ExamDocument document = new ExamDocument();
@@ -45,7 +45,7 @@ class ExamRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi Mongo khi insert đề thất bại")
+    @DisplayName("trả về 500 và lỗi Mongo khi insert đề thất bại")
     void test_saveExam_002() {
         ExamEntity entity = new ExamEntity();
         ExamDocument document = new ExamDocument();
@@ -55,7 +55,7 @@ class ExamRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi mapping và không insert khi chuyển document thất bại")
+    @DisplayName("trả về 500 và lỗi mapping và không insert khi chuyển document thất bại")
     void test_saveExam_003() {
         ExamEntity entity = new ExamEntity();
         when(mapper.entityToDocument(entity)).thenThrow(failure);
@@ -64,7 +64,7 @@ class ExamRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về entity khi query kết hợp ID đề và owner tìm thấy document")
+    @DisplayName("trả về 200 và entity khi query kết hợp ID đề và owner tìm thấy document")
     void test_getExamById_004() {
         ExamDocument document = new ExamDocument();
         ExamEntity entity = new ExamEntity();
@@ -77,7 +77,7 @@ class ExamRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi query theo owner không tìm thấy đề")
+    @DisplayName("trả về 404 và NotFoundException khi query theo owner không tìm thấy đề")
     void test_getExamById_005() {
         assertThatThrownBy(() -> repository.getExamById("owner", "exam"))
                 .isInstanceOf(NotFoundException.class)
@@ -89,7 +89,7 @@ class ExamRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi Mongo khi đọc đề theo owner thất bại")
+    @DisplayName("trả về 500 và lỗi Mongo khi đọc đề theo owner thất bại")
     void test_getExamById_006() {
         when(mongo.findOne(any(Query.class), eq(ExamDocument.class))).thenThrow(failure);
         assertThatThrownBy(() -> repository.getExamById("owner", "exam")).isSameAs(failure);
@@ -97,7 +97,7 @@ class ExamRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về entity đúng thứ tự khi truy vấn tất cả đề của owner")
+    @DisplayName("trả về 200 và entity đúng thứ tự khi truy vấn tất cả đề của owner")
     void test_getAllUserExams_007() {
         ExamDocument first = new ExamDocument();
         first.setId("e1");
@@ -118,7 +118,7 @@ class ExamRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi owner chưa có đề")
+    @DisplayName("trả về 404 và NotFoundException khi owner chưa có đề")
     void test_getAllUserExams_008() {
         when(mongo.find(any(Query.class), eq(ExamDocument.class))).thenReturn(List.of());
         assertThatThrownBy(() -> repository.getAllUserExams("owner"))
@@ -128,7 +128,7 @@ class ExamRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi Mongo khi đọc danh sách đề thất bại")
+    @DisplayName("trả về 500 và lỗi Mongo khi đọc danh sách đề thất bại")
     void test_getAllUserExams_009() {
         when(mongo.find(any(Query.class), eq(ExamDocument.class))).thenThrow(failure);
         assertThatThrownBy(() -> repository.getAllUserExams("owner")).isSameAs(failure);
@@ -136,7 +136,7 @@ class ExamRepositoryImplTest {
 
     @Test
     @DisplayName(
-            "trả về entity theo thứ tự Mongo khi query recent lọc owner sắp xếp giảm dần và giới hạn 5")
+            "trả về 200 và entity theo thứ tự Mongo khi query recent lọc owner sắp xếp giảm dần và giới hạn 5")
     void test_getRecentExams_010() {
         ExamDocument first = new ExamDocument();
         first.setId("new");
@@ -159,7 +159,7 @@ class ExamRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng khi owner chưa có đề recent")
+    @DisplayName("trả về 200 và danh sách rỗng khi owner chưa có đề recent")
     void test_getRecentExams_011() {
         when(mongo.find(any(Query.class), eq(ExamDocument.class))).thenReturn(List.of());
         assertThat(repository.getRecentExams("owner")).isEmpty();
@@ -167,14 +167,14 @@ class ExamRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi Mongo khi query recent thất bại")
+    @DisplayName("trả về 500 và lỗi Mongo khi query recent thất bại")
     void test_getRecentExams_012() {
         when(mongo.find(any(Query.class), eq(ExamDocument.class))).thenThrow(failure);
         assertThatThrownBy(() -> repository.getRecentExams("owner")).isSameAs(failure);
     }
 
     @Test
-    @DisplayName("trả về true khi xóa đúng một đề với điều kiện ID và owner")
+    @DisplayName("trả về 200 và true khi xóa đúng một đề với điều kiện ID và owner")
     void test_deleteExam_013() {
         when(mongo.remove(any(Query.class), eq(ExamDocument.class)))
                 .thenReturn(DeleteResult.acknowledged(1));
@@ -191,7 +191,7 @@ class ExamRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về false khi không đề nào khớp ID và owner cần xóa")
+    @DisplayName("trả về 200 và false khi không đề nào khớp ID và owner cần xóa")
     void test_deleteExam_014() {
         when(mongo.remove(any(Query.class), eq(ExamDocument.class)))
                 .thenReturn(DeleteResult.acknowledged(0));
@@ -208,7 +208,7 @@ class ExamRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về InternalServerException khi Mongo báo xóa nhiều hơn một đề")
+    @DisplayName("trả về 500 và InternalServerException khi Mongo báo xóa nhiều hơn một đề")
     void test_deleteExam_015() {
         when(mongo.remove(any(Query.class), eq(ExamDocument.class)))
                 .thenReturn(DeleteResult.acknowledged(2));
@@ -218,7 +218,7 @@ class ExamRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi Mongo khi xóa đề thất bại")
+    @DisplayName("trả về 500 và lỗi Mongo khi xóa đề thất bại")
     void test_deleteExam_016() {
         when(mongo.remove(any(Query.class), eq(ExamDocument.class))).thenThrow(failure);
         assertThatThrownBy(() -> repository.deleteExam("owner", "exam")).isSameAs(failure);

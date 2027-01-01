@@ -31,7 +31,7 @@ class ModeratorUsecaseTest {
             new ModeratorUsecase(importer, storage, mock(MailService.class), chapters, questions);
 
     @Test
-    @DisplayName("trả về danh sách tệp do S3 cung cấp khi lấy thư mục question-files")
+    @DisplayName("trả về 200 và danh sách tệp do S3 cung cấp khi lấy thư mục question-files")
     void test_listQuestionFiles_001() {
         List<S3ObjectInfo> files =
                 List.of(
@@ -43,7 +43,8 @@ class ModeratorUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về InternalServerException với thông báo chung khi S3 không liệt kê được tệp")
+    @DisplayName(
+            "trả về 500 và InternalServerException với thông báo chung khi S3 không liệt kê được tệp")
     void test_listQuestionFiles_002() {
         when(storage.listQuestionFiles("question-files"))
                 .thenThrow(SdkClientException.create("storage unavailable"));
@@ -55,7 +56,7 @@ class ModeratorUsecaseTest {
 
     @ParameterizedTest
     @CsvSource({"201,1", "1,101"})
-    @DisplayName("trả về BadRequestException khi từ khóa hoặc loại câu vượt giới hạn độ dài")
+    @DisplayName("trả về 400 và BadRequestException khi từ khóa hoặc loại câu vượt giới hạn độ dài")
     void test_listPendingQuestions_003(int searchLength, int typeLength) {
         assertThatThrownBy(
                         () ->
@@ -68,7 +69,7 @@ class ModeratorUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ID do importer tạo khi moderator nhập tài liệu hợp lệ")
+    @DisplayName("trả về 200 và ID do importer tạo khi moderator nhập tài liệu hợp lệ")
     void test_parseDocument_004() throws Exception {
         CommonUserResponseAllDTO moderator = new CommonUserResponseAllDTO();
         moderator.setRole("ROLE_MODERATOR");
@@ -79,7 +80,7 @@ class ModeratorUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ForbiddenException khi người nhập tài liệu có vai trò giáo viên")
+    @DisplayName("trả về 403 và ForbiddenException khi người nhập tài liệu có vai trò giáo viên")
     void test_parseDocument_005() {
         CommonUserResponseAllDTO teacher = new CommonUserResponseAllDTO();
         teacher.setRole("ROLE_TEACHER");

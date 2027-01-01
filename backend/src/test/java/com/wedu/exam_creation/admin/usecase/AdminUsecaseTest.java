@@ -39,7 +39,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách đúng thứ tự khi dịch vụ người dùng có nhiều tài khoản")
+    @DisplayName("trả về 200 và danh sách đúng thứ tự khi dịch vụ người dùng có nhiều tài khoản")
     void test_getAllUsers_001() {
         CommonUserResponseDTO first = response("ROLE_TEACHER", true);
         CommonUserResponseDTO second = response("ROLE_MODERATOR", false);
@@ -50,7 +50,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng khi dịch vụ người dùng trả rỗng")
+    @DisplayName("trả về 200 và danh sách rỗng khi dịch vụ người dùng trả rỗng")
     void test_getAllUsers_002() {
         when(users.getAllUsers()).thenReturn(List.of());
         assertThat(usecase.getAllUsers(admin)).isEmpty();
@@ -58,7 +58,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi dịch vụ báo hệ thống chưa có người dùng")
+    @DisplayName("trả về 404 và NotFoundException khi dịch vụ báo hệ thống chưa có người dùng")
     void test_getAllUsers_003() {
         NotFoundException error = new NotFoundException("Hệ thống chưa có người dùng nào");
         when(users.getAllUsers()).thenThrow(error);
@@ -66,14 +66,15 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi dependency khi không đọc được danh sách người dùng")
+    @DisplayName("trả về 500 và lỗi dependency khi không đọc được danh sách người dùng")
     void test_getAllUsers_004() {
         when(users.getAllUsers()).thenThrow(failure);
         assertThatThrownBy(() -> usecase.getAllUsers(admin)).isSameAs(failure);
     }
 
     @Test
-    @DisplayName("trả về danh sách tìm thấy khi truyền nguyên keyword cho dịch vụ người dùng")
+    @DisplayName(
+            "trả về 200 và danh sách tìm thấy khi truyền nguyên keyword cho dịch vụ người dùng")
     void test_findUsers_005() {
         CommonUserResponseDTO first = response("ROLE_TEACHER", true);
         CommonUserResponseDTO second = response("ROLE_MODERATOR", true);
@@ -84,7 +85,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi dịch vụ từ chối keyword rỗng")
+    @DisplayName("trả về 400 và BadRequestException khi dịch vụ từ chối keyword rỗng")
     void test_findUsers_006() {
         BadRequestException error = new BadRequestException("Từ khóa không được rỗng");
         when(users.findUserByKeyword(" ")).thenThrow(error);
@@ -92,7 +93,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi dịch vụ không tìm thấy tài khoản")
+    @DisplayName("trả về 404 và NotFoundException khi dịch vụ không tìm thấy tài khoản")
     void test_findUsers_007() {
         NotFoundException error = new NotFoundException("Không tồn tại người dùng");
         when(users.findUserByKeyword("missing")).thenThrow(error);
@@ -100,14 +101,14 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng khi dịch vụ tìm kiếm trả rỗng")
+    @DisplayName("trả về 200 và danh sách rỗng khi dịch vụ tìm kiếm trả rỗng")
     void test_findUsers_008() {
         when(users.findUserByKeyword("missing")).thenReturn(List.of());
         assertThat(usecase.findUsers(admin, "missing")).isEmpty();
     }
 
     @Test
-    @DisplayName("trả về lỗi dependency khi tìm kiếm người dùng thất bại")
+    @DisplayName("trả về 500 và lỗi dependency khi tìm kiếm người dùng thất bại")
     void test_findUsers_009() {
         when(users.findUserByKeyword("Nguyễn")).thenThrow(failure);
         assertThatThrownBy(() -> usecase.findUsers(admin, "Nguyễn")).isSameAs(failure);
@@ -116,7 +117,7 @@ class AdminUsecaseTest {
     @ParameterizedTest
     @ValueSource(strings = {"ROLE_TEACHER", "ROLE_MODERATOR", "ROLE_ADMIN"})
     @DisplayName(
-            "trả về DTO đã cập nhật khi đổi tài khoản không phải ADMIN sang role backend chấp nhận")
+            "trả về 200 và DTO đã cập nhật khi đổi tài khoản không phải ADMIN sang role backend chấp nhận")
     void test_updateUserRole_010(String role) {
         CommonUserResponseAllDTO current = user("target", "ROLE_TEACHER", true);
         CommonUserResponseAllDTO updated = user("target", role, true);
@@ -131,7 +132,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException và không đọc ghi khi đổi role của bản thân")
+    @DisplayName("trả về 400 và BadRequestException và không đọc ghi khi đổi role của bản thân")
     void test_updateUserRole_011() {
         assertThatThrownBy(() -> usecase.updateUserRole(admin, "admin", "ROLE_TEACHER"))
                 .isInstanceOf(BadRequestException.class)
@@ -143,7 +144,7 @@ class AdminUsecaseTest {
     @NullAndEmptySource
     @ValueSource(strings = {" ", "\t", "TEACHER", "ROLE_USER", "role_teacher", " ROLE_TEACHER "})
     @DisplayName(
-            "trả về BadRequestException và không đọc ghi khi role null rỗng hoặc ngoài danh sách cho phép")
+            "trả về 400 và BadRequestException và không đọc ghi khi role null rỗng hoặc ngoài danh sách cho phép")
     void test_updateUserRole_012(String role) {
         assertThatThrownBy(() -> usecase.updateUserRole(admin, "target", role))
                 .isInstanceOf(BadRequestException.class)
@@ -153,7 +154,7 @@ class AdminUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về NotFoundException và không cập nhật khi tài khoản cần phân quyền không tồn tại")
+            "trả về 404 và NotFoundException và không cập nhật khi tài khoản cần phân quyền không tồn tại")
     void test_updateUserRole_013() {
         assertThatThrownBy(() -> usecase.updateUserRole(admin, "target", "ROLE_MODERATOR"))
                 .isInstanceOf(NotFoundException.class)
@@ -164,7 +165,8 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ForbiddenException và không cập nhật khi tài khoản đích là ADMIN khác")
+    @DisplayName(
+            "trả về 403 và ForbiddenException và không cập nhật khi tài khoản đích là ADMIN khác")
     void test_updateUserRole_014() {
         CommonUserResponseAllDTO current = user("target", "ROLE_ADMIN", true);
         when(users.findById("target")).thenReturn(current);
@@ -178,7 +180,8 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi dependency và không cập nhật khi đọc tài khoản phân quyền thất bại")
+    @DisplayName(
+            "trả về 500 và lỗi dependency và không cập nhật khi đọc tài khoản phân quyền thất bại")
     void test_updateUserRole_015() {
         when(users.findById("target")).thenThrow(failure);
         assertThatThrownBy(() -> usecase.updateUserRole(admin, "target", "ROLE_MODERATOR"))
@@ -189,7 +192,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi dependency và không map khi ghi role thất bại")
+    @DisplayName("trả về 500 và lỗi dependency và không map khi ghi role thất bại")
     void test_updateUserRole_016() {
         CommonUserResponseAllDTO current = user("target", "ROLE_TEACHER", true);
         when(users.findById("target")).thenReturn(current);
@@ -200,7 +203,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi mapper khi đã nhận kết quả cập nhật role từ dịch vụ")
+    @DisplayName("trả về 500 và lỗi mapper khi đã nhận kết quả cập nhật role từ dịch vụ")
     void test_updateUserRole_017() {
         CommonUserResponseAllDTO current = user("target", "ROLE_TEACHER", true);
         CommonUserResponseAllDTO updated = user("target", "ROLE_MODERATOR", true);
@@ -213,7 +216,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về DTO sau khóa khi tài khoản cần thay đổi trạng thái")
+    @DisplayName("trả về 200 và DTO sau khóa khi tài khoản cần thay đổi trạng thái")
     void test_lockUser_018() {
         CommonUserResponseAllDTO current = user("target", "ROLE_TEACHER", true);
         CommonUserResponseAllDTO updated = user("target", "ROLE_TEACHER", false);
@@ -227,7 +230,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về DTO hiện có và không ghi lại khi tài khoản đã ở trạng thái khóa")
+    @DisplayName("trả về 200 và DTO hiện có và không ghi lại khi tài khoản đã ở trạng thái khóa")
     void test_lockUser_019() {
         CommonUserResponseAllDTO current = user("target", "ROLE_MODERATOR", false);
         CommonUserResponseDTO result = response("ROLE_MODERATOR", false);
@@ -239,7 +242,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException và không đọc ghi khi khóa tài khoản bản thân")
+    @DisplayName("trả về 400 và BadRequestException và không đọc ghi khi khóa tài khoản bản thân")
     void test_lockUser_020() {
         assertThatThrownBy(() -> usecase.lockUser(admin, "admin"))
                 .isInstanceOf(BadRequestException.class)
@@ -248,7 +251,8 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException và không ghi khi tài khoản cần khóa không tồn tại")
+    @DisplayName(
+            "trả về 404 và NotFoundException và không ghi khi tài khoản cần khóa không tồn tại")
     void test_lockUser_021() {
         assertThatThrownBy(() -> usecase.lockUser(admin, "target"))
                 .isInstanceOf(NotFoundException.class)
@@ -259,7 +263,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ForbiddenException và không ghi khi khóa tài khoản ADMIN khác")
+    @DisplayName("trả về 403 và ForbiddenException và không ghi khi khóa tài khoản ADMIN khác")
     void test_lockUser_022() {
         when(users.findById("target")).thenReturn(user("target", "ROLE_ADMIN", true));
         assertThatThrownBy(() -> usecase.lockUser(admin, "target"))
@@ -271,7 +275,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi dependency và không ghi khi đọc tài khoản cần khóa thất bại")
+    @DisplayName("trả về 500 và lỗi dependency và không ghi khi đọc tài khoản cần khóa thất bại")
     void test_lockUser_023() {
         when(users.findById("target")).thenThrow(failure);
         assertThatThrownBy(() -> usecase.lockUser(admin, "target")).isSameAs(failure);
@@ -281,7 +285,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi dependency và không map khi ghi trạng thái khóa thất bại")
+    @DisplayName("trả về 500 và lỗi dependency và không map khi ghi trạng thái khóa thất bại")
     void test_lockUser_024() {
         when(users.findById("target")).thenReturn(user("target", "ROLE_TEACHER", true));
         when(users.lockUser("target")).thenThrow(failure);
@@ -290,7 +294,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi mapping khi map kết quả khóa thất bại")
+    @DisplayName("trả về 500 và lỗi mapping khi map kết quả khóa thất bại")
     void test_lockUser_025() {
         CommonUserResponseAllDTO updated = user("target", "ROLE_TEACHER", false);
         when(users.findById("target")).thenReturn(user("target", "ROLE_TEACHER", true));
@@ -300,7 +304,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về DTO sau mở khóa khi tài khoản cần thay đổi trạng thái")
+    @DisplayName("trả về 200 và DTO sau mở khóa khi tài khoản cần thay đổi trạng thái")
     void test_unlockUser_026() {
         CommonUserResponseAllDTO current = user("target", "ROLE_TEACHER", false);
         CommonUserResponseAllDTO updated = user("target", "ROLE_TEACHER", true);
@@ -314,7 +318,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về DTO hiện có và không ghi lại khi tài khoản đã ở trạng thái mở khóa")
+    @DisplayName("trả về 200 và DTO hiện có và không ghi lại khi tài khoản đã ở trạng thái mở khóa")
     void test_unlockUser_027() {
         CommonUserResponseAllDTO current = user("target", "ROLE_MODERATOR", true);
         CommonUserResponseDTO result = response("ROLE_MODERATOR", true);
@@ -326,7 +330,8 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException và không đọc ghi khi mở khóa tài khoản bản thân")
+    @DisplayName(
+            "trả về 400 và BadRequestException và không đọc ghi khi mở khóa tài khoản bản thân")
     void test_unlockUser_028() {
         assertThatThrownBy(() -> usecase.unlockUser(admin, "admin"))
                 .isInstanceOf(BadRequestException.class)
@@ -335,7 +340,8 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException và không ghi khi tài khoản cần mở khóa không tồn tại")
+    @DisplayName(
+            "trả về 404 và NotFoundException và không ghi khi tài khoản cần mở khóa không tồn tại")
     void test_unlockUser_029() {
         assertThatThrownBy(() -> usecase.unlockUser(admin, "target"))
                 .isInstanceOf(NotFoundException.class)
@@ -346,7 +352,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ForbiddenException và không ghi khi mở khóa tài khoản ADMIN khác")
+    @DisplayName("trả về 403 và ForbiddenException và không ghi khi mở khóa tài khoản ADMIN khác")
     void test_unlockUser_030() {
         when(users.findById("target")).thenReturn(user("target", "ROLE_ADMIN", false));
         assertThatThrownBy(() -> usecase.unlockUser(admin, "target"))
@@ -358,7 +364,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi dependency và không ghi khi đọc tài khoản cần mở khóa thất bại")
+    @DisplayName("trả về 500 và lỗi dependency và không ghi khi đọc tài khoản cần mở khóa thất bại")
     void test_unlockUser_031() {
         when(users.findById("target")).thenThrow(failure);
         assertThatThrownBy(() -> usecase.unlockUser(admin, "target")).isSameAs(failure);
@@ -368,7 +374,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi dependency và không map khi ghi trạng thái mở khóa thất bại")
+    @DisplayName("trả về 500 và lỗi dependency và không map khi ghi trạng thái mở khóa thất bại")
     void test_unlockUser_032() {
         when(users.findById("target")).thenReturn(user("target", "ROLE_TEACHER", false));
         when(users.unlockUser("target")).thenThrow(failure);
@@ -377,7 +383,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi mapping khi map kết quả mở khóa thất bại")
+    @DisplayName("trả về 500 và lỗi mapping khi map kết quả mở khóa thất bại")
     void test_unlockUser_033() {
         CommonUserResponseAllDTO updated = user("target", "ROLE_TEACHER", true);
         when(users.findById("target")).thenReturn(user("target", "ROLE_TEACHER", false));
@@ -388,7 +394,7 @@ class AdminUsecaseTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    @DisplayName("trả về đúng kết quả xóa từ dịch vụ khi tài khoản đích không phải ADMIN")
+    @DisplayName("trả về 200 và đúng kết quả xóa từ dịch vụ khi tài khoản đích không phải ADMIN")
     void test_deleteUser_034(boolean deleted) {
         when(users.findById("target")).thenReturn(user("target", "ROLE_TEACHER", true));
         when(users.deleteUser("target")).thenReturn(deleted);
@@ -398,7 +404,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException và không đọc xóa khi xóa tài khoản bản thân")
+    @DisplayName("trả về 400 và BadRequestException và không đọc xóa khi xóa tài khoản bản thân")
     void test_deleteUser_035() {
         assertThatThrownBy(() -> usecase.deleteUser(admin, "admin"))
                 .isInstanceOf(BadRequestException.class)
@@ -407,7 +413,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException và không xóa khi tài khoản đích không tồn tại")
+    @DisplayName("trả về 404 và NotFoundException và không xóa khi tài khoản đích không tồn tại")
     void test_deleteUser_036() {
         assertThatThrownBy(() -> usecase.deleteUser(admin, "target"))
                 .isInstanceOf(NotFoundException.class)
@@ -418,7 +424,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ForbiddenException và không xóa khi tài khoản đích là ADMIN khác")
+    @DisplayName("trả về 403 và ForbiddenException và không xóa khi tài khoản đích là ADMIN khác")
     void test_deleteUser_037() {
         when(users.findById("target")).thenReturn(user("target", "ROLE_ADMIN", true));
         assertThatThrownBy(() -> usecase.deleteUser(admin, "target"))
@@ -430,7 +436,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi dependency và không xóa khi đọc tài khoản đích thất bại")
+    @DisplayName("trả về 500 và lỗi dependency và không xóa khi đọc tài khoản đích thất bại")
     void test_deleteUser_038() {
         when(users.findById("target")).thenThrow(failure);
         assertThatThrownBy(() -> usecase.deleteUser(admin, "target")).isSameAs(failure);
@@ -439,7 +445,7 @@ class AdminUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi dependency khi dịch vụ xóa tài khoản thất bại")
+    @DisplayName("trả về 500 và lỗi dependency khi dịch vụ xóa tài khoản thất bại")
     void test_deleteUser_039() {
         when(users.findById("target")).thenReturn(user("target", "ROLE_MODERATOR", false));
         when(users.deleteUser("target")).thenThrow(failure);

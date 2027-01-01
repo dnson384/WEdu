@@ -51,7 +51,7 @@ class PracticeJobsTest {
     }
 
     @Test
-    @DisplayName("trả về điểm chính thức khi worker đọc đủ đáp án đã duyệt")
+    @DisplayName("trả về 200 và điểm chính thức khi worker đọc đủ đáp án đã duyệt")
     void test_gradeAttempts_004() {
         ExamAttemptEntity a = PracticeFixtures.attempt();
         when(repo.claimAttempt(any())).thenReturn(a, null);
@@ -68,7 +68,7 @@ class PracticeJobsTest {
     }
 
     @Test
-    @DisplayName("trả về chờ đáp án và không tạo yêu cầu AI khi worker chưa có đủ đáp án")
+    @DisplayName("trả về 200 và chờ đáp án và không tạo yêu cầu AI khi worker chưa có đủ đáp án")
     void test_gradeAttempts_005() {
         when(repo.claimAttempt(any())).thenReturn(PracticeFixtures.attempt(), null);
         jobs.gradeAttempts();
@@ -77,7 +77,8 @@ class PracticeJobsTest {
     }
 
     @Test
-    @DisplayName("trả về điểm chính thức mới khi đáp án của bài dự kiến đã được sửa và duyệt")
+    @DisplayName(
+            "trả về 200 và điểm chính thức mới khi đáp án của bài dự kiến đã được sửa và duyệt")
     void test_gradeAttempts_006() {
         ExamAttemptEntity a = PracticeFixtures.attempt();
         List<QuestionAnswerEntity> answers = PracticeFixtures.answers(true);
@@ -99,7 +100,7 @@ class PracticeJobsTest {
     }
 
     @Test
-    @DisplayName("trả về điểm cũ được giữ khi AI lỗi trong lần chấm lại")
+    @DisplayName("trả về 200 và điểm cũ được giữ khi AI lỗi trong lần chấm lại")
     void test_gradeAttempts_007() {
         ExamAttemptEntity attempt = PracticeFixtures.attempt();
         List<QuestionAnswerEntity> answers = PracticeFixtures.answers(false);

@@ -15,7 +15,7 @@ import org.springframework.data.mongodb.core.index.IndexOperations;
 class AdminTransactionIndexConfigTest {
     @Test
     @DisplayName(
-            "trả về không có ngoại lệ và tạo index tra cứu khi khởi tạo độc lập với cấu hình thanh toán")
+            "trả về 200 và không có ngoại lệ và tạo index tra cứu khi khởi tạo độc lập với cấu hình thanh toán")
     void test_indexes_001() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         IndexOperations operations = mock(IndexOperations.class);

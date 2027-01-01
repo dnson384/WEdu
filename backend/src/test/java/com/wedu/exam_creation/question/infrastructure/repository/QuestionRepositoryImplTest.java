@@ -27,7 +27,7 @@ import org.springframework.data.mongodb.core.query.Update;
 
 class QuestionRepositoryImplTest {
     @Test
-    @DisplayName("trả về trang kích thước 10 và thứ tự ổn định khi lọc câu chờ duyệt")
+    @DisplayName("trả về 200 và trang kích thước 10 và thứ tự ổn định khi lọc câu chờ duyệt")
     void test_findPending_001() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         QuestionRepositoryImpl repository =
@@ -65,7 +65,7 @@ class QuestionRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về trang rỗng khi hàng chờ không có câu hỏi")
+    @DisplayName("trả về 200 và trang rỗng khi hàng chờ không có câu hỏi")
     void test_findPending_002() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         when(mongo.find(any(Query.class), eq(QuestionDocument.class))).thenReturn(List.of());
@@ -77,7 +77,7 @@ class QuestionRepositoryImplTest {
 
     @Test
     @DisplayName(
-            "trả về true và chỉ đổi nội dung cùng phiên bản khi câu vẫn đang chờ và đúng phiên bản")
+            "trả về 200 và true và chỉ đổi nội dung cùng phiên bản khi câu vẫn đang chờ và đúng phiên bản")
     void test_updatePendingContent_003() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         QuestionMapper mapper = mock(QuestionMapper.class);
@@ -116,7 +116,7 @@ class QuestionRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về false khi không có câu chờ duyệt khớp phiên bản")
+    @DisplayName("trả về 200 và false khi không có câu chờ duyệt khớp phiên bản")
     void test_updatePendingContent_004() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         when(mongo.updateFirst(any(Query.class), any(Update.class), eq(QuestionDocument.class)))
@@ -128,7 +128,7 @@ class QuestionRepositoryImplTest {
 
     @Test
     @DisplayName(
-            "trả về true và chỉ đổi trạng thái cùng phiên bản khi kết thúc duyệt không thay nội dung")
+            "trả về 200 và true và chỉ đổi trạng thái cùng phiên bản khi kết thúc duyệt không thay nội dung")
     void test_updatePendingState_005() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         when(mongo.updateFirst(any(Query.class), any(Update.class), eq(QuestionDocument.class)))
@@ -154,7 +154,7 @@ class QuestionRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về entity đã ánh xạ khi MongoDB tìm thấy câu theo ID")
+    @DisplayName("trả về 200 và entity đã ánh xạ khi MongoDB tìm thấy câu theo ID")
     void test_findById_006() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         QuestionMapper mapper = mock(QuestionMapper.class);
@@ -168,7 +168,7 @@ class QuestionRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi MongoDB không có câu theo ID")
+    @DisplayName("trả về 404 và NotFoundException khi MongoDB không có câu theo ID")
     void test_findById_007() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         QuestionMapper mapper = mock(QuestionMapper.class);
@@ -180,7 +180,8 @@ class QuestionRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về IDs đã cấp khi insert hàng loạt với thời điểm tạo và cập nhật được gán")
+    @DisplayName(
+            "trả về 200 và IDs đã cấp khi insert hàng loạt với thời điểm tạo và cập nhật được gán")
     void test_saveQuestions_008() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         QuestionMapper mapper = mock(QuestionMapper.class);
@@ -204,7 +205,7 @@ class QuestionRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về entity đã ánh xạ khi truy vấn theo lessonId")
+    @DisplayName("trả về 200 và entity đã ánh xạ khi truy vấn theo lessonId")
     void test_findByLessonIds_009() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         QuestionMapper mapper = mock(QuestionMapper.class);
@@ -223,7 +224,7 @@ class QuestionRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi không có câu hỏi cho các lessonId")
+    @DisplayName("trả về 404 và NotFoundException khi không có câu hỏi cho các lessonId")
     void test_findByLessonIds_010() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         QuestionRepositoryImpl repository =
@@ -235,7 +236,7 @@ class QuestionRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về entity đã ánh xạ khi truy vấn theo danh sách ID")
+    @DisplayName("trả về 200 và entity đã ánh xạ khi truy vấn theo danh sách ID")
     void test_findByIds_011() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         QuestionMapper mapper = mock(QuestionMapper.class);
@@ -254,7 +255,7 @@ class QuestionRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi truy vấn danh sách ID không có kết quả")
+    @DisplayName("trả về 404 và NotFoundException khi truy vấn danh sách ID không có kết quả")
     void test_findByIds_012() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         QuestionRepositoryImpl repository =

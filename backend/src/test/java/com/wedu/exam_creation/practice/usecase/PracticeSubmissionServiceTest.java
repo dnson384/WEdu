@@ -249,7 +249,7 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về đủ đáp án và 10 điểm chính thức khi mọi đáp án đã duyệt tồn tại")
+    @DisplayName("trả về 200 và đủ đáp án và 10 điểm chính thức khi mọi đáp án đã duyệt tồn tại")
     void test_complete_001() {
         existing(true);
         ExamAttemptEntity result = service.complete(attempt, false);
@@ -261,7 +261,7 @@ class PracticeSubmissionServiceTest {
 
     @Test
     @DisplayName(
-            "trả về nhãn chính thức và dự kiến riêng từng câu khi đáp án có trạng thái duyệt khác nhau")
+            "trả về 200 và nhãn chính thức và dự kiến riêng từng câu khi đáp án có trạng thái duyệt khác nhau")
     void test_complete_002() {
         existing(false);
         answers.get("mc").setStatus("APPROVED");
@@ -274,7 +274,8 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về đủ đáp án dự kiến và điểm sau khi AI Agent tạo xong một batch đáp án")
+    @DisplayName(
+            "trả về 200 và đủ đáp án dự kiến và điểm sau khi AI Agent tạo xong một batch đáp án")
     void test_complete_003() {
         ExamAttemptEntity result = service.complete(attempt, false);
         assertThat(result.getResult().scores()).hasSize(3);
@@ -293,7 +294,7 @@ class PracticeSubmissionServiceTest {
 
     @Test
     @DisplayName(
-            "trả về kết quả và chỉ gửi câu thiếu trong một batch khi các câu khác đã có đáp án cùng phiên bản")
+            "trả về 200 và kết quả và chỉ gửi câu thiếu trong một batch khi các câu khác đã có đáp án cùng phiên bản")
     void test_complete_004() {
         existing(false);
         answers.remove("short");
@@ -308,7 +309,8 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về kết quả dùng chung mà không gọi AI trùng khi request khác đang tạo đáp án")
+    @DisplayName(
+            "trả về 200 và kết quả dùng chung mà không gọi AI trùng khi request khác đang tạo đáp án")
     void test_complete_005() {
         existing(false);
         QuestionAnswerEntity a = answers.get("mc");
@@ -326,7 +328,7 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về cùng kết quả đã lưu khi bài nộp đã được xử lý trước đó")
+    @DisplayName("trả về 200 và cùng kết quả đã lưu khi bài nộp đã được xử lý trước đó")
     void test_complete_006() {
         attempt.setResult(existingResult(true));
         attempt.setStatus("OFFICIAL");
@@ -336,7 +338,7 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về cùng kết quả khi request đồng thời hoàn tất trước request đang chờ")
+    @DisplayName("trả về 200 và cùng kết quả khi request đồng thời hoàn tất trước request đang chờ")
     void test_complete_007() {
         when(repo.claimSubmission(anyString(), anyString(), any())).thenReturn(null);
         PracticeSubmissionService waiting = service(() -> attempt.setResult(existingResult(false)));
@@ -346,7 +348,7 @@ class PracticeSubmissionServiceTest {
 
     @Test
     @DisplayName(
-            "trả về lỗi và đánh dấu cả batch UNKNOWN khi AI Agent không khả dụng mà không tính điểm 0")
+            "trả về 503 và lỗi và đánh dấu cả batch UNKNOWN khi AI Agent không khả dụng mà không tính điểm 0")
     void test_complete_008() {
         doThrow(new IllegalStateException("provider unavailable"))
                 .when(aiAgent)
@@ -367,7 +369,7 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về mã hết ngân sách và không gọi AI Agent khi quyền gọi AI bị chặn")
+    @DisplayName("trả về 503 và mã hết ngân sách và không gọi AI Agent khi quyền gọi AI bị chặn")
     void test_complete_009() {
         doThrow(new AiAccessException("AI_BUDGET_EXCEEDED", 429, "Hết ngân sách"))
                 .when(usage)
@@ -385,7 +387,7 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về điểm sau yêu cầu thử lại rõ ràng khi đáp án trước đó thất bại")
+    @DisplayName("trả về 200 và điểm sau yêu cầu thử lại rõ ràng khi đáp án trước đó thất bại")
     void test_complete_010() {
         existing(false);
         QuestionAnswerEntity a = answers.get("mc");
@@ -400,7 +402,7 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi không gọi AI lại tự động khi đáp án dùng chung đang thất bại")
+    @DisplayName("trả về 503 và lỗi không gọi AI lại tự động khi đáp án dùng chung đang thất bại")
     void test_complete_011() {
         existing(false);
         QuestionAnswerEntity a = answers.get("mc");
@@ -412,7 +414,7 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về timeout và hủy future khi thời gian tạo đáp án vượt giới hạn")
+    @DisplayName("trả về 503 và timeout và hủy future khi thời gian tạo đáp án vượt giới hạn")
     void test_complete_012() {
         CompletableFuture<AiAgentAnswerGenerationResultDTO> timeout =
                 new CompletableFuture<>() {
@@ -434,7 +436,7 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về trạng thái bận và không gọi AI khi executor đã đầy")
+    @DisplayName("trả về 503 và trạng thái bận và không gọi AI khi executor đã đầy")
     void test_complete_013() {
         doThrow(new RejectedExecutionException())
                 .when(executor)
@@ -447,7 +449,8 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về yêu cầu moderator xử lý thay vì dùng đáp án đã bị đánh dấu cần kiểm tra")
+    @DisplayName(
+            "trả về 503 và yêu cầu moderator xử lý thay vì dùng đáp án đã bị đánh dấu cần kiểm tra khi đáp án dùng chung có trạng thái NEEDS_ATTENTION")
     void test_complete_014() {
         existing(false);
         answers.get("mc").setStatus("NEEDS_ATTENTION");
@@ -459,7 +462,7 @@ class PracticeSubmissionServiceTest {
 
     @Test
     @DisplayName(
-            "trả về lỗi cùng bài đã lưu khi request đồng thời kết thúc thất bại mà không tự gọi AI tiếp")
+            "trả về 503 và lỗi cùng bài đã lưu khi request đồng thời kết thúc thất bại mà không tự gọi AI tiếp")
     void test_complete_015() {
         when(repo.claimSubmission(anyString(), anyString(), any())).thenReturn(null);
         PracticeSubmissionService waiting =
@@ -476,7 +479,7 @@ class PracticeSubmissionServiceTest {
 
     @Test
     @DisplayName(
-            "trả về trạng thái đang xử lý khi hết thời gian chờ request khác mà không chiếm khóa")
+            "trả về 503 và trạng thái đang xử lý khi hết thời gian chờ request khác mà không chiếm khóa")
     void test_complete_016() {
         when(repo.claimSubmission(anyString(), anyString(), any())).thenReturn(null);
         PracticeSubmissionService waiting = service(() -> nanos.set(TimeUnit.MINUTES.toNanos(6)));
@@ -486,7 +489,7 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi chưa đầy đủ khi AI trả đáp án rỗng mà không đưa vào review")
+    @DisplayName("trả về 503 và lỗi chưa đầy đủ khi AI trả đáp án rỗng mà không đưa vào review")
     void test_complete_017() {
         doReturn(new AiAgentAnswerGenerationResultDTO(List.of(), null))
                 .when(aiAgent)
@@ -507,7 +510,7 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi bài không còn thuộc owner trước lúc xử lý")
+    @DisplayName("trả về 404 và NotFoundException khi bài không còn thuộc owner trước lúc xử lý")
     void test_complete_018() {
         when(repo.findAttempt("owner", "attempt")).thenReturn(null);
         assertThatThrownBy(() -> service.complete(attempt, false))
@@ -517,7 +520,7 @@ class PracticeSubmissionServiceTest {
 
     @Test
     @DisplayName(
-            "trả về kết quả khi request chạy ngoài transaction kể cả caller đang có transaction")
+            "trả về 200 và kết quả khi request chạy ngoài transaction kể cả caller đang có transaction")
     void test_complete_019() {
         ExamTransactionTestSupport.Transactions manager =
                 new ExamTransactionTestSupport.Transactions();
@@ -553,7 +556,7 @@ class PracticeSubmissionServiceTest {
 
     @Test
     @DisplayName(
-            "trả về đủ metadata đáp án khi chuyển snapshot sang DTO AI và kết quả AI về domain")
+            "trả về 200 và đủ metadata đáp án khi chuyển snapshot sang DTO AI và kết quả AI về domain")
     void test_complete_020() {
         ExamAttemptEntity completed = service.complete(attempt, false);
         ArgumentCaptor<List<AiAgentAnswerRequestDTO>> requests = answerRequestsCaptor();
@@ -590,7 +593,7 @@ class PracticeSubmissionServiceTest {
 
     @Test
     @DisplayName(
-            "trả về lỗi chưa đầy đủ và chỉ lưu các đáp án hợp lệ khi DTO AI chứa ảnh ngoài snapshot")
+            "trả về 503 và lỗi chưa đầy đủ và chỉ lưu các đáp án hợp lệ khi DTO AI chứa ảnh ngoài snapshot")
     void test_complete_021() {
         AIAnswerResponseDTO invalid =
                 new AIAnswerResponseDTO(
@@ -627,7 +630,8 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi giữ ID bài và không cho điểm 0 khi AI chấm trả lời ngắn thất bại")
+    @DisplayName(
+            "trả về 503 và lỗi giữ ID bài và không cho điểm 0 khi AI chấm trả lời ngắn thất bại")
     void test_complete_022() {
         for (QuestionAnswerEntity reference : PracticeFixtures.answers(true))
             answers.put(reference.getId(), reference);
@@ -647,7 +651,7 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi chưa đầy đủ và lưu đáp án đã có khi AI Agent thiếu một câu")
+    @DisplayName("trả về 503 và lỗi chưa đầy đủ và lưu đáp án đã có khi AI Agent thiếu một câu")
     void test_complete_023() {
         doAnswer(
                         call -> {
@@ -677,7 +681,7 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi chưa đầy đủ và bỏ qua ID trùng khi AI Agent trả trùng câu hỏi")
+    @DisplayName("trả về 503 và lỗi chưa đầy đủ và bỏ qua ID trùng khi AI Agent trả trùng câu hỏi")
     void test_complete_024() {
         AIAnswerResponseDTO answer = generated(PracticeFixtures.answers(false).get(0).getAnswer());
         doReturn(
@@ -702,7 +706,8 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về usage tổng hợp và ghi nhận đúng một lần cho cả batch")
+    @DisplayName(
+            "trả về 200 và usage tổng hợp được ghi nhận đúng một lần cho cả batch khi hoàn tất bài nộp có nhiều câu hỏi")
     void test_complete_025() {
         service.complete(attempt, false);
         verify(usage, times(1)).begin("deepseek-flash");
@@ -710,7 +715,7 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về kết quả và ghi usage FAILED khi AI Agent không trả usage")
+    @DisplayName("trả về 200 và kết quả và ghi usage FAILED khi AI Agent không trả usage")
     void test_complete_026() {
         doAnswer(
                         call -> {
@@ -734,7 +739,8 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về kết quả và gửi data URL ảnh S3 trong request batch tới AI Agent")
+    @DisplayName(
+            "trả về 200 và kết quả kèm data URL ảnh S3 trong request batch tới AI Agent khi câu hỏi có ảnh S3")
     void test_complete_027() {
         for (Question q : attempt.getQuestions())
             q.question().getVariables().setImage(Map.of("img_0", "media/" + q.id() + ".png"));
@@ -751,7 +757,7 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi không gọi usage hay AI khi không đọc được ảnh S3")
+    @DisplayName("trả về 503 và lỗi không gọi usage hay AI khi không đọc được ảnh S3")
     void test_complete_028() {
         for (Question q : attempt.getQuestions())
             q.question().getVariables().setImage(Map.of("img_0", "media/bad.png"));
@@ -768,7 +774,8 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về kết quả khi Future chờ đáp án tối đa 300 giây trong ngân sách request")
+    @DisplayName(
+            "trả về 200 và kết quả khi Future chờ đáp án tối đa 300 giây trong ngân sách request")
     void test_complete_029() {
         class RecordingFuture extends FutureTask<AiAgentAnswerGenerationResultDTO> {
             private long waitedNanos;
@@ -802,7 +809,7 @@ class PracticeSubmissionServiceTest {
 
     @Test
     @DisplayName(
-            "trả về kết quả và chỉ gửi câu thiếu ở lượt thử lại khi agent trả partial do timeout")
+            "trả về 503 và kết quả và chỉ gửi câu thiếu ở lượt thử lại khi agent trả partial do timeout")
     void test_complete_030() {
         AtomicInteger calls = new AtomicInteger();
         doAnswer(
@@ -859,7 +866,8 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi chưa đầy đủ và phân loại UNKNOWN/FAILED theo lý do thiếu đáp án")
+    @DisplayName(
+            "trả về 503 và lỗi chưa đầy đủ, phân loại UNKNOWN/FAILED theo lý do thiếu đáp án khi agent trả thiếu đáp án")
     void test_complete_031() {
         doReturn(
                         new AiAgentAnswerGenerationResultDTO(
@@ -891,7 +899,8 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về kết quả đầy đủ và bỏ qua ID lạ/trùng từ agent không làm mất đáp án hợp lệ")
+    @DisplayName(
+            "trả về 200 và kết quả đầy đủ, bỏ qua ID lạ/trùng từ agent khi agent trả ID trùng hoặc không thuộc đề")
     void test_complete_032() {
         doReturn(
                         new AiAgentAnswerGenerationResultDTO(
@@ -915,7 +924,7 @@ class PracticeSubmissionServiceTest {
 
     @Test
     @DisplayName(
-            "trả về kết quả chấm điểm khi entity đang claim chưa có updatedAt nhưng bản lưu đã có")
+            "trả về 200 và kết quả chấm điểm khi entity đang claim chưa có updatedAt nhưng bản lưu đã có")
     void test_complete_033() {
         doAnswer(
                         call -> {
@@ -948,7 +957,7 @@ class PracticeSubmissionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi đọc đáp án có kiểm soát khi bản lưu vừa tạo không đọc lại được")
+    @DisplayName("trả về 503 và lỗi đọc đáp án có kiểm soát khi bản lưu vừa tạo không đọc lại được")
     void test_complete_034() {
         when(repo.findAnswer(anyString()))
                 .thenAnswer(

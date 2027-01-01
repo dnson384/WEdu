@@ -27,7 +27,7 @@ class AnswerContentServiceTest {
     }
 
     @Test
-    @DisplayName("trả về nội dung template thuần khi đọc lời giải chuỗi cũ")
+    @DisplayName("trả về 200 và nội dung template thuần khi đọc lời giải chuỗi cũ")
     void test_content_001() {
         Answer old = new Answer(0, null, null, null, null, null, "Lời giải cũ");
         assertThat(AnswerContentService.content(old).getTemplate()).isEqualTo("Lời giải cũ");
@@ -35,7 +35,7 @@ class AnswerContentServiceTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi template khớp công thức và ảnh lưu trữ")
+    @DisplayName("trả về 200 và không có ngoại lệ khi template khớp công thức và ảnh lưu trữ")
     void test_validate_002() {
         assertThatCode(
                         () ->
@@ -48,7 +48,8 @@ class AnswerContentServiceTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi tham chiếu thiếu variables hoặc sai cú pháp")
+    @DisplayName(
+            "trả về 400 và BadRequestException khi tham chiếu thiếu variables hoặc sai cú pháp")
     void test_validate_003() {
         for (String template : List.of("<math_0>", "<img_0>", "<math_bad>", "")) {
             assertThatThrownBy(
@@ -60,7 +61,7 @@ class AnswerContentServiceTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi variables dư hoặc ảnh là URL bên ngoài")
+    @DisplayName("trả về 400 và BadRequestException khi variables dư hoặc ảnh là URL bên ngoài")
     void test_validate_004() {
         assertThatThrownBy(
                         () ->
@@ -78,7 +79,8 @@ class AnswerContentServiceTest {
     }
 
     @Test
-    @DisplayName("trả về bản hiển thị có URL mà không đổi S3 key gốc khi đọc đáp án chứa ảnh")
+    @DisplayName(
+            "trả về 200 và bản hiển thị có URL mà không đổi S3 key gốc khi đọc đáp án chứa ảnh")
     void test_display_005() {
         ContentDTO c =
                 content("<img_0> <math_0>", Map.of("math_0", "x"), Map.of("img_0", "media/a.png"));
@@ -92,7 +94,7 @@ class AnswerContentServiceTest {
     }
 
     @Test
-    @DisplayName("trả về đáp án giữ ảnh cũ khi moderator sửa nội dung mà không tải ảnh mới")
+    @DisplayName("trả về 200 và đáp án giữ ảnh cũ khi moderator sửa nội dung mà không tải ảnh mới")
     void test_prepareEdit_006() {
         Answer original =
                 answer(content("<img_0>", Map.of(), Map.of("img_0", "media/original.png")));
@@ -111,7 +113,7 @@ class AnswerContentServiceTest {
     }
 
     @Test
-    @DisplayName("trả về S3 key mới khi moderator tải ảnh khớp tham chiếu")
+    @DisplayName("trả về 200 và S3 key mới khi moderator tải ảnh khớp tham chiếu")
     void test_prepareEdit_007() throws Exception {
         MockMultipartFile file =
                 new MockMultipartFile("content.img_0", "a.png", "image/png", new byte[] {1});
@@ -129,7 +131,7 @@ class AnswerContentServiceTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException trước tải ảnh khi file không có tham chiếu")
+    @DisplayName("trả về 400 và BadRequestException trước tải ảnh khi file không có tham chiếu")
     void test_prepareEdit_008() {
         MultiValueMap<String, org.springframework.web.multipart.MultipartFile> files =
                 new LinkedMultiValueMap<>();
@@ -146,7 +148,7 @@ class AnswerContentServiceTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi ảnh mới thiếu file dù client gửi S3 key")
+    @DisplayName("trả về 400 và BadRequestException khi ảnh mới thiếu file dù client gửi S3 key")
     void test_prepareEdit_009() {
         assertThatThrownBy(
                         () ->
@@ -164,7 +166,7 @@ class AnswerContentServiceTest {
     }
 
     @Test
-    @DisplayName("trả về InternalServerException khi storage không tải được ảnh")
+    @DisplayName("trả về 500 và InternalServerException khi storage không tải được ảnh")
     void test_prepareEdit_010() throws Exception {
         MockMultipartFile file = new MockMultipartFile("content.img_0", new byte[] {1});
         MultiValueMap<String, org.springframework.web.multipart.MultipartFile> files =
@@ -183,7 +185,7 @@ class AnswerContentServiceTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ và tiếp tục dọn ảnh khi một lần xóa ảnh thất bại")
+    @DisplayName("trả về 200 và không có ngoại lệ và tiếp tục dọn ảnh khi một lần xóa ảnh thất bại")
     void test_cleanup_011() {
         doThrow(new IllegalStateException()).when(storage).deleteFile("media/one.png");
         assertThatCode(() -> service.cleanup(List.of("media/one.png", "media/two.png")))
@@ -192,7 +194,7 @@ class AnswerContentServiceTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi công thức rỗng hoặc nội dung vượt giới hạn")
+    @DisplayName("trả về 400 và BadRequestException khi công thức rỗng hoặc nội dung vượt giới hạn")
     void test_validate_012() {
         assertThatThrownBy(
                         () ->
@@ -207,7 +209,7 @@ class AnswerContentServiceTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi một tham chiếu nhận file trùng hoặc rỗng")
+    @DisplayName("trả về 400 và BadRequestException khi một tham chiếu nhận file trùng hoặc rỗng")
     void test_prepareEdit_013() {
         MultiValueMap<String, org.springframework.web.multipart.MultipartFile> files =
                 new LinkedMultiValueMap<>();
@@ -235,7 +237,7 @@ class AnswerContentServiceTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi số ảnh tải vượt mười")
+    @DisplayName("trả về 400 và BadRequestException khi số ảnh tải vượt mười")
     void test_prepareEdit_014() {
         MultiValueMap<String, org.springframework.web.multipart.MultipartFile> files =
                 new LinkedMultiValueMap<>();
@@ -253,7 +255,7 @@ class AnswerContentServiceTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi kích thước ảnh vượt năm MiB")
+    @DisplayName("trả về 400 và BadRequestException khi kích thước ảnh vượt năm MiB")
     void test_prepareEdit_015() {
         org.springframework.web.multipart.MultipartFile file =
                 mock(org.springframework.web.multipart.MultipartFile.class);

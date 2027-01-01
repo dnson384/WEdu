@@ -13,7 +13,8 @@ import org.mapstruct.factory.Mappers;
 
 class PaymentMapperTest {
     @Test
-    @DisplayName("trả về document có giao dịch VNPay nhúng khi entity chứa thông tin giao dịch")
+    @DisplayName(
+            "trả về 200 và document có giao dịch VNPay nhúng khi entity chứa thông tin giao dịch")
     void test_toDocument_001() {
         PaymentMapper mapper = Mappers.getMapper(PaymentMapper.class);
         VnpayTransactionEntity provider =

@@ -48,7 +48,7 @@ class PaymentStorageMigrationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi kiểm tra dữ liệu trước khi ghi khi userId không hợp lệ")
+    @DisplayName("trả về 500 và lỗi kiểm tra dữ liệu trước khi ghi khi userId không hợp lệ")
     void test_preflight_001() {
         Document order = order();
         order.put("userId", "invalid");
@@ -59,7 +59,7 @@ class PaymentStorageMigrationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi xung đột trước khi ghi khi dữ liệu giao dịch cũ khác nhau")
+    @DisplayName("trả về 500 và lỗi xung đột trước khi ghi khi dữ liệu giao dịch cũ khác nhau")
     void test_preflight_002() {
         data(order());
         when(mongo.findById(id, Document.class, "VnpayTransactions"))
@@ -69,14 +69,14 @@ class PaymentStorageMigrationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về ID cần di trú khi đơn chứa cờ refund legacy")
+    @DisplayName("trả về 200 và ID cần di trú khi đơn chứa cờ refund legacy")
     void test_preflight_003() {
         data(order());
         assertThat(repository.preflight()).containsExactly(id);
     }
 
     @Test
-    @DisplayName("trả về lỗi kiểm tra dữ liệu khi cờ manualReview khác trạng thái suy ra")
+    @DisplayName("trả về 500 và lỗi kiểm tra dữ liệu khi cờ manualReview khác trạng thái suy ra")
     void test_preflight_004() {
         Document order = order();
         order.put("manualReview", true);
@@ -85,7 +85,8 @@ class PaymentStorageMigrationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ và nhúng thông tin VNPay khi di trú đơn có trường phẳng")
+    @DisplayName(
+            "trả về 200 và không có ngoại lệ và nhúng thông tin VNPay khi di trú đơn có trường phẳng")
     void test_migrateOrder_005() {
         Document source = order();
         Document embedded =
@@ -117,7 +118,7 @@ class PaymentStorageMigrationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ và xóa bản tách khi đã xác minh bản nhúng")
+    @DisplayName("trả về 200 và không có ngoại lệ và xóa bản tách khi đã xác minh bản nhúng")
     void test_migrateOrder_006() {
         Document source = new Document("_id", id).append("userId", new ObjectId(user));
         Document provider = new Document("_id", id).append("transactionNo", "123");
@@ -140,7 +141,7 @@ class PaymentStorageMigrationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi và giữ bản tách khi không xác minh được bản sao")
+    @DisplayName("trả về 500 và lỗi và giữ bản tách khi không xác minh được bản sao")
     void test_migrateOrder_007() {
         Document source = new Document("_id", id).append("userId", new ObjectId(user));
         when(mongo.findById(id, Document.class, "PaymentOrders")).thenReturn(source);
@@ -154,7 +155,7 @@ class PaymentStorageMigrationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi xung đột khi giao dịch nhúng khác thông tin legacy")
+    @DisplayName("trả về 500 và lỗi xung đột khi giao dịch nhúng khác thông tin legacy")
     void test_preflight_008() {
         Document source = order();
         source.put("vnpayTransaction", new Document("transactionNo", "other"));
@@ -163,7 +164,7 @@ class PaymentStorageMigrationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng khi chạy lại sau khi đơn đã được di trú")
+    @DisplayName("trả về 200 và danh sách rỗng khi chạy lại sau khi đơn đã được di trú")
     void test_preflight_009() {
         Document source =
                 new Document("_id", id)
@@ -174,7 +175,7 @@ class PaymentStorageMigrationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về ID cần di trú khi đơn tách giao dịch thiếu cờ AI cũ")
+    @DisplayName("trả về 200 và ID cần di trú khi đơn tách giao dịch thiếu cờ AI cũ")
     void test_preflight_010() {
         Document source =
                 new Document("_id", id)
@@ -187,7 +188,8 @@ class PaymentStorageMigrationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi mọi đơn dùng ObjectId và có dữ liệu VNPay nhúng")
+    @DisplayName(
+            "trả về 200 và không có ngoại lệ khi mọi đơn dùng ObjectId và có dữ liệu VNPay nhúng")
     void test_assertCurrent_011() {
         when(mongo.stream(any(Query.class), eq(Document.class), eq("PaymentOrders")))
                 .thenReturn(
@@ -199,7 +201,7 @@ class PaymentStorageMigrationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi yêu cầu di trú khi vẫn còn đơn dùng schema cũ")
+    @DisplayName("trả về 500 và lỗi yêu cầu di trú khi vẫn còn đơn dùng schema cũ")
     void test_assertCurrent_012() {
         when(mongo.stream(any(Query.class), eq(Document.class), eq("PaymentOrders")))
                 .thenReturn(Stream.of(order()));

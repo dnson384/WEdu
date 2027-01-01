@@ -9,7 +9,8 @@ import org.junit.jupiter.api.Test;
 
 class PracticeExceptionHandlerTest {
     @Test
-    @DisplayName("trả về 503 cùng ID bài đã lưu và mã lỗi khi xử lý đáp án thất bại")
+    @DisplayName(
+            "trả về 503 và ID bài đã lưu, mã lỗi AI_TIMEOUT cùng header Cache-Control no-store khi xử lý đáp án thất bại")
     void test_processing_001() {
         org.springframework.http.ResponseEntity<PracticeDTOs.ProcessingError> response =
                 new PracticeExceptionHandler()

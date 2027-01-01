@@ -64,7 +64,8 @@ class S3ServiceTest {
     private final S3Service service = new S3Service(client, signer, "test-bucket");
 
     @Test
-    @DisplayName("trả về khóa đã chuẩn hóa và gửi đúng MIME DOCX khi tải tài liệu Word hợp lệ")
+    @DisplayName(
+            "trả về 200 và khóa đã chuẩn hóa và gửi đúng MIME DOCX khi tải tài liệu Word hợp lệ")
     void test_updateDocumentFile_001() throws Exception {
         MockMultipartFile file =
                 new MockMultipartFile(
@@ -85,7 +86,7 @@ class S3ServiceTest {
 
     @Test
     @DisplayName(
-            "trả về khóa có hậu tố tăng dần và giữ nội dung cũ khi tên tài liệu trùng sau chuẩn hóa")
+            "trả về 200 và khóa có hậu tố tăng dần và giữ nội dung cũ khi tên tài liệu trùng sau chuẩn hóa")
     void test_updateDocumentFile_002() throws Exception {
         Map<String, byte[]> objects = new ConcurrentHashMap<>();
         simulateConditionalWrites(objects, null);
@@ -110,7 +111,8 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về khóa với hậu tố trống đầu tiên khi trùng tên trong cùng thư mục và email")
+    @DisplayName(
+            "trả về 200 và khóa với hậu tố trống đầu tiên khi trùng tên trong cùng thư mục và email")
     void test_updateDocumentFile_003() throws Exception {
         String base = "question-files/physics/teacher@example.com-DeVatLy";
         byte[] original = wordPackage("original");
@@ -141,7 +143,7 @@ class S3ServiceTest {
 
     @Test
     @DisplayName(
-            "trả về các khóa riêng với nội dung tương ứng khi ba instance tải đồng thời tài liệu cùng tên")
+            "trả về 200 và các khóa riêng với nội dung tương ứng khi ba instance tải đồng thời tài liệu cùng tên")
     void test_updateDocumentFile_004() throws Exception {
         Map<String, byte[]> objects = new ConcurrentHashMap<>();
         simulateConditionalWrites(objects, new CountDownLatch(3));
@@ -183,7 +185,7 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về cùng khóa và gửi lại đầy đủ nội dung khi S3 tạm thời trả về 409")
+    @DisplayName("trả về 200 và cùng khóa và gửi lại đầy đủ nội dung khi S3 tạm thời trả về 409")
     void test_updateDocumentFile_005() throws Exception {
         byte[] bytes = wordPackage();
         MockMultipartFile file = new MockMultipartFile("file", "DeVatLy.docx", DOCX_TYPE, bytes);
@@ -211,7 +213,7 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi S3 sau ba lần thử lại khi xung đột 409 kéo dài")
+    @DisplayName("trả về 500 và lỗi S3 sau ba lần thử lại khi xung đột 409 kéo dài")
     void test_updateDocumentFile_006() throws Exception {
         MockMultipartFile file =
                 new MockMultipartFile("file", "DeVatLy.docx", DOCX_TYPE, wordPackage());
@@ -236,7 +238,7 @@ class S3ServiceTest {
 
     @ParameterizedTest
     @ValueSource(ints = {403, 404, 500, 503})
-    @DisplayName("trả về lỗi S3 ngay ở lần đầu khi mã lỗi khác 409 và 412")
+    @DisplayName("trả về 500 và lỗi S3 ngay ở lần đầu khi mã lỗi khác 409 và 412")
     void test_updateDocumentFile_007(int status) throws Exception {
         MockMultipartFile file =
                 new MockMultipartFile("file", "DeVatLy.docx", DOCX_TYPE, wordPackage());
@@ -278,7 +280,7 @@ class S3ServiceTest {
 
     @Test
     @DisplayName(
-            "trả về cùng tên PascalCase khi tên gốc dùng dấu tiếng Việt hoặc dấu phân cách khác nhau")
+            "trả về 200 và cùng tên PascalCase khi tên gốc dùng dấu tiếng Việt hoặc dấu phân cách khác nhau")
     void test_updateDocumentFile_008() throws Exception {
         for (String name :
                 new String[] {
@@ -298,7 +300,7 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi tên tệp thiếu chữ Latin hoặc chữ số")
+    @DisplayName("trả về 400 và BadRequestException khi tên tệp thiếu chữ Latin hoặc chữ số")
     void test_updateDocumentFile_009() throws Exception {
         MockMultipartFile file =
                 new MockMultipartFile("file", "---.docx", DOCX_TYPE, wordPackage());
@@ -311,7 +313,8 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi phần mở rộng hoặc nội dung sai định dạng Word")
+    @DisplayName(
+            "trả về 400 và BadRequestException khi phần mở rộng hoặc nội dung sai định dạng Word")
     void test_validateDocumentFile_010() {
         for (String name : new String[] {"photo.png", "fake.docx"}) {
             MockMultipartFile file =
@@ -327,7 +330,7 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi tệp ZIP thiếu các mục bắt buộc của DOCX")
+    @DisplayName("trả về 400 và BadRequestException khi tệp ZIP thiếu các mục bắt buộc của DOCX")
     void test_validateDocumentFile_011() throws Exception {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
@@ -343,7 +346,8 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException trước khi đọc nội dung khi tệp rỗng hoặc vượt 50 MiB")
+    @DisplayName(
+            "trả về 400 và BadRequestException trước khi đọc nội dung khi tệp rỗng hoặc vượt 50 MiB")
     void test_validateDocumentFile_012() throws Exception {
         MockMultipartFile empty =
                 new MockMultipartFile("file", "empty.docx", DOCX_TYPE, new byte[0]);
@@ -360,7 +364,7 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi tải tài liệu Word vào thư mục avatar")
+    @DisplayName("trả về 400 và BadRequestException khi tải tài liệu Word vào thư mục avatar")
     void test_uploadImageFile_013() throws Exception {
         MockMultipartFile file =
                 new MockMultipartFile("file", "test.docx", DOCX_TYPE, wordPackage());
@@ -372,7 +376,7 @@ class S3ServiceTest {
     @ParameterizedTest
     @ValueSource(strings = {"avatar.png", "avatar.abc"})
     @DisplayName(
-            "trả về khóa avatar có đuôi gốc và lưu MIME ảnh khi nội dung PNG hợp lệ ở đúng giới hạn 5 MiB")
+            "trả về 200 và khóa avatar có đuôi gốc và lưu MIME ảnh khi nội dung PNG hợp lệ ở đúng giới hạn 5 MiB")
     void test_uploadImageFile_014(String name) throws Exception {
         int maxSize = 5 * 1024 * 1024;
         byte[] image = Arrays.copyOf(pngBytes(), maxSize);
@@ -394,7 +398,7 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi tệp avatar rỗng")
+    @DisplayName("trả về 400 và BadRequestException khi tệp avatar rỗng")
     void test_uploadImageFile_015() {
         MockMultipartFile empty =
                 new MockMultipartFile("file", "avatar.png", "image/png", new byte[0]);
@@ -406,7 +410,7 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi tệp avatar vượt 5 MiB")
+    @DisplayName("trả về 400 và BadRequestException khi tệp avatar vượt 5 MiB")
     void test_uploadImageFile_016() {
         MultipartFile file = mock(MultipartFile.class);
         when(file.getSize()).thenReturn(5L * 1024 * 1024 + 1);
@@ -418,7 +422,7 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi tệp văn bản được khai báo là ảnh PNG")
+    @DisplayName("trả về 400 và BadRequestException khi tệp văn bản được khai báo là ảnh PNG")
     void test_uploadImageFile_017() {
         MockMultipartFile file =
                 new MockMultipartFile(
@@ -434,7 +438,7 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi S3 khi ảnh hợp lệ không thể ghi vào bucket")
+    @DisplayName("trả về 500 và lỗi S3 khi ảnh hợp lệ không thể ghi vào bucket")
     void test_uploadImageFile_018() {
         MockMultipartFile file =
                 new MockMultipartFile("file", "avatar.png", "image/png", pngBytes());
@@ -448,7 +452,8 @@ class S3ServiceTest {
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" "})
-    @DisplayName("trả về BadRequestException khi tải DOCX hợp lệ nhưng thiếu email người tải")
+    @DisplayName(
+            "trả về 400 và BadRequestException khi tải DOCX hợp lệ nhưng thiếu email người tải")
     void test_updateDocumentFile_019(String email) throws Exception {
         MockMultipartFile file =
                 new MockMultipartFile("file", "test.docx", DOCX_TYPE, wordPackage());
@@ -460,7 +465,7 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi kiểm tra tệp DOCX hợp lệ để duyệt")
+    @DisplayName("trả về 200 và không có ngoại lệ khi kiểm tra tệp DOCX hợp lệ để duyệt")
     void test_validateDocumentFile_020() throws Exception {
         MockMultipartFile file =
                 new MockMultipartFile("file", "test.docx", DOCX_TYPE, wordPackage());
@@ -470,7 +475,7 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về khóa có tên tệp và gửi đúng nội dung khi tải tệp cục bộ")
+    @DisplayName("trả về 200 và khóa có tên tệp và gửi đúng nội dung khi tải tệp cục bộ")
     void test_uploadLocalFile_021(@TempDir Path directory) throws IOException {
         byte[] bytes = {1, 2, 3};
         Path path = Files.write(directory.resolve("diagram.png"), bytes);
@@ -489,7 +494,7 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi S3 khi quá trình tải tệp cục bộ thất bại")
+    @DisplayName("trả về 500 và lỗi S3 khi quá trình tải tệp cục bộ thất bại")
     void test_uploadLocalFile_022(@TempDir Path directory) throws IOException {
         Path path = Files.createFile(directory.resolve("diagram.png"));
         AwsServiceException failure = s3Failure(503);
@@ -501,7 +506,7 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về URL xem avatar có thời hạn 60 phút khi có khóa ảnh")
+    @DisplayName("trả về 200 và URL xem avatar có thời hạn 60 phút khi có khóa ảnh")
     void test_generatePresignedUrl_023() throws Exception {
         String key = "avatars/teacher.png";
         String url = "https://example.test/view-avatar";
@@ -520,14 +525,14 @@ class S3ServiceTest {
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" "})
-    @DisplayName("trả về null khi khóa ảnh bị thiếu hoặc chỉ có khoảng trắng")
+    @DisplayName("trả về 200 và null khi khóa ảnh bị thiếu hoặc chỉ có khoảng trắng")
     void test_generatePresignedUrl_024(String key) {
         assertThat(service.generatePresignedUrl(key)).isNull();
         verifyNoInteractions(signer);
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi S3 xóa đối tượng theo khóa yêu cầu")
+    @DisplayName("trả về 200 và không có ngoại lệ khi S3 xóa đối tượng theo khóa yêu cầu")
     void test_deleteFile_025() {
         String key = "question-files/math/test.docx";
 
@@ -540,14 +545,14 @@ class S3ServiceTest {
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" "})
-    @DisplayName("trả về không có ngoại lệ và không gọi S3 khi khóa cần xóa bị thiếu")
+    @DisplayName("trả về 200 và không có ngoại lệ và không gọi S3 khi khóa cần xóa bị thiếu")
     void test_deleteFile_026(String key) {
         assertThatCode(() -> service.deleteFile(key)).doesNotThrowAnyException();
         verifyNoInteractions(client);
     }
 
     @Test
-    @DisplayName("trả về lỗi S3 khi bucket từ chối xóa đối tượng")
+    @DisplayName("trả về 500 và lỗi S3 khi bucket từ chối xóa đối tượng")
     void test_deleteFile_027() {
         AwsServiceException failure = s3Failure(403);
         when(client.deleteObject(any(DeleteObjectRequest.class))).thenThrow(failure);
@@ -557,7 +562,7 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về nguyên nội dung tài liệu khi S3 tìm thấy đối tượng theo khóa")
+    @DisplayName("trả về 200 và nguyên nội dung tài liệu khi S3 tìm thấy đối tượng theo khóa")
     void test_readDocumentFile_028() {
         String key = "question-files/math/test.docx";
         byte[] bytes = {1, 2, 3};
@@ -570,7 +575,7 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi S3 khi đối tượng cần đọc không tồn tại")
+    @DisplayName("trả về 500 và lỗi S3 khi đối tượng cần đọc không tồn tại")
     void test_readDocumentFile_029() {
         AwsServiceException failure = s3Failure(404);
         when(client.getObjectAsBytes(any(GetObjectRequest.class))).thenThrow(failure);
@@ -580,7 +585,8 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về metadata và URL tải của cả hai trang khi S3 phân trang và có mục thư mục")
+    @DisplayName(
+            "trả về 200 và metadata và URL tải của cả hai trang khi S3 phân trang và có mục thư mục")
     void test_listQuestionFiles_030() throws Exception {
         Instant modified = Instant.parse("2026-10-24T00:00:00Z");
         String firstKey = "question-files/math/Đề thi 1.docx";
@@ -647,7 +653,7 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng khi S3 không có đối tượng dưới prefix yêu cầu")
+    @DisplayName("trả về 200 và danh sách rỗng khi S3 không có đối tượng dưới prefix yêu cầu")
     void test_listQuestionFiles_031() {
         when(client.listObjectsV2(any(ListObjectsV2Request.class)))
                 .thenReturn(ListObjectsV2Response.builder().isTruncated(false).build());
@@ -657,7 +663,7 @@ class S3ServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi ký URL khi trình ký không tạo được liên kết tải xuống")
+    @DisplayName("trả về 500 và lỗi ký URL khi trình ký không tạo được liên kết tải xuống")
     void test_listQuestionFiles_032() {
         when(client.listObjectsV2(any(ListObjectsV2Request.class)))
                 .thenReturn(

@@ -34,7 +34,7 @@ class DraftUtilTest {
     }
 
     @Test
-    @DisplayName("trả về true khi tổng bằng hoặc vượt số câu yêu cầu")
+    @DisplayName("trả về 200 và true khi tổng bằng hoặc vượt số câu yêu cầu")
     void test_hasMatrix_001() {
 
         LessonDraftDTO lesson = lesson("one", 0);
@@ -47,7 +47,7 @@ class DraftUtilTest {
     }
 
     @Test
-    @DisplayName("trả về false khi tổng thiếu và số lượng null được tính bằng không")
+    @DisplayName("trả về 200 và false khi tổng thiếu và số lượng null được tính bằng không")
     void test_hasMatrix_002() {
 
         LessonDraftDTO lesson = lesson("one", 0);
@@ -59,7 +59,7 @@ class DraftUtilTest {
     }
 
     @Test
-    @DisplayName("trả về false khi các bài chưa có dữ liệu và yêu cầu lớn hơn không")
+    @DisplayName("trả về 200 và false khi các bài chưa có dữ liệu và yêu cầu lớn hơn không")
     void test_hasMatrix_003() {
 
         LessonDraftDTO first = lesson("one", 0);
@@ -71,7 +71,7 @@ class DraftUtilTest {
     }
 
     @Test
-    @DisplayName("trả về true khi tổng bằng hoặc vượt số câu yêu cầu")
+    @DisplayName("trả về 200 và true khi tổng bằng hoặc vượt số câu yêu cầu")
     void test_hasMatrixDetail_004() {
 
         LessonDraftDTO lesson = lesson("one", 0);
@@ -86,7 +86,7 @@ class DraftUtilTest {
     }
 
     @Test
-    @DisplayName("trả về false khi tổng thiếu và số lượng null được tính bằng không")
+    @DisplayName("trả về 200 và false khi tổng thiếu và số lượng null được tính bằng không")
     void test_hasMatrixDetail_005() {
 
         LessonDraftDTO lesson = lesson("one", 0);
@@ -100,7 +100,7 @@ class DraftUtilTest {
     }
 
     @Test
-    @DisplayName("trả về false khi các bài chưa có dữ liệu và yêu cầu lớn hơn không")
+    @DisplayName("trả về 200 và false khi các bài chưa có dữ liệu và yêu cầu lớn hơn không")
     void test_hasMatrixDetail_006() {
 
         LessonDraftDTO first = lesson("one", 0);
@@ -112,7 +112,8 @@ class DraftUtilTest {
     }
 
     @Test
-    @DisplayName("trả về ma trận giữ tổng và tỷ lệ loại câu cùng mức độ khi sinh mười lệnh hỏi")
+    @DisplayName(
+            "trả về 200 và ma trận giữ tổng và tỷ lệ loại câu cùng mức độ khi sinh mười lệnh hỏi")
     void test_generateMatrix_007() {
 
         LessonDraftDTO first = lesson("one", 99);
@@ -135,7 +136,7 @@ class DraftUtilTest {
     }
 
     @Test
-    @DisplayName("trả về phân bổ khả thi gần nhất khi bảy lệnh hỏi cần làm tròn")
+    @DisplayName("trả về 200 và phân bổ khả thi gần nhất khi bảy lệnh hỏi cần làm tròn")
     void test_generateMatrix_008() {
 
         LessonDraftDTO lesson = lesson("one", 0);
@@ -150,7 +151,7 @@ class DraftUtilTest {
     }
 
     @Test
-    @DisplayName("trả về ma trận toàn số không khi yêu cầu không lệnh hỏi hoặc số âm")
+    @DisplayName("trả về 200 và ma trận toàn số không khi yêu cầu không lệnh hỏi hoặc số âm")
     void test_generateMatrix_009() {
 
         for (Integer count : List.of(0, -1)) {
@@ -165,7 +166,7 @@ class DraftUtilTest {
 
     @Test
     @DisplayName(
-            "trả về toàn bộ câu vào loại duy nhất và chia vòng qua nhiều chương khi chỉ chọn một loại")
+            "trả về 200 và toàn bộ câu vào loại duy nhất và chia vòng qua nhiều chương khi chỉ chọn một loại")
     void test_generateMatrix_010() {
 
         LessonDraftDTO first = lesson("one", 0);
@@ -184,7 +185,7 @@ class DraftUtilTest {
 
     @Test
     @DisplayName(
-            "trả về tích outcome và dạng bài không trùng cùng tổng phân bổ khi bankStats có metadata lặp")
+            "trả về 200 và tích outcome và dạng bài không trùng cùng tổng phân bổ khi bankStats có metadata lặp")
     void test_generateMatrixDetails_011() {
 
         LessonDraftDTO lesson = lesson("one", 7);
@@ -220,7 +221,8 @@ class DraftUtilTest {
     }
 
     @Test
-    @DisplayName("trả về metadata mặc định khi không có danh mục hoặc bankStats thiếu trường")
+    @DisplayName(
+            "trả về 200 và metadata mặc định khi không có danh mục hoặc bankStats thiếu trường")
     void test_generateMatrixDetails_012() {
 
         LessonDraftDTO lesson = lesson("one", 3);
@@ -257,7 +259,7 @@ class DraftUtilTest {
     }
 
     @Test
-    @DisplayName("trả về ô đặc tả bằng không khi selectedCount null hoặc bằng không")
+    @DisplayName("trả về 200 và ô đặc tả bằng không khi selectedCount null hoặc bằng không")
     void test_generateMatrixDetails_013() {
 
         LessonDraftDTO lesson = lesson("one", null);
@@ -269,7 +271,7 @@ class DraftUtilTest {
     }
 
     @Test
-    @DisplayName("trả về bài không có ma trận được giữ nguyên khi sinh đặc tả")
+    @DisplayName("trả về 200 và bài không có ma trận được giữ nguyên khi sinh đặc tả")
     void test_generateMatrixDetails_014() {
 
         LessonDraftDTO first = lesson("one", 0);
@@ -302,7 +304,7 @@ class DraftUtilTest {
     }
 
     @Test
-    @DisplayName("trả về ba lệnh hỏi gần tỷ lệ mục tiêu khi không thể có đủ ba định dạng")
+    @DisplayName("trả về 200 và ba lệnh hỏi gần tỷ lệ mục tiêu khi không thể có đủ ba định dạng")
     void test_generateMatrix_015() {
         LessonDraftDTO lesson = lesson("one", 0);
         util.generateMatrix(chapters(lesson), TYPES, 3);
@@ -312,7 +314,8 @@ class DraftUtilTest {
     }
 
     @Test
-    @DisplayName("trả về 28 câu và 40 lệnh hỏi theo hai tỷ lệ mục tiêu khi tạo ma trận nhiều bài")
+    @DisplayName(
+            "trả về 200 và 28 câu và 40 lệnh hỏi theo hai tỷ lệ mục tiêu khi tạo ma trận nhiều bài")
     void test_generateMatrix_016() {
         LessonDraftDTO first = lesson("one", 0);
         LessonDraftDTO second = lesson("two", 0);

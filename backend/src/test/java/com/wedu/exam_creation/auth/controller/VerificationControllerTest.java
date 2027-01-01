@@ -42,7 +42,8 @@ class VerificationControllerTest {
     @MockitoBean JwtAuthenticationFilter jwt;
 
     @Test
-    @DisplayName("trả về 200 và cookie HttpOnly không lộ JWT trong JSON khi OTP hợp lệ")
+    @DisplayName(
+            "trả về 200 và cấp JWT qua cookie HttpOnly, không lộ JWT trong JSON khi OTP hợp lệ")
     void test_verify_001() throws Exception {
         when(usecase.verify("token", "012345"))
                 .thenReturn(
@@ -71,7 +72,8 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 trước usecase khi OTP sai định dạng")
+    @DisplayName(
+            "trả về 400 và không gọi usecase cùng header Cache-Control private, no-store khi OTP sai định dạng")
     void test_verify_002() throws Exception {
         mvc.perform(
                         post("/auth/verification/verify")
@@ -83,7 +85,7 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 429 kèm Retry-After và mã lỗi khi chưa hết cooldown")
+    @DisplayName("trả về 429 và trả Retry-After cùng mã lỗi OTP_COOLDOWN khi chưa hết cooldown")
     void test_resend_003() throws Exception {
         when(usecase.resend(any()))
                 .thenThrow(new VerificationException("OTP_COOLDOWN", "wait", 429, 80));
@@ -94,7 +96,7 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 401 không cấp cookie JWT khi phiên hết hạn")
+    @DisplayName("trả về 401 và không cấp cookie accessToken khi phiên xác thực hết hạn")
     void test_metadata_004() throws Exception {
         when(usecase.metadata((String) null))
                 .thenThrow(new VerificationException("VERIFICATION_EXPIRED", "expired", 401));
@@ -104,7 +106,8 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 202 không lộ verification token trong JSON khi Google cần OTP")
+    @DisplayName(
+            "trả về 202 và cấp cookie verificationToken nhưng không lộ token trong JSON khi Google cần OTP")
     void test_exchange_005() throws Exception {
         java.time.Instant now = java.time.Instant.parse("2026-11-13T00:00:00Z");
         when(usecase.exchange(anyString(), anyString()))
@@ -164,7 +167,8 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 202 khi Email chưa tồn tại, Email đúng định dạng")
+    @DisplayName(
+            "trả về 202 và cấp cookie verificationToken HttpOnly, không cấp accessToken hay refreshToken khi email chưa tồn tại và đúng định dạng")
     void test_register_006() throws Exception {
         when(usecase.register(any(NewUserRequestDTO.class))).thenReturn(mockAuthorizedResponse);
 
@@ -181,7 +185,8 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 202 khi Email có ký tự đặc biệt")
+    @DisplayName(
+            "trả về 202 và cấp cookie verificationToken HttpOnly, không cấp accessToken hay refreshToken khi email có ký tự đặc biệt")
     void test_register_007() throws Exception {
         NewUserRequestDTO req =
                 new NewUserRequestDTO(
@@ -201,7 +206,7 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Email có ký tự đặc biệt không hợp lệ")
+    @DisplayName("trả về 400 và không gọi usecase khi email có ký tự đặc biệt không hợp lệ")
     void test_register_008() throws Exception {
         NewUserRequestDTO req =
                 new NewUserRequestDTO(
@@ -217,7 +222,8 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 202 khi Email có \".\"  hợp lệ")
+    @DisplayName(
+            "trả về 202 và cấp cookie verificationToken HttpOnly, không cấp accessToken hay refreshToken khi email có dấu chấm hợp lệ")
     void test_register_009() throws Exception {
         NewUserRequestDTO req =
                 new NewUserRequestDTO(
@@ -242,7 +248,7 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Email có \".\"  không hợp lệ")
+    @DisplayName("trả về 400 và không gọi usecase khi email có dấu chấm không hợp lệ")
     void test_register_010() throws Exception {
         NewUserRequestDTO req =
                 new NewUserRequestDTO(
@@ -258,7 +264,8 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 202 khi Email viết hoa / thường")
+    @DisplayName(
+            "trả về 202 và cấp cookie verificationToken HttpOnly, không cấp accessToken hay refreshToken khi email viết hoa hoặc thường")
     void test_register_011() throws Exception {
         NewUserRequestDTO req =
                 new NewUserRequestDTO(
@@ -279,7 +286,7 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Email chứa ký tự Unicode")
+    @DisplayName("trả về 400 và không gọi usecase khi email chứa ký tự Unicode")
     void test_register_012() throws Exception {
         NewUserRequestDTO unicodeRequest =
                 new NewUserRequestDTO(
@@ -299,7 +306,7 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Email chứa khoảng trắng")
+    @DisplayName("trả về 400 và không gọi usecase khi email chứa khoảng trắng")
     void test_register_013() throws Exception {
         NewUserRequestDTO spaceRequest =
                 new NewUserRequestDTO(
@@ -319,7 +326,7 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Email dài hơn 254 ký tự")
+    @DisplayName("trả về 400 và không gọi usecase khi email dài hơn 254 ký tự")
     void test_register_014() throws Exception {
         NewUserRequestDTO more254Request =
                 new NewUserRequestDTO(
@@ -339,7 +346,7 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Email có local part dài hơn 64 ký tự")
+    @DisplayName("trả về 400 và không gọi usecase khi email có local part dài hơn 64 ký tự")
     void test_register_015() throws Exception {
         NewUserRequestDTO localPartRequest =
                 new NewUserRequestDTO(
@@ -359,7 +366,7 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Email rỗng")
+    @DisplayName("trả về 400 và không gọi usecase khi email rỗng")
     void test_register_016() throws Exception {
         NewUserRequestDTO empty =
                 new NewUserRequestDTO("", "Password123@", "Password123@", "Nguyen Van A", "LOCAL");
@@ -374,7 +381,7 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 409 khi email đã tồn tại")
+    @DisplayName("trả về 409 và trả thông báo tài khoản đã tồn tại khi email đã tồn tại")
     void test_register_017() throws Exception {
         when(usecase.register(any(NewUserRequestDTO.class)))
                 .thenThrow(new ConflictException("Tài khoản đã tồn tại"));
@@ -389,7 +396,8 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 202 khi Mật khẩu có đúng 8 ký tự")
+    @DisplayName(
+            "trả về 202 và cấp cookie verificationToken HttpOnly, không cấp accessToken hay refreshToken khi mật khẩu có đúng 8 ký tự")
     void test_register_018() throws Exception {
         NewUserRequestDTO request =
                 new NewUserRequestDTO(
@@ -409,7 +417,8 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 202 khi Mật khẩu có đúng 32 ký tự")
+    @DisplayName(
+            "trả về 202 và cấp cookie verificationToken HttpOnly, không cấp accessToken hay refreshToken khi mật khẩu có đúng 32 ký tự")
     void test_register_019() throws Exception {
         String pw32 = "A1@" + "a".repeat(29);
         NewUserRequestDTO request =
@@ -429,7 +438,8 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 202 khi Mật khẩu có chữ hoa, ký tự đặc biệt, số")
+    @DisplayName(
+            "trả về 202 và cấp cookie verificationToken HttpOnly, không cấp accessToken hay refreshToken khi mật khẩu có chữ hoa, ký tự đặc biệt và số")
     void test_register_020() throws Exception {
         NewUserRequestDTO request =
                 new NewUserRequestDTO(
@@ -453,7 +463,8 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 202 khi mật khẩu không có chữ hoa ký tự đặc biệt hoặc số")
+    @DisplayName(
+            "trả về 202 và cấp cookie verificationToken HttpOnly, không cấp accessToken hay refreshToken khi mật khẩu không có chữ hoa, ký tự đặc biệt hay số")
     void test_register_021() throws Exception {
         NewUserRequestDTO request =
                 new NewUserRequestDTO(
@@ -477,7 +488,7 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Mật khẩu có khoảng trắng")
+    @DisplayName("trả về 400 và không gọi usecase khi mật khẩu có khoảng trắng")
     void test_register_022() throws Exception {
         NewUserRequestDTO request =
                 new NewUserRequestDTO(
@@ -497,7 +508,7 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Mật khẩu có ít hơn 8 ký tự")
+    @DisplayName("trả về 400 và không gọi usecase khi mật khẩu có ít hơn 8 ký tự")
     void test_register_023() throws Exception {
         NewUserRequestDTO request =
                 new NewUserRequestDTO("anv@gmail.com", "Pas1@", "Pas1@", "Nguyen Van A", "LOCAL");
@@ -512,7 +523,7 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Mật khẩu có nhiều hơn 32 ký tự")
+    @DisplayName("trả về 400 và không gọi usecase khi mật khẩu có nhiều hơn 32 ký tự")
     void test_register_024() throws Exception {
         String pw33 = "A1@" + "a".repeat(30); // tổng 33 ký tự
         NewUserRequestDTO request =
@@ -528,7 +539,7 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Mật khẩu rỗng")
+    @DisplayName("trả về 400 và không gọi usecase khi mật khẩu rỗng")
     void test_register_025() throws Exception {
         NewUserRequestDTO request =
                 new NewUserRequestDTO("anv@gmail.com", "", "Password123@", "Nguyen Van A", "LOCAL");
@@ -543,7 +554,7 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Xác nhận mật khẩu rỗng")
+    @DisplayName("trả về 400 và không gọi usecase khi xác nhận mật khẩu rỗng")
     void test_register_026() throws Exception {
         NewUserRequestDTO request =
                 new NewUserRequestDTO("anv@gmail.com", "password123@", "", "Nguyen Van A", "LOCAL");
@@ -558,7 +569,8 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Xác nhận mật khẩu không trùng khớp")
+    @DisplayName(
+            "trả về 400 và trả thông báo mật khẩu xác nhận không trùng khớp khi xác nhận mật khẩu không khớp")
     void test_register_027() throws Exception {
         NewUserRequestDTO request =
                 new NewUserRequestDTO(
@@ -577,7 +589,7 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Tên người dùng rỗng")
+    @DisplayName("trả về 400 và không gọi usecase khi tên người dùng rỗng")
     void test_register_028() throws Exception {
         NewUserRequestDTO request =
                 new NewUserRequestDTO("anv@gmail.com", "Password123@", "Password123@", "", "LOCAL");
@@ -592,7 +604,8 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 202 khi Tên người dùng là tiếng Việt")
+    @DisplayName(
+            "trả về 202 và cấp cookie verificationToken HttpOnly, không cấp accessToken hay refreshToken khi tên người dùng là tiếng Việt")
     void test_register_029() throws Exception {
         NewUserRequestDTO request =
                 new NewUserRequestDTO(
@@ -617,7 +630,8 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 202 khi Tên người dùng có ký tự đặc biệt")
+    @DisplayName(
+            "trả về 202 và cấp cookie verificationToken HttpOnly, không cấp accessToken hay refreshToken khi tên người dùng có ký tự đặc biệt")
     void test_register_030() throws Exception {
         NewUserRequestDTO request =
                 new NewUserRequestDTO(
@@ -638,7 +652,8 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về metadata đã che email và cấm lưu cache khi cookie xác thực còn hiệu lực")
+    @DisplayName(
+            "trả về 200 và metadata đã che email, cấm lưu cache cùng không cấp Set-Cookie khi cookie xác thực còn hiệu lực")
     void test_metadata_031() throws Exception {
         when(usecase.metadata("pending-token")).thenReturn(mockAuthorizedResponse.verification());
 
@@ -653,7 +668,8 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về metadata mới và không cấp JWT khi gửi lại OTP thành công")
+    @DisplayName(
+            "trả về 200 và trả metadata mới, không cấp JWT hay Set-Cookie khi gửi lại OTP thành công")
     void test_resend_032() throws Exception {
         when(usecase.resend("pending-token")).thenReturn(mockAuthorizedResponse.verification());
 
@@ -667,7 +683,8 @@ class VerificationControllerTest {
     }
 
     @Test
-    @DisplayName("trả về hồ sơ và JWT qua cookie HttpOnly khi Google exchange xác thực thành công")
+    @DisplayName(
+            "trả về 200 và trả hồ sơ cùng JWT qua cookie HttpOnly khi Google exchange xác thực thành công")
     void test_exchange_033() throws Exception {
         String code = "a".repeat(64);
         String verifier = "b".repeat(64);
@@ -706,7 +723,7 @@ class VerificationControllerTest {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     @DisplayName(
-            "trả về HTTP 400 trước use case khi mã exchange hoặc verifier Google sai định dạng")
+            "trả về 400 và không gọi usecase hay cấp cookie khi mã exchange hoặc verifier Google sai định dạng")
     void test_exchange_034(boolean invalidCode) throws Exception {
         String code = invalidCode ? "invalid" : "a".repeat(64);
         String verifier = invalidCode ? "b".repeat(64) : "invalid";
@@ -724,7 +741,7 @@ class VerificationControllerTest {
 
     @Test
     @DisplayName(
-            "trả về HTTP 401 cùng mã hết hạn và không cấp cookie khi xác minh OTP của phiên đã hết hạn")
+            "trả về 401 và trả mã lỗi VERIFICATION_EXPIRED, không cấp cookie khi xác minh OTP của phiên đã hết hạn")
     void test_verify_035() throws Exception {
         when(usecase.verify("expired-token", "012345"))
                 .thenThrow(

@@ -151,7 +151,7 @@ class ExamUsecaseTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"FREE", "PLUS"})
-    @DisplayName("trả về ID và errors cùng snapshot đã lưu khi sinh đề có các ô được chọn")
+    @DisplayName("trả về 200 và ID và errors cùng snapshot đã lưu khi sinh đề có các ô được chọn")
     void test_generateExam_001(String accountType) throws Exception {
         DraftDTO draft = prepareGeneration();
         List<ChapterResponseDTO> context =
@@ -200,7 +200,8 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException và không sinh hoặc lưu đề khi nháp không thuộc owner")
+    @DisplayName(
+            "trả về 404 và NotFoundException và không sinh hoặc lưu đề khi nháp không thuộc owner")
     void test_generateExam_002() {
         when(drafts.getDraft("draft", "other"))
                 .thenThrow(new NotFoundException("Không tồn tại nháp"));
@@ -210,7 +211,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về InternalServerException và không lưu khi dịch vụ sinh đề trả null")
+    @DisplayName("trả về 500 và InternalServerException và không lưu khi dịch vụ sinh đề trả null")
     void test_generateExam_003() {
         prepareGeneration();
         assertThatThrownBy(() -> usecase.generateExam("draft", "owner", "FREE"))
@@ -220,7 +221,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi dịch vụ câu hỏi và không lưu khi sinh câu hỏi thất bại")
+    @DisplayName("trả về 500 và lỗi dịch vụ câu hỏi và không lưu khi sinh câu hỏi thất bại")
     void test_generateExam_004() throws Exception {
         prepareGeneration();
         IllegalStateException failure = new IllegalStateException("generation failed");
@@ -231,7 +232,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi repository khi sinh câu hỏi thành công nhưng lưu đề thất bại")
+    @DisplayName("trả về 500 và lỗi repository khi sinh câu hỏi thành công nhưng lưu đề thất bại")
     void test_generateExam_005() throws Exception {
         prepareGeneration();
         when(questions.generateExamQuestions(eq("FREE"), anyList(), anyList(), eq("owner")))
@@ -242,7 +243,8 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi chapter và không sinh hoặc lưu khi không đọc được context chương")
+    @DisplayName(
+            "trả về 404 và lỗi chapter và không sinh hoặc lưu khi không đọc được context chương")
     void test_generateExam_006() {
         prepareGeneration();
         NotFoundException failure = new NotFoundException("Không tồn tại chương");
@@ -252,7 +254,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về DTO đúng thứ tự khi owner có nhiều đề")
+    @DisplayName("trả về 200 và DTO đúng thứ tự khi owner có nhiều đề")
     void test_getAllUserExams_007() {
         ExamEntity first = new ExamEntity();
         first.setId("e1");
@@ -267,7 +269,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi repository báo owner chưa có đề")
+    @DisplayName("trả về 404 và NotFoundException khi repository báo owner chưa có đề")
     void test_getAllUserExams_008() {
         NotFoundException failure = new NotFoundException("Danh sách bài kiểm tra trống");
         when(repo.getAllUserExams("owner")).thenThrow(failure);
@@ -276,7 +278,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng khi repository trả danh sách đề rỗng")
+    @DisplayName("trả về 200 và danh sách rỗng khi repository trả danh sách đề rỗng")
     void test_getAllUserExams_009() {
         when(repo.getAllUserExams("owner")).thenReturn(List.of());
         assertThat(usecase.getAllUserExams("owner")).isEmpty();
@@ -284,7 +286,8 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về chi tiết được map khi đọc đúng owner và gom ID câu hỏi của mọi nhóm")
+    @DisplayName(
+            "trả về 200 và chi tiết được map khi đọc đúng owner và gom ID câu hỏi của mọi nhóm")
     void test_getExamById_010() {
         ExamEntity exam = new ExamEntity();
         exam.setQuestions(
@@ -300,7 +303,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException và không đọc câu hỏi khi đề không thuộc owner")
+    @DisplayName("trả về 404 và NotFoundException và không đọc câu hỏi khi đề không thuộc owner")
     void test_getExamById_011() {
         when(repo.getExamById("other", "exam"))
                 .thenThrow(new NotFoundException("Không tồn tại bài kiểm tra"));
@@ -310,7 +313,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi câu hỏi và không map chi tiết khi không hydrate được câu hỏi")
+    @DisplayName("trả về 500 và lỗi câu hỏi và không map chi tiết khi không hydrate được câu hỏi")
     void test_getExamById_012() {
         ExamEntity exam = new ExamEntity();
         exam.setQuestions(List.of());
@@ -322,7 +325,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách gần đây đúng thứ tự repository khi owner có đề")
+    @DisplayName("trả về 200 và danh sách gần đây đúng thứ tự repository khi owner có đề")
     void test_getRecentExams_013() {
         ExamEntity first = new ExamEntity();
         first.setId("e2");
@@ -337,7 +340,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng khi owner chưa có đề gần đây")
+    @DisplayName("trả về 200 và danh sách rỗng khi owner chưa có đề gần đây")
     void test_getRecentExams_014() {
         when(repo.getRecentExams("owner")).thenReturn(List.of());
         assertThat(usecase.getRecentExams("owner")).isEmpty();
@@ -345,7 +348,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi repository khi không đọc được đề gần đây")
+    @DisplayName("trả về 500 và lỗi repository khi không đọc được đề gần đây")
     void test_getRecentExams_015() {
         IllegalStateException failure = new IllegalStateException("read failed");
         when(repo.getRecentExams("owner")).thenThrow(failure);
@@ -354,7 +357,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về true và không xóa câu hỏi khi xóa được đề của owner")
+    @DisplayName("trả về 200 và true và không xóa câu hỏi khi xóa được đề của owner")
     void test_deleteExam_016() {
         when(repo.deleteExam("owner", "exam")).thenReturn(true);
         assertThat(usecase.deleteExam("owner", "exam")).isTrue();
@@ -363,7 +366,8 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi đề cần xóa không tồn tại hoặc không thuộc owner")
+    @DisplayName(
+            "trả về 404 và NotFoundException khi đề cần xóa không tồn tại hoặc không thuộc owner")
     void test_deleteExam_017() {
         assertThatThrownBy(() -> usecase.deleteExam("other", "exam"))
                 .isInstanceOf(NotFoundException.class)
@@ -372,7 +376,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi repository khi thao tác xóa đề thất bại")
+    @DisplayName("trả về 500 và lỗi repository khi thao tác xóa đề thất bại")
     void test_deleteExam_018() {
         IllegalStateException failure = new IllegalStateException("delete failed");
         when(repo.deleteExam("owner", "exam")).thenThrow(failure);
@@ -390,7 +394,7 @@ class ExamUsecaseTest {
                 "detailsEmpty"
             })
     @DisplayName(
-            "trả về UnprocessableEntityException khi snapshot không có đủ dòng ma trận và đặc tả")
+            "trả về 422 và UnprocessableEntityException khi snapshot không có đủ dòng ma trận và đặc tả")
     void test_getExamMatrixById_019(String missing) {
         LessonExamEntity lesson =
                 new LessonExamEntity(
@@ -419,7 +423,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi repository khi không đọc được snapshot đề")
+    @DisplayName("trả về 500 và lỗi repository khi không đọc được snapshot đề")
     void test_getExamMatrixById_020() {
         IllegalStateException failure = new IllegalStateException("read failed");
         when(repo.getExamById("owner", "exam")).thenThrow(failure);
@@ -427,7 +431,8 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về đề không có errors và giữ đủ snapshot khi nháp có nhiều chương và bài")
+    @DisplayName(
+            "trả về 200 và đề không có errors và giữ đủ snapshot khi nháp có nhiều chương và bài")
     void test_generateExam_021() throws Exception {
         DraftDTO draft = prepareGeneration();
         LessonDraftDTO second =
@@ -472,7 +477,7 @@ class ExamUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về snapshot đủ trường theo thứ tự chương bài khi có nhiều chương và chương không có lessons")
+            "trả về 200 và snapshot đủ trường theo thứ tự chương bài khi có nhiều chương và chương không có lessons")
     void test_getExamMatrixById_022() {
         LessonExamEntity first =
                 new LessonExamEntity(
@@ -532,7 +537,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về snapshot đúng thứ tự gồm số lượng 0 khi đề có đủ ma trận và đặc tả")
+    @DisplayName("trả về 200 và snapshot đúng thứ tự gồm số lượng 0 khi đề có đủ ma trận và đặc tả")
     void test_getExamMatrixById_023() {
         LessonExamEntity lesson =
                 new LessonExamEntity(
@@ -568,7 +573,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi đề không thuộc owner hoặc không tồn tại")
+    @DisplayName("trả về 404 và NotFoundException khi đề không thuộc owner hoặc không tồn tại")
     void test_getExamMatrixById_024() {
         when(repo.getExamById("other", "exam"))
                 .thenThrow(new NotFoundException("Không tồn tại bài kiểm tra"));
@@ -577,7 +582,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về UnprocessableEntityException khi đề không có snapshot chương")
+    @DisplayName("trả về 422 và UnprocessableEntityException khi đề không có snapshot chương")
     void test_getExamMatrixById_025() {
         when(repo.getExamById("owner", "exam")).thenReturn(new ExamEntity());
         assertThatThrownBy(() -> usecase.getExamMatrixById("owner", "exam"))
@@ -585,7 +590,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về UnprocessableEntityException khi bài có ma trận nhưng thiếu đặc tả")
+    @DisplayName("trả về 422 và UnprocessableEntityException khi bài có ma trận nhưng thiếu đặc tả")
     void test_getExamMatrixById_026() {
         LessonExamEntity lesson =
                 new LessonExamEntity(
@@ -602,7 +607,7 @@ class ExamUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về UnprocessableEntityException khi bài sau thiếu đặc tả dù bài đầu đủ ma trận")
+            "trả về 422 và UnprocessableEntityException khi bài sau thiếu đặc tả dù bài đầu đủ ma trận")
     void test_getExamMatrixById_027() {
         List<MatrixItemEntity> matrix = List.of(new MatrixItemEntity("Đúng sai", "Thông hiểu", 1));
         LessonExamEntity complete =
@@ -626,7 +631,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi nháp cũ không có đủ ba loại câu")
+    @DisplayName("trả về 400 và BadRequestException khi nháp cũ không có đủ ba loại câu")
     void test_generateExam_028() {
         DraftDTO draft = prepareGeneration();
         draft.setQuestionTypes(List.of("Đúng sai"));
@@ -636,7 +641,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ID gốc và nội dung cùng trạng thái khi đọc nguồn đề đúng owner")
+    @DisplayName("trả về 200 và ID gốc và nội dung cùng trạng thái khi đọc nguồn đề đúng owner")
     void test_getPracticeSource_029() {
         ExamEntity exam = new ExamEntity();
         exam.setName("Đề");
@@ -650,7 +655,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách ID còn nguyên khi câu hỏi gốc đã bị xóa")
+    @DisplayName("trả về 200 và danh sách ID còn nguyên khi câu hỏi gốc đã bị xóa")
     void test_getPracticeSource_030() {
         ExamEntity exam = new ExamEntity();
         exam.setQuestions(List.of(new QuestionExamEntity("Đúng sai", "Mức", List.of("q"))));
@@ -662,7 +667,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ID đề khi AI chạy ngoài transaction và Telegram chỉ gọi sau commit")
+    @DisplayName("trả về 200 và ID đề khi AI chạy ngoài transaction và Telegram chỉ gọi sau commit")
     void test_generateExam_031() throws Exception {
         prepareGeneration();
         ExamTransactionTestSupport.Transactions manager =
@@ -740,7 +745,8 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi AI mà không gọi writer hoặc thông báo khi chuẩn bị câu hỏi thất bại")
+    @DisplayName(
+            "trả về 500 và lỗi AI mà không gọi writer hoặc thông báo khi chuẩn bị câu hỏi thất bại")
     void test_generateExam_032() throws Exception {
         prepareGeneration();
         when(questions.generateExamQuestions(eq("PLUS"), anyList(), anyList(), eq("owner")))
@@ -752,7 +758,8 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi persistence mà không gửi thông báo khi transaction lưu đề thất bại")
+    @DisplayName(
+            "trả về 500 và lỗi persistence mà không gửi thông báo khi transaction lưu đề thất bại")
     void test_generateExam_033() throws Exception {
         prepareGeneration();
         when(questions.generateExamQuestions(eq("PLUS"), anyList(), anyList(), eq("owner")))
@@ -765,7 +772,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi nháp chứa ma trận cũ vượt tổng lệnh hỏi")
+    @DisplayName("trả về 400 và BadRequestException khi nháp chứa ma trận cũ vượt tổng lệnh hỏi")
     void test_generateExam_034() {
         DraftDTO draft = prepareGeneration();
         draft.getChapters().get(0).getLessons().get(0).getMatrix().get(0).setSelectedCount(2);
@@ -775,7 +782,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ID đề và cảnh báo khi FREE còn thiếu câu hỏi")
+    @DisplayName("trả về 200 và ID đề và cảnh báo khi FREE còn thiếu câu hỏi")
     void test_generateExam_035() throws Exception {
         prepareGeneration();
         List<String> errors = List.of("Thiếu 1 câu hỏi");
@@ -787,7 +794,7 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về InternalServerException khi kết quả PLUS thiếu câu so với ma trận")
+    @DisplayName("trả về 500 và InternalServerException khi kết quả PLUS thiếu câu so với ma trận")
     void test_generateExam_036() throws Exception {
         prepareGeneration();
         when(questions.generateExamQuestions(eq("PLUS"), anyList(), anyList(), eq("owner")))
@@ -800,7 +807,8 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về đề chứa 28 câu thực tế và giới hạn truy xuất đúng khi nháp có 40 lệnh hỏi")
+    @DisplayName(
+            "trả về 200 và đề chứa 28 câu thực tế và giới hạn truy xuất đúng khi nháp có 40 lệnh hỏi")
     void test_generateExam_037() throws Exception {
         LessonDraftDTO lesson = new LessonDraftDTO("l", "Bài", List.of(), List.of());
         List<ChapterDraftDTO> selected =
@@ -878,7 +886,8 @@ class ExamUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi nháp cũ vượt 100 lệnh hỏi trước khi sinh đề")
+    @DisplayName(
+            "trả về 400 và BadRequestException khi nháp cũ vượt 100 lệnh hỏi trước khi sinh đề")
     void test_generateExam_038() {
         DraftDTO draft =
                 new DraftDTO(

@@ -105,7 +105,7 @@ public class AuthUsecaseTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"LOCAL", "MIXED"})
-    @DisplayName("trả về user và hai token khi credential LOCAL hoặc MIXED hợp lệ")
+    @DisplayName("trả về 200 và user và hai token khi credential LOCAL hoặc MIXED hợp lệ")
     void test_login_001(String loginMethod) {
         activeLocalUser.setLoginMethod(loginMethod);
         when(userService.findByEmail("anv@gmail.com")).thenReturn(Optional.of(activeLocalUser));
@@ -148,7 +148,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về UnAuthorizedException khi tài khoản MIXED không có mật khẩu LOCAL")
+    @DisplayName("trả về 401 và UnAuthorizedException khi tài khoản MIXED không có mật khẩu LOCAL")
     void test_login_002() {
         activeLocalUser.setLoginMethod("MIXED");
         activeLocalUser.setHashedPassword("");
@@ -160,7 +160,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi email không tồn tại")
+    @DisplayName("trả về 404 và NotFoundException khi email không tồn tại")
     void test_login_003() {
         when(userService.findByEmail("anv@gmail.com")).thenReturn(Optional.empty());
 
@@ -172,7 +172,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về UnAuthorizedException khi tài khoản GOOGLE đăng nhập LOCAL")
+    @DisplayName("trả về 401 và UnAuthorizedException khi tài khoản GOOGLE đăng nhập LOCAL")
     void test_login_004() {
         CommonUserResponseAllDTO googleUser =
                 new CommonUserResponseAllDTO(
@@ -198,7 +198,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ForbiddenException khi tài khoản đã bị khóa")
+    @DisplayName("trả về 403 và ForbiddenException khi tài khoản đã bị khóa")
     void test_login_005() {
         CommonUserResponseAllDTO lockedUser =
                 new CommonUserResponseAllDTO(
@@ -224,7 +224,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về UnAuthorizedException khi mật khẩu không đúng")
+    @DisplayName("trả về 401 và UnAuthorizedException khi mật khẩu không đúng")
     void test_login_006() {
         when(userService.findByEmail("anv@gmail.com")).thenReturn(Optional.of(activeLocalUser));
         when(securityService.validatePassword("Password123@", "hashed-password")).thenReturn(false);
@@ -239,7 +239,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về InternalServerException khi lưu refresh token thất bại")
+    @DisplayName("trả về 500 và InternalServerException khi lưu refresh token thất bại")
     void test_login_007() {
         when(userService.findByEmail("anv@gmail.com")).thenReturn(Optional.of(activeLocalUser));
         when(securityService.validatePassword("Password123@", "hashed-password")).thenReturn(true);
@@ -263,7 +263,7 @@ public class AuthUsecaseTest {
     private ATPayload accessTokenPayload;
 
     @Test
-    @DisplayName("trả về true khi xóa refresh token thành công")
+    @DisplayName("trả về 200 và true khi xóa refresh token thành công")
     void test_logout_008() {
         when(securityService.getPayloadFromAccessToken(ACCESS_TOKEN))
                 .thenReturn(accessTokenPayload);
@@ -275,7 +275,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về false khi service xóa refresh token trả về false")
+    @DisplayName("trả về 200 và false khi service xóa refresh token trả về false")
     void test_logout_009() {
         when(securityService.getPayloadFromAccessToken(ACCESS_TOKEN))
                 .thenReturn(accessTokenPayload);
@@ -287,7 +287,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi refresh token không tồn tại")
+    @DisplayName("trả về 404 và NotFoundException khi refresh token không tồn tại")
     void test_logout_010() {
         when(securityService.getPayloadFromAccessToken(ACCESS_TOKEN))
                 .thenReturn(accessTokenPayload);
@@ -302,7 +302,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về InternalServerException khi xóa refresh token thất bại")
+    @DisplayName("trả về 500 và InternalServerException khi xóa refresh token thất bại")
     void test_logout_011() {
         when(securityService.getPayloadFromAccessToken(ACCESS_TOKEN))
                 .thenReturn(accessTokenPayload);
@@ -319,7 +319,7 @@ public class AuthUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về UnAuthorizedException và không xóa refresh token khi parse access token thất bại")
+            "trả về 401 và UnAuthorizedException và không xóa refresh token khi parse access token thất bại")
     void test_logout_012() {
         UnAuthorizedException failure = new UnAuthorizedException("Access Token không hợp lệ");
         when(securityService.getPayloadFromAccessToken(ACCESS_TOKEN)).thenThrow(failure);
@@ -342,7 +342,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về access token mới khi refresh token thuộc phiên còn tồn tại")
+    @DisplayName("trả về 200 và access token mới khi refresh token thuộc phiên còn tồn tại")
     void test_regenerateAccessToken_013() {
         RTPayload payload = new RTPayload(PARENT_JTI, "user-123", "anv@gmail.com", "ROLE_TEACHER");
         RTResponseDTO stored = mock(RTResponseDTO.class);
@@ -362,7 +362,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về UnAuthorizedException khi refresh token đã bị thu hồi")
+    @DisplayName("trả về 401 và UnAuthorizedException khi refresh token đã bị thu hồi")
     void test_regenerateAccessToken_014() {
         when(securityService.getPayloadFromRefreshToken("rt"))
                 .thenReturn(new RTPayload(PARENT_JTI, "user-123", "anv@gmail.com", "ROLE_TEACHER"));
@@ -374,7 +374,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi user của refresh token không tồn tại")
+    @DisplayName("trả về 404 và NotFoundException khi user của refresh token không tồn tại")
     void test_regenerateAccessToken_015() {
         RTResponseDTO stored = mock(RTResponseDTO.class);
         when(stored.getUserId()).thenReturn("missing");
@@ -387,7 +387,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về UnAuthorizedException khi parse refresh token ném JwtException")
+    @DisplayName("trả về 401 và UnAuthorizedException khi parse refresh token ném JwtException")
     void test_regenerateAccessToken_016() {
         when(securityService.getPayloadFromRefreshToken("rt"))
                 .thenThrow(new JwtException("invalid"));
@@ -398,7 +398,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi xác thực trước lookup khi validate refresh token thất bại")
+    @DisplayName("trả về 401 và lỗi xác thực trước lookup khi validate refresh token thất bại")
     void test_regenerateAccessToken_017() {
         doThrow(new UnAuthorizedException("expired"))
                 .when(securityService)
@@ -411,14 +411,14 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi yêu cầu đặt lại mật khẩu bằng email hợp lệ")
+    @DisplayName("trả về 200 và không có ngoại lệ khi yêu cầu đặt lại mật khẩu bằng email hợp lệ")
     void test_forgotPassword_018() {
         authUsecase.forgotPassword("teacher@example.com");
         verify(passwordResetTokenService).requestReset("teacher@example.com");
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi email đặt lại mật khẩu sai định dạng")
+    @DisplayName("trả về 400 và BadRequestException khi email đặt lại mật khẩu sai định dạng")
     void test_forgotPassword_019() {
         assertThatThrownBy(() -> authUsecase.forgotPassword("invalid"))
                 .isInstanceOf(BadRequestException.class);
@@ -426,7 +426,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi dịch vụ khi gửi yêu cầu đặt lại mật khẩu thất bại")
+    @DisplayName("trả về 500 và lỗi dịch vụ khi gửi yêu cầu đặt lại mật khẩu thất bại")
     void test_forgotPassword_020() {
         doThrow(new InternalServerException("delivery failed"))
                 .when(passwordResetTokenService)
@@ -437,7 +437,7 @@ public class AuthUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về không có ngoại lệ khi dịch vụ đặt lại mật khẩu chấp nhận token và mật khẩu")
+            "trả về 200 và không có ngoại lệ khi dịch vụ đặt lại mật khẩu chấp nhận token và mật khẩu")
     void test_resetPassword_021() {
         authUsecase.resetPassword("reset-token", "password123", "password123");
         verify(passwordResetTokenService)
@@ -445,7 +445,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi xác thực khi dịch vụ từ chối token đặt lại mật khẩu")
+    @DisplayName("trả về 401 và lỗi xác thực khi dịch vụ từ chối token đặt lại mật khẩu")
     void test_resetPassword_022() {
         doThrow(new UnAuthorizedException("expired"))
                 .when(passwordResetTokenService)
@@ -460,7 +460,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về true và giữ phiên hiện tại khi đổi mật khẩu hợp lệ")
+    @DisplayName("trả về 200 và true và giữ phiên hiện tại khi đổi mật khẩu hợp lệ")
     void test_changePassword_023() {
         when(securityService.getPayloadFromAccessToken(ACCESS_TOKEN))
                 .thenReturn(accessTokenPayload);
@@ -476,7 +476,8 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về UnAuthorizedException trước lookup khi xác nhận mật khẩu mới không khớp")
+    @DisplayName(
+            "trả về 401 và UnAuthorizedException trước lookup khi xác nhận mật khẩu mới không khớp")
     void test_changePassword_024() {
         when(securityService.getPayloadFromAccessToken(ACCESS_TOKEN))
                 .thenReturn(accessTokenPayload);
@@ -488,7 +489,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi tài khoản đổi mật khẩu không tồn tại")
+    @DisplayName("trả về 404 và NotFoundException khi tài khoản đổi mật khẩu không tồn tại")
     void test_changePassword_025() {
         when(securityService.getPayloadFromAccessToken(ACCESS_TOKEN))
                 .thenReturn(accessTokenPayload);
@@ -500,7 +501,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về UnAuthorizedException khi mật khẩu cũ không đúng")
+    @DisplayName("trả về 401 và UnAuthorizedException khi mật khẩu cũ không đúng")
     void test_changePassword_026() {
         when(securityService.getPayloadFromAccessToken(ACCESS_TOKEN))
                 .thenReturn(accessTokenPayload);
@@ -516,7 +517,8 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về true và chỉ thu hồi phiên khác khi lưu mật khẩu và xóa token thành công")
+    @DisplayName(
+            "trả về 200 và true và chỉ thu hồi phiên khác khi lưu mật khẩu và xóa token thành công")
     void test_saveUserAndRevokeRT_027() {
         RTResponseDTO current = mock(RTResponseDTO.class);
         RTResponseDTO other = mock(RTResponseDTO.class);
@@ -531,14 +533,15 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về false và không thu hồi token khi cập nhật mật khẩu không trả user")
+    @DisplayName("trả về 200 và false và không thu hồi token khi cập nhật mật khẩu không trả user")
     void test_saveUserAndRevokeRT_028() {
         assertThat(authUsecase.saveUserAndRevokeRT(activeLocalUser, PARENT_JTI)).isFalse();
         verifyNoInteractions(refreshTokenService);
     }
 
     @Test
-    @DisplayName("trả về false và đánh dấu rollback khi repository cập nhật mật khẩu ném lỗi")
+    @DisplayName(
+            "trả về 200 và false và đánh dấu rollback khi repository cập nhật mật khẩu ném lỗi")
     void test_saveUserAndRevokeRT_029() {
         when(userService.updatePassword(activeLocalUser))
                 .thenThrow(new IllegalStateException("database unavailable"));
@@ -555,7 +558,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về false khi dịch vụ thu hồi các phiên khác trả false")
+    @DisplayName("trả về 200 và false khi dịch vụ thu hồi các phiên khác trả false")
     void test_saveUserAndRevokeRT_030() {
         RTResponseDTO other = mock(RTResponseDTO.class);
         when(other.getJti()).thenReturn("other-jti");
@@ -568,7 +571,7 @@ public class AuthUsecaseTest {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     @DisplayName(
-            "trả về token và kết quả lưu refresh tương ứng khi persistence thành công hoặc từ chối")
+            "trả về 200 và token và kết quả lưu refresh tương ứng khi persistence thành công hoặc từ chối")
     void test_generateToken_031(boolean saved) {
         NewRTRequestDTO metadata = mock(NewRTRequestDTO.class);
         when(securityService.generateAccessToken(any())).thenReturn("at");
@@ -593,7 +596,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi dịch vụ khi lưu refresh metadata ném ngoại lệ")
+    @DisplayName("trả về 500 và lỗi dịch vụ khi lưu refresh metadata ném ngoại lệ")
     void test_generateToken_032() {
         when(securityService.generateAccessToken(any())).thenReturn("at");
         when(securityService.generateRefreshToken(any())).thenReturn("rt");
@@ -608,7 +611,7 @@ public class AuthUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về UnAuthorizedException trước lookup khi access token đổi mật khẩu không hợp lệ")
+            "trả về 401 và UnAuthorizedException trước lookup khi access token đổi mật khẩu không hợp lệ")
     void test_changePassword_033() {
         when(securityService.getPayloadFromAccessToken(ACCESS_TOKEN))
                 .thenThrow(new UnAuthorizedException("invalid"));
@@ -621,7 +624,7 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về true không thu hồi phiên hiện tại khi không có phiên khác")
+    @DisplayName("trả về 200 và true không thu hồi phiên hiện tại khi không có phiên khác")
     void test_saveUserAndRevokeRT_034() {
         RTResponseDTO current = mock(RTResponseDTO.class);
         when(current.getJti()).thenReturn(PARENT_JTI);
@@ -632,7 +635,8 @@ public class AuthUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi email được chuẩn hóa nhưng tài khoản không tồn tại")
+    @DisplayName(
+            "trả về 404 và NotFoundException khi email được chuẩn hóa nhưng tài khoản không tồn tại")
     void test_login_035() {
         LoginUserRequestDTO input =
                 new LoginUserRequestDTO("  ABC+Tag@GMAIL.COM  ", "Password123@");

@@ -18,7 +18,7 @@ class CustomUserDetailsServiceTest {
     private final CustomUserDetailsService service = new CustomUserDetailsService(users);
 
     @Test
-    @DisplayName("trả về principal chứa đúng tài khoản khi tìm thấy theo email")
+    @DisplayName("trả về 200 và principal chứa đúng tài khoản khi tìm thấy theo email")
     void test_loadUserByUsername_001() {
         CommonUserResponseAllDTO user = new CommonUserResponseAllDTO();
         user.setEmail(EMAIL);
@@ -31,7 +31,7 @@ class CustomUserDetailsServiceTest {
     }
 
     @Test
-    @DisplayName("trả về UsernameNotFoundException khi không tìm thấy tài khoản theo email")
+    @DisplayName("trả về 401 và UsernameNotFoundException khi không tìm thấy tài khoản theo email")
     void test_loadUserByUsername_002() {
         when(users.findByEmail(EMAIL)).thenReturn(Optional.empty());
 

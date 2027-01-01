@@ -14,7 +14,7 @@ import tools.jackson.databind.ObjectMapper;
 class HeaderExtractorTest {
     @Test
     @DisplayName(
-            "trả về cấp heading và văn bản đã cắt khoảng trắng khi token có chữ, khoảng trắng và dữ liệu không hỗ trợ")
+            "trả về 200 và cấp heading và văn bản đã cắt khoảng trắng khi token có chữ, khoảng trắng và dữ liệu không hỗ trợ")
     void test_execute_001() {
         List<PandocEleOutput> tokens =
                 new ObjectMapper()
@@ -32,7 +32,7 @@ class HeaderExtractorTest {
     }
 
     @Test
-    @DisplayName("trả về văn bản rỗng khi không có token heading")
+    @DisplayName("trả về 200 và văn bản rỗng khi không có token heading")
     void test_execute_002() {
         ExtractedHeaderResult result = HeaderExtractor.execute(new HeaderContent(4, List.of()));
 

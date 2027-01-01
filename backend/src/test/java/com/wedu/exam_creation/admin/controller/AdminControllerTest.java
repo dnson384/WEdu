@@ -76,7 +76,8 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 đúng body và truyền principal khi ADMIN gọi getAllUsers hợp lệ")
+    @DisplayName(
+            "trả về 200 và danh sách người dùng đúng body, truyền principal khi ADMIN gọi getAllUsers hợp lệ")
     void test_getAllUsers_001() throws Exception {
         when(usecase.getAllUsers(admin)).thenReturn(List.of(response()));
         mvc.perform(get("/admin/users").with(user(principal)))
@@ -108,7 +109,8 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 404 cùng thông báo khi getAllUsers không tìm thấy dữ liệu")
+    @DisplayName(
+            "trả về 404 và thông báo không tìm thấy dữ liệu khi getAllUsers không tìm thấy dữ liệu")
     void test_getAllUsers_004() throws Exception {
         when(usecase.getAllUsers(admin)).thenThrow(new NotFoundException("Không tồn tại dữ liệu"));
         mvc.perform(get("/admin/users").with(user(principal)))
@@ -117,7 +119,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 500 cùng thông báo khi dependency của getAllUsers thất bại")
+    @DisplayName("trả về 500 và thông báo lỗi xử lý khi dependency của getAllUsers thất bại")
     void test_getAllUsers_005() throws Exception {
         when(usecase.getAllUsers(admin)).thenThrow(new InternalServerException("Không xử lý được"));
         mvc.perform(get("/admin/users").with(user(principal)))
@@ -126,7 +128,8 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 đúng body và truyền principal khi ADMIN gọi findUsers hợp lệ")
+    @DisplayName(
+            "trả về 200 và danh sách người dùng đúng body, truyền principal khi ADMIN gọi findUsers hợp lệ")
     void test_findUsers_006() throws Exception {
         when(usecase.findUsers(admin, " Nguyễn + & ")).thenReturn(List.of(response()));
         mvc.perform(
@@ -164,7 +167,8 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 404 cùng thông báo khi findUsers không tìm thấy dữ liệu")
+    @DisplayName(
+            "trả về 404 và thông báo không tìm thấy dữ liệu khi findUsers không tìm thấy dữ liệu")
     void test_findUsers_009() throws Exception {
         when(usecase.findUsers(admin, " Nguyễn + & "))
                 .thenThrow(new NotFoundException("Không tồn tại dữ liệu"));
@@ -177,7 +181,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 500 cùng thông báo khi dependency của findUsers thất bại")
+    @DisplayName("trả về 500 và thông báo lỗi xử lý khi dependency của findUsers thất bại")
     void test_findUsers_010() throws Exception {
         when(usecase.findUsers(admin, " Nguyễn + & "))
                 .thenThrow(new InternalServerException("Không xử lý được"));
@@ -190,7 +194,8 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 đúng body và truyền principal khi ADMIN gọi updateUserRole hợp lệ")
+    @DisplayName(
+            "trả về 200 và người dùng với role mới đúng body, truyền principal khi ADMIN gọi updateUserRole hợp lệ")
     void test_updateUserRole_011() throws Exception {
         when(usecase.updateUserRole(admin, "target", "ROLE_TEACHER")).thenReturn(response());
         mvc.perform(put("/admin/target/role").param("role", "ROLE_TEACHER").with(user(principal)))
@@ -226,7 +231,8 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 404 cùng thông báo khi updateUserRole không tìm thấy dữ liệu")
+    @DisplayName(
+            "trả về 404 và thông báo không tìm thấy dữ liệu khi updateUserRole không tìm thấy dữ liệu")
     void test_updateUserRole_014() throws Exception {
         when(usecase.updateUserRole(admin, "target", "ROLE_TEACHER"))
                 .thenThrow(new NotFoundException("Không tồn tại dữ liệu"));
@@ -236,7 +242,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 500 cùng thông báo khi dependency của updateUserRole thất bại")
+    @DisplayName("trả về 500 và thông báo lỗi xử lý khi dependency của updateUserRole thất bại")
     void test_updateUserRole_015() throws Exception {
         when(usecase.updateUserRole(admin, "target", "ROLE_TEACHER"))
                 .thenThrow(new InternalServerException("Không xử lý được"));
@@ -246,7 +252,8 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 đúng body và truyền principal khi ADMIN gọi lockUser hợp lệ")
+    @DisplayName(
+            "trả về 200 và người dùng bị khóa đúng body, truyền principal khi ADMIN gọi lockUser hợp lệ")
     void test_lockUser_016() throws Exception {
         CommonUserResponseDTO locked = response();
         locked.setIsActive(false);
@@ -279,7 +286,8 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 404 cùng thông báo khi lockUser không tìm thấy dữ liệu")
+    @DisplayName(
+            "trả về 404 và thông báo không tìm thấy dữ liệu khi lockUser không tìm thấy dữ liệu")
     void test_lockUser_019() throws Exception {
         when(usecase.lockUser(admin, "target"))
                 .thenThrow(new NotFoundException("Không tồn tại dữ liệu"));
@@ -289,7 +297,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 500 cùng thông báo khi dependency của lockUser thất bại")
+    @DisplayName("trả về 500 và thông báo lỗi xử lý khi dependency của lockUser thất bại")
     void test_lockUser_020() throws Exception {
         when(usecase.lockUser(admin, "target"))
                 .thenThrow(new InternalServerException("Không xử lý được"));
@@ -299,7 +307,8 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 đúng body và truyền principal khi ADMIN gọi unLockUser hợp lệ")
+    @DisplayName(
+            "trả về 200 và người dùng được mở khóa đúng body, truyền principal khi ADMIN gọi unLockUser hợp lệ")
     void test_unLockUser_021() throws Exception {
         when(usecase.unlockUser(admin, "target")).thenReturn(response());
         mvc.perform(put("/admin/target/unlock").with(user(principal)))
@@ -331,7 +340,8 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 404 cùng thông báo khi unLockUser không tìm thấy dữ liệu")
+    @DisplayName(
+            "trả về 404 và thông báo không tìm thấy dữ liệu khi unLockUser không tìm thấy dữ liệu")
     void test_unLockUser_024() throws Exception {
         when(usecase.unlockUser(admin, "target"))
                 .thenThrow(new NotFoundException("Không tồn tại dữ liệu"));
@@ -341,7 +351,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 500 cùng thông báo khi dependency của unLockUser thất bại")
+    @DisplayName("trả về 500 và thông báo lỗi xử lý khi dependency của unLockUser thất bại")
     void test_unLockUser_025() throws Exception {
         when(usecase.unlockUser(admin, "target"))
                 .thenThrow(new InternalServerException("Không xử lý được"));
@@ -351,7 +361,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 đúng body và truyền principal khi ADMIN gọi deleteUser hợp lệ")
+    @DisplayName("trả về 200 và body true, truyền principal khi ADMIN gọi deleteUser hợp lệ")
     void test_deleteUser_026() throws Exception {
         when(usecase.deleteUser(admin, "target")).thenReturn(true);
         mvc.perform(delete("/admin/target").with(user(principal)))
@@ -378,7 +388,8 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 404 cùng thông báo khi deleteUser không tìm thấy dữ liệu")
+    @DisplayName(
+            "trả về 404 và thông báo không tìm thấy dữ liệu khi deleteUser không tìm thấy dữ liệu")
     void test_deleteUser_029() throws Exception {
         when(usecase.deleteUser(admin, "target"))
                 .thenThrow(new NotFoundException("Không tồn tại dữ liệu"));
@@ -388,7 +399,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 500 cùng thông báo khi dependency của deleteUser thất bại")
+    @DisplayName("trả về 500 và thông báo lỗi xử lý khi dependency của deleteUser thất bại")
     void test_deleteUser_030() throws Exception {
         when(usecase.deleteUser(admin, "target"))
                 .thenThrow(new InternalServerException("Không xử lý được"));
@@ -415,7 +426,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 cùng thông báo khi usecase từ chối keyword rỗng")
+    @DisplayName("trả về 400 và thông báo từ khóa không được rỗng khi usecase từ chối keyword rỗng")
     void test_findUsers_033() throws Exception {
         when(usecase.findUsers(admin, " "))
                 .thenThrow(new BadRequestException("Từ khóa không được rỗng"));
@@ -442,7 +453,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 cùng thông báo khi usecase từ chối role không hợp lệ")
+    @DisplayName("trả về 400 và thông báo quyền không hợp lệ khi usecase từ chối role không hợp lệ")
     void test_updateUserRole_036() throws Exception {
         when(usecase.updateUserRole(admin, "target", "ROLE_USER"))
                 .thenThrow(new BadRequestException("Quyền không hợp lệ"));
@@ -452,7 +463,8 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 403 cùng thông báo khi đổi quyền ADMIN khác bị usecase từ chối")
+    @DisplayName(
+            "trả về 403 và thông báo không được phép thay đổi quyền của admin khác khi đổi quyền ADMIN khác bị usecase từ chối")
     void test_updateUserRole_037() throws Exception {
         when(usecase.updateUserRole(admin, "target", "ROLE_TEACHER"))
                 .thenThrow(new ForbiddenException("Không được phép thay đổi quyền của admin khác"));
@@ -464,7 +476,8 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 cùng thông báo khi usecase chặn khóa tài khoản bản thân")
+    @DisplayName(
+            "trả về 400 và thông báo không được phép khóa tài khoản bản thân khi usecase chặn khóa tài khoản bản thân")
     void test_lockUser_038() throws Exception {
         when(usecase.lockUser(admin, "admin"))
                 .thenThrow(new BadRequestException("Không được phép khóa tài khoản bản thân"));
@@ -474,7 +487,8 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 403 cùng thông báo khi usecase chặn khóa tài khoản ADMIN khác")
+    @DisplayName(
+            "trả về 403 và thông báo không được phép khóa của admin khác khi usecase chặn khóa tài khoản ADMIN khác")
     void test_lockUser_039() throws Exception {
         when(usecase.lockUser(admin, "target"))
                 .thenThrow(new ForbiddenException("Không được phép khóa của admin khác"));
@@ -484,7 +498,8 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 cùng thông báo khi usecase chặn mở khóa tài khoản bản thân")
+    @DisplayName(
+            "trả về 400 và thông báo không được phép mở khóa tài khoản bản thân khi usecase chặn mở khóa tài khoản bản thân")
     void test_unLockUser_040() throws Exception {
         when(usecase.unlockUser(admin, "admin"))
                 .thenThrow(new BadRequestException("Không được phép mở khóa tài khoản bản thân"));
@@ -495,7 +510,8 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 403 cùng thông báo khi usecase chặn mở khóa tài khoản ADMIN khác")
+    @DisplayName(
+            "trả về 403 và thông báo không được phép mở khóa của admin khác khi usecase chặn mở khóa tài khoản ADMIN khác")
     void test_unLockUser_041() throws Exception {
         when(usecase.unlockUser(admin, "target"))
                 .thenThrow(new ForbiddenException("Không được phép mở khóa của admin khác"));
@@ -505,7 +521,8 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 cùng thông báo khi usecase chặn xóa tài khoản bản thân")
+    @DisplayName(
+            "trả về 400 và thông báo không được phép xóa tài khoản bản thân khi usecase chặn xóa tài khoản bản thân")
     void test_deleteUser_042() throws Exception {
         when(usecase.deleteUser(admin, "admin"))
                 .thenThrow(new BadRequestException("Không được phép xóa tài khoản bản thân"));
@@ -515,7 +532,8 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 403 cùng thông báo khi usecase chặn xóa tài khoản ADMIN khác")
+    @DisplayName(
+            "trả về 403 và thông báo không được phép xóa tài khoản của admin khác khi usecase chặn xóa tài khoản ADMIN khác")
     void test_deleteUser_043() throws Exception {
         when(usecase.deleteUser(admin, "target"))
                 .thenThrow(new ForbiddenException("Không được phép xóa tài khoản của admin khác"));
@@ -527,7 +545,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 với body false khi dịch vụ không xóa được tài khoản")
+    @DisplayName("trả về 200 và body false khi dịch vụ không xóa được tài khoản")
     void test_deleteUser_044() throws Exception {
         when(usecase.deleteUser(admin, "target")).thenReturn(false);
         mvc.perform(delete("/admin/target").with(user(principal)))

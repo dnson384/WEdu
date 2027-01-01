@@ -82,7 +82,8 @@ class ReviewPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi duyệt bản gốc và xóa hàng chờ trong cùng giao dịch")
+    @DisplayName(
+            "trả về 200 và không có ngoại lệ khi duyệt bản gốc và xóa hàng chờ trong cùng giao dịch")
     void test_approve_001() {
         usecase.approve(ID, input);
         verify(questions).commitPendingReview(ID, "APPROVED", null, input.getUpdatedAt());
@@ -92,7 +93,8 @@ class ReviewPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về AiAccessException gốc khi vượt ngân sách và chưa tính lượt sinh lại")
+    @DisplayName(
+            "trả về 429 và AiAccessException gốc khi vượt ngân sách và chưa tính lượt sinh lại")
     void test_reject_002() throws Exception {
         AiAccessException blocked = new AiAccessException("AI_BUDGET_EXCEEDED", 429, "limit");
         when(ai.generateQuestions(anyList())).thenThrow(blocked);
@@ -103,7 +105,7 @@ class ReviewPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi duyệt bản sinh lại mới nhất trên cùng ID")
+    @DisplayName("trả về 200 và không có ngoại lệ khi duyệt bản sinh lại mới nhất trên cùng ID")
     void test_approve_003() {
         QuestionDTO candidate = new QuestionDTO();
         candidate.setId(ID);
@@ -114,7 +116,7 @@ class ReviewPendingQuestionUsecaseTest {
 
     @ParameterizedTest
     @ValueSource(ints = {0, 1, 2, 3})
-    @DisplayName("trả về PENDING_REVIEW và bản sinh lại khi từ chối trong bốn lượt đầu")
+    @DisplayName("trả về 200 và PENDING_REVIEW và bản sinh lại khi từ chối trong bốn lượt đầu")
     void test_reject_004(int count) throws Exception {
         current.setRegenerationCount(count);
         RejectPendingQuestionResponseDTO result = usecase.reject(ID, input);
@@ -136,7 +138,7 @@ class ReviewPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NEEDS_CONSIDERATION khi từ chối lần thứ năm và không gọi AI")
+    @DisplayName("trả về 200 và NEEDS_CONSIDERATION khi từ chối lần thứ năm và không gọi AI")
     void test_reject_005() {
         current.setRegenerationCount(4);
         RejectPendingQuestionResponseDTO result = usecase.reject(ID, input);
@@ -149,7 +151,7 @@ class ReviewPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về AIGenerationException chung khi AI thất bại và chưa tính lượt")
+    @DisplayName("trả về 500 và AIGenerationException chung khi AI thất bại và chưa tính lượt")
     void test_reject_006() throws Exception {
         when(ai.generateQuestions(anyList()))
                 .thenThrow(new IllegalStateException("private provider details"));
@@ -174,7 +176,7 @@ class ReviewPendingQuestionUsecaseTest {
                 "image-url"
             })
     @DisplayName(
-            "trả về AIGenerationException khi dữ liệu sinh lại không phù hợp và chưa tính lượt")
+            "trả về 500 và AIGenerationException khi dữ liệu sinh lại không phù hợp và chưa tính lượt")
     void test_reject_007(String kind) throws Exception {
         AIQuestionResponseDTO candidate = generated();
         switch (kind) {
@@ -209,7 +211,7 @@ class ReviewPendingQuestionUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về ConflictException hoặc NotFoundException khi request cũ hoặc câu hỏi không còn")
+            "trả về 409 và ConflictException hoặc NotFoundException khi request cũ hoặc câu hỏi không còn")
     void test_reject_008() {
         input.setReviewRevision(1L);
         assertThatThrownBy(() -> usecase.reject(ID, input)).isInstanceOf(ConflictException.class);
@@ -219,7 +221,7 @@ class ReviewPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException khi câu hỏi thay đổi trong lúc AI sinh lại")
+    @DisplayName("trả về 409 và ConflictException khi câu hỏi thay đổi trong lúc AI sinh lại")
     void test_reject_009() throws Exception {
         when(ai.generateQuestions(anyList()))
                 .thenAnswer(
@@ -235,7 +237,7 @@ class ReviewPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ngoại lệ và rollback khi xóa hàng chờ sau duyệt thất bại")
+    @DisplayName("trả về 409 và ngoại lệ và rollback khi xóa hàng chờ sau duyệt thất bại")
     void test_approve_010() {
         doThrow(new ConflictException("changed")).when(reviews).delete(ID, 0);
         assertThatThrownBy(() -> usecase.approve(ID, input)).isInstanceOf(ConflictException.class);
@@ -244,7 +246,7 @@ class ReviewPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException khi MongoDB báo xung đột ghi")
+    @DisplayName("trả về 409 và ConflictException khi MongoDB báo xung đột ghi")
     void test_approve_011() {
         doThrow(new ConcurrencyFailureException("write conflict")).when(reviews).delete(ID, 0);
         assertThatThrownBy(() -> usecase.approve(ID, input)).isInstanceOf(ConflictException.class);
@@ -252,7 +254,7 @@ class ReviewPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi ID duyệt bị thiếu")
+    @DisplayName("trả về 400 và BadRequestException khi ID duyệt bị thiếu")
     void test_approve_012() {
         assertThatThrownBy(() -> usecase.approve(null, input))
                 .isInstanceOf(BadRequestException.class);
@@ -260,7 +262,7 @@ class ReviewPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi yêu cầu từ chối thiếu review revision")
+    @DisplayName("trả về 400 và BadRequestException khi yêu cầu từ chối thiếu review revision")
     void test_reject_013() {
         input.setReviewRevision(null);
         assertThatThrownBy(() -> usecase.reject(ID, input)).isInstanceOf(BadRequestException.class);
@@ -268,7 +270,7 @@ class ReviewPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi ID dạng chuỗi không khớp câu hỏi nào")
+    @DisplayName("trả về 404 và NotFoundException khi ID dạng chuỗi không khớp câu hỏi nào")
     void test_approve_014() {
         when(questions.getPendingForEdit("invalid"))
                 .thenThrow(new NotFoundException("Không tìm thấy câu hỏi"));

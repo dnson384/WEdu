@@ -48,7 +48,7 @@ class DraftDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về đầy đủ dữ liệu lồng nhau và thời gian khi chuyển entity")
+    @DisplayName("trả về 200 và đầy đủ dữ liệu lồng nhau và thời gian khi chuyển entity")
     void test_toDTO_001() {
 
         DraftEntity entity = entity();
@@ -58,13 +58,13 @@ class DraftDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi entity đầu vào null")
+    @DisplayName("trả về 200 và null khi entity đầu vào null")
     void test_toDTO_002() {
         assertThat(mapper.toDTO(null)).isNull();
     }
 
     @Test
-    @DisplayName("trả về entity giữ nguyên dữ liệu khi chuyển qua DTO và ngược lại")
+    @DisplayName("trả về 200 và entity giữ nguyên dữ liệu khi chuyển qua DTO và ngược lại")
     void test_toEntity_003() {
 
         DraftEntity entity = entity();
@@ -72,13 +72,13 @@ class DraftDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi dữ liệu đầu vào null")
+    @DisplayName("trả về 200 và null khi dữ liệu đầu vào null")
     void test_toEntity_004() {
         assertThat(mapper.toEntity(null)).isNull();
     }
 
     @Test
-    @DisplayName("trả về trường tùy chọn null được giữ nguyên khi entity chưa có chương")
+    @DisplayName("trả về 200 và trường tùy chọn null được giữ nguyên khi entity chưa có chương")
     void test_toDTO_005() {
 
         DraftEntity entity = new DraftEntity();
@@ -87,7 +87,7 @@ class DraftDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về đủ năm trường đặc tả khi DTO hợp lệ")
+    @DisplayName("trả về 200 và đủ năm trường đặc tả khi DTO hợp lệ")
     void test_detailDTOToEntity_006() {
 
         MatrixDetailItemDTO dto =
@@ -99,7 +99,7 @@ class DraftDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi DTO đặc tả null")
+    @DisplayName("trả về 200 và null khi DTO đặc tả null")
     void test_detailDTOToEntity_007() {
         assertThat(mapper.detailDTOToEntity(null)).isNull();
     }

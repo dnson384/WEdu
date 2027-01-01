@@ -42,7 +42,7 @@ class VnpayGatewayTest {
     }
 
     @Test
-    @DisplayName("trả về chữ ký HMAC đúng chuẩn khi dùng vector RFC 4231")
+    @DisplayName("trả về 200 và chữ ký HMAC đúng chuẩn khi dùng vector RFC 4231")
     void test_sign_001() {
         VnpayProperties p = properties();
         p.setHashSecret("\u000b".repeat(20));
@@ -54,7 +54,7 @@ class VnpayGatewayTest {
 
     @Test
     @DisplayName(
-            "trả về chuỗi tham số đã sắp xếp và mã hóa khi dữ liệu có chữ ký và trường không dùng")
+            "trả về 200 và chuỗi tham số đã sắp xếp và mã hóa khi dữ liệu có chữ ký và trường không dùng")
     void test_canonical_002() {
         Map<String, String> values =
                 Map.of(
@@ -94,7 +94,7 @@ class VnpayGatewayTest {
     }
 
     @Test
-    @DisplayName("trả về URL đúng số tiền, ngày và URL quay về khi không cấu hình ngân hàng")
+    @DisplayName("trả về 200 và URL đúng số tiền, ngày và URL quay về khi không cấu hình ngân hàng")
     void test_paymentUrl_003() {
         VnpayGateway gateway = new VnpayGateway(properties());
         String url = gateway.paymentUrl(order(), "127.0.0.1");
@@ -109,7 +109,7 @@ class VnpayGatewayTest {
     }
 
     @Test
-    @DisplayName("trả về URL có mã ngân hàng trong phần ký khi cấu hình kênh QR")
+    @DisplayName("trả về 200 và URL có mã ngân hàng trong phần ký khi cấu hình kênh QR")
     void test_paymentUrl_004() {
         VnpayProperties p = properties();
         p.setBankCode("VNPAYQR");
@@ -123,7 +123,8 @@ class VnpayGatewayTest {
     }
 
     @Test
-    @DisplayName("trả về URL bỏ mã ngân hàng khi cấu hình giá trị rỗng hoặc chỉ có khoảng trắng")
+    @DisplayName(
+            "trả về 200 và URL bỏ mã ngân hàng khi cấu hình giá trị rỗng hoặc chỉ có khoảng trắng")
     void test_paymentUrl_005() {
         VnpayProperties p = properties();
         for (String bankCode : new String[] {null, "", "   "}) {
@@ -138,7 +139,7 @@ class VnpayGatewayTest {
 
     @Test
     @DisplayName(
-            "trả về true khi chữ ký phản hồi đúng chuỗi các trường phân cách bằng dấu gạch đứng")
+            "trả về 200 và true khi chữ ký phản hồi đúng chuỗi các trường phân cách bằng dấu gạch đứng")
     void test_validQuery_006() {
         VnpayGateway gateway = new VnpayGateway(properties());
         Map<String, String> response =
@@ -173,7 +174,7 @@ class VnpayGatewayTest {
     }
 
     @Test
-    @DisplayName("trả về false khi chữ ký sai định dạng hoặc merchant bị tắt")
+    @DisplayName("trả về 200 và false khi chữ ký sai định dạng hoặc merchant bị tắt")
     void test_validIpn_007() {
         VnpayProperties p = properties();
         VnpayGateway gateway = new VnpayGateway(p);
@@ -270,7 +271,7 @@ class VnpayGatewayTest {
 
     @Test
     @DisplayName(
-            "trả về kết quả đã xác minh khi query dùng ngày checkout gốc và phản hồi có chữ ký hợp lệ")
+            "trả về 200 và kết quả đã xác minh khi query dùng ngày checkout gốc và phản hồi có chữ ký hợp lệ")
     void test_query_008() throws Exception {
         server.expect(requestTo("https://sandbox.vnpayment.vn/merchant_webapi/api/transaction"))
                 .andExpect(method(HttpMethod.POST))
@@ -313,7 +314,7 @@ class VnpayGatewayTest {
     }
 
     @Test
-    @DisplayName("trả về request ký đúng checksum khi dùng vector cố định độc lập")
+    @DisplayName("trả về 200 và request ký đúng checksum khi dùng vector cố định độc lập")
     void test_query_009() throws Exception {
         UUID requestId = UUID.fromString("01234567-89ab-cdef-0123-456789abcdef");
         Instant requestTime = Instant.parse("2026-11-18T14:45:24Z");
@@ -356,7 +357,7 @@ class VnpayGatewayTest {
     }
 
     @Test
-    @DisplayName("trả về chữ ký đúng vector kiểm tra khi dữ liệu đầu vào là UTF-8")
+    @DisplayName("trả về 200 và chữ ký đúng vector kiểm tra khi dữ liệu đầu vào là UTF-8")
     void test_sign_010() {
         // Includes Vietnamese text, spaces and URL-sensitive characters without encoding them.
         assertThat(gateway.sign("Yêu cầu tra cứu WEdu + & %"))
@@ -366,7 +367,7 @@ class VnpayGatewayTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi chẩn đoán đã rút gọn khi VNPay trả mã lỗi thiếu chữ ký")
+    @DisplayName("trả về 503 và lỗi chẩn đoán đã rút gọn khi VNPay trả mã lỗi thiếu chữ ký")
     void test_query_011() {
         server.expect(anything())
                 .andRespond(
@@ -395,7 +396,7 @@ class VnpayGatewayTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi xác minh khi dữ liệu phản hồi thành công không khớp chữ ký")
+    @DisplayName("trả về 503 và lỗi xác minh khi dữ liệu phản hồi thành công không khớp chữ ký")
     void test_query_012() throws Exception {
         Map<String, String> result = signedResponse();
         result.put("vnp_Amount", "1");
@@ -410,7 +411,7 @@ class VnpayGatewayTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi HTTP không lộ response body khi máy chủ trả lỗi")
+    @DisplayName("trả về 503 và lỗi HTTP không lộ response body khi máy chủ trả lỗi")
     void test_query_013() {
         server.expect(anything()).andRespond(withServerError().body("dummy-secret-not-for-logs"));
         assertThatThrownBy(() -> gateway.query(order))
@@ -425,7 +426,7 @@ class VnpayGatewayTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi kết nối không lộ chi tiết riêng khi HTTP client timeout")
+    @DisplayName("trả về 503 và lỗi kết nối không lộ chi tiết riêng khi HTTP client timeout")
     void test_query_014() {
         server.expect(anything())
                 .andRespond(withException(new SocketTimeoutException("dummy-secret-not-for-logs")));
@@ -440,7 +441,7 @@ class VnpayGatewayTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi định dạng khi phản hồi không phải JSON hợp lệ")
+    @DisplayName("trả về 503 và lỗi định dạng khi phản hồi không phải JSON hợp lệ")
     void test_query_015() {
         server.expect(anything()).andRespond(withSuccess("not-json", MediaType.APPLICATION_JSON));
         assertThatThrownBy(() -> gateway.query(order))
@@ -451,7 +452,7 @@ class VnpayGatewayTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi phản hồi rỗng khi máy chủ không trả body")
+    @DisplayName("trả về 503 và lỗi phản hồi rỗng khi máy chủ không trả body")
     void test_query_016() {
         server.expect(anything()).andRespond(withNoContent());
         assertThatThrownBy(() -> gateway.query(order))
@@ -462,7 +463,7 @@ class VnpayGatewayTest {
     }
 
     @Test
-    @DisplayName("trả về mã chẩn đoán an toàn khi trường báo lỗi của provider không hợp lệ")
+    @DisplayName("trả về 503 và mã chẩn đoán an toàn khi trường báo lỗi của provider không hợp lệ")
     void test_query_017() {
         server.expect(anything())
                 .andRespond(

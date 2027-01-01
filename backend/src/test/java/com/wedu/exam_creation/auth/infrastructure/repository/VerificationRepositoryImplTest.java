@@ -47,7 +47,7 @@ class VerificationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi 429 khi đã gửi năm email trong sáu mươi phút gần nhất")
+    @DisplayName("trả về 429 và lỗi 429 khi đã gửi năm email trong sáu mươi phút gần nhất")
     void test_reserveEmail_001() {
         when(mongo.findById(anyString(), eq(OtpRateLimitDocument.class)))
                 .thenReturn(
@@ -70,7 +70,7 @@ class VerificationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về quota bỏ lượt hết hạn và giữ revision guard khi đặt chỗ gửi email")
+    @DisplayName("trả về 200 và quota bỏ lượt hết hạn và giữ revision guard khi đặt chỗ gửi email")
     void test_reserveEmail_002() {
         when(mongo.findById(anyString(), eq(OtpRateLimitDocument.class)))
                 .thenReturn(bucket(List.of(now.minusSeconds(3600), now.minusSeconds(121))));
@@ -93,7 +93,7 @@ class VerificationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về thời gian chờ còn lại khi đổi cách đăng ký trong cooldown")
+    @DisplayName("trả về 429 và thời gian chờ còn lại khi đổi cách đăng ký trong cooldown")
     void test_reserveEmail_003() {
         OtpRateLimitDocument bucket = bucket(List.of(now.minusSeconds(20)));
         bucket.setResendAt(now.plusSeconds(100));
@@ -105,7 +105,7 @@ class VerificationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi xác thực khi các lần đặt chỗ cạnh tranh đều thất bại")
+    @DisplayName("trả về 429 và lỗi xác thực khi các lần đặt chỗ cạnh tranh đều thất bại")
     void test_reserveEmail_004() {
         when(mongo.findById(anyString(), eq(OtpRateLimitDocument.class)))
                 .thenReturn(bucket(List.of()));
@@ -119,7 +119,7 @@ class VerificationRepositoryImplTest {
 
     @Test
     @DisplayName(
-            "trả về query chỉ nhận OTP hợp lệ khi phiên còn hạn sẵn sàng chưa dùng và còn lượt")
+            "trả về 200 và query chỉ nhận OTP hợp lệ khi phiên còn hạn sẵn sàng chưa dùng và còn lượt")
     void test_consumeOtp_005() {
         repo.consumeOtp("id", "hash", now);
         ArgumentCaptor<Query> query = ArgumentCaptor.forClass(Query.class);
@@ -136,7 +136,7 @@ class VerificationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về true và reset attempts khi revision và trạng thái phiên phù hợp")
+    @DisplayName("trả về 200 và true và reset attempts khi revision và trạng thái phiên phù hợp")
     void test_replaceOtp_006() {
         VerificationEntity entity = new VerificationEntity();
         entity.setId("id");
@@ -158,7 +158,7 @@ class VerificationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về false khi thay OTP không cập nhật được revision của phiên")
+    @DisplayName("trả về 200 và false khi thay OTP không cập nhật được revision của phiên")
     void test_replaceOtp_007() {
         VerificationEntity entity = new VerificationEntity();
         entity.setId("id");
@@ -168,13 +168,13 @@ class VerificationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về null khi không có OTP phù hợp để consume")
+    @DisplayName("trả về 200 và null khi không có OTP phù hợp để consume")
     void test_consumeOtp_008() {
         assertThat(repo.consumeOtp("missing", "hash", now)).isNull();
     }
 
     @Test
-    @DisplayName("trả về query ràng buộc binding và hạn phiên khi consume handoff Google")
+    @DisplayName("trả về 200 và query ràng buộc binding và hạn phiên khi consume handoff Google")
     void test_consumeHandoff_009() {
         assertThat(repo.consumeHandoff("id", "binding", now)).isNull();
         ArgumentCaptor<Query> query = ArgumentCaptor.forClass(Query.class);
@@ -193,14 +193,14 @@ class VerificationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về null khi không tìm thấy phiên xác thực")
+    @DisplayName("trả về 200 và null khi không tìm thấy phiên xác thực")
     void test_find_010() {
         assertThat(repo.find("missing")).isNull();
         verify(mongo).findById("missing", VerificationDocument.class);
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi lưu document của một phiên xác thực mới")
+    @DisplayName("trả về 200 và không có ngoại lệ khi lưu document của một phiên xác thực mới")
     void test_insert_011() {
         VerificationEntity entity = new VerificationEntity();
         entity.setId("session");
@@ -214,7 +214,7 @@ class VerificationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi lưu trữ gốc khi MongoDB không thể lưu phiên xác thực")
+    @DisplayName("trả về 500 và lỗi lưu trữ gốc khi MongoDB không thể lưu phiên xác thực")
     void test_insert_012() {
         VerificationEntity entity = new VerificationEntity();
         VerificationDocument document = new VerificationDocument();
@@ -227,7 +227,8 @@ class VerificationRepositoryImplTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    @DisplayName("trả về không có ngoại lệ và chỉ ghi trạng thái sẵn sàng khi ID và hash OTP khớp")
+    @DisplayName(
+            "trả về 200 và không có ngoại lệ và chỉ ghi trạng thái sẵn sàng khi ID và hash OTP khớp")
     void test_markReady_013(boolean ready) {
         repo.markReady("session", "otp-digest", ready);
 
@@ -242,7 +243,8 @@ class VerificationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ và chỉ tăng một lượt thử khi phiên và OTP vẫn hợp lệ")
+    @DisplayName(
+            "trả về 200 và không có ngoại lệ và chỉ tăng một lượt thử khi phiên và OTP vẫn hợp lệ")
     void test_failAttempt_014() {
         repo.failAttempt("session", "otp-digest", now);
 
@@ -263,7 +265,7 @@ class VerificationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về phiên đã ánh xạ khi tìm thấy document theo ID xác thực")
+    @DisplayName("trả về 200 và phiên đã ánh xạ khi tìm thấy document theo ID xác thực")
     void test_find_015() {
         VerificationDocument document = new VerificationDocument();
         document.setId("session");
@@ -276,7 +278,7 @@ class VerificationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về phiên đã ánh xạ và đánh dấu đã dùng khi MongoDB nhận OTP hợp lệ")
+    @DisplayName("trả về 200 và phiên đã ánh xạ và đánh dấu đã dùng khi MongoDB nhận OTP hợp lệ")
     void test_consumeOtp_016() {
         VerificationDocument document = new VerificationDocument();
         VerificationEntity session = new VerificationEntity();
@@ -295,7 +297,8 @@ class VerificationRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về danh tính đã ánh xạ khi MongoDB chấp nhận handoff Google còn hiệu lực")
+    @DisplayName(
+            "trả về 200 và danh tính đã ánh xạ khi MongoDB chấp nhận handoff Google còn hiệu lực")
     void test_consumeHandoff_017() {
         VerificationDocument document = new VerificationDocument();
         VerificationEntity identity = new VerificationEntity();

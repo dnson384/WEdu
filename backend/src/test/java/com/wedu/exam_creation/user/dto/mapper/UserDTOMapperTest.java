@@ -20,7 +20,7 @@ class UserDTOMapperTest {
 
     @Test
     @DisplayName(
-            "trả về hồ sơ FREE cùng hạn PLUS đã lưu khi quyền PLUS hết hạn đúng thời điểm ánh xạ")
+            "trả về 200 và hồ sơ FREE cùng hạn PLUS đã lưu khi quyền PLUS hết hạn đúng thời điểm ánh xạ")
     void test_toCommonDTO_001() {
         UserEntity user = paidUser(NOW);
         CommonUserResponseDTO dto;
@@ -38,7 +38,8 @@ class UserDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về hồ sơ nội bộ FREE cùng thông tin đăng nhập khi tài khoản đã hết hạn PLUS")
+    @DisplayName(
+            "trả về 200 và hồ sơ nội bộ FREE cùng thông tin đăng nhập khi tài khoản đã hết hạn PLUS")
     void test_toCommonAllDTO_002() {
         Instant expiry = NOW.minusSeconds(1);
         UserEntity user = paidUser(expiry);
@@ -57,7 +58,7 @@ class UserDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về hồ sơ PLUS khi hạn trả phí vẫn còn hiệu lực")
+    @DisplayName("trả về 200 và hồ sơ PLUS khi hạn trả phí vẫn còn hiệu lực")
     void test_toCommonDTO_003() {
         UserEntity user = paidUser(FUTURE);
         CommonUserResponseDTO dto;
@@ -72,7 +73,7 @@ class UserDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về hồ sơ nội bộ PLUS khi tài khoản PLUS cũ không có ngày hết hạn")
+    @DisplayName("trả về 200 và hồ sơ nội bộ PLUS khi tài khoản PLUS cũ không có ngày hết hạn")
     void test_toCommonAllDTO_004() {
         UserEntity user = paidUser(null);
         CommonUserResponseAllDTO dto;
@@ -87,7 +88,8 @@ class UserDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về entity giữ thông tin đăng nhập và hạn quyền khi ánh xạ hồ sơ nội bộ")
+    @DisplayName(
+            "trả về 200 và entity giữ thông tin đăng nhập và hạn quyền khi ánh xạ hồ sơ nội bộ")
     void test_commonAllToEntity_005() {
         CommonUserResponseAllDTO dto =
                 new CommonUserResponseAllDTO(
@@ -110,7 +112,7 @@ class UserDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi không có hồ sơ nội bộ để ánh xạ")
+    @DisplayName("trả về 200 và null khi không có hồ sơ nội bộ để ánh xạ")
     void test_commonAllToEntity_006() {
         assertThat(mapper.commonAllToEntity(null)).isNull();
     }

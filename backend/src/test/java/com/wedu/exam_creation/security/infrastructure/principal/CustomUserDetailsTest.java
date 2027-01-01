@@ -14,7 +14,7 @@ class CustomUserDetailsTest {
     private final CustomUserDetails details = new CustomUserDetails(user);
 
     @Test
-    @DisplayName("trả về authority đúng vai trò khi Spring Security đọc principal")
+    @DisplayName("trả về 200 và authority đúng vai trò khi Spring Security đọc principal")
     void test_getAuthorities_001() {
         user.setRole("ROLE_MODERATOR");
 
@@ -24,7 +24,7 @@ class CustomUserDetailsTest {
     }
 
     @Test
-    @DisplayName("trả về mật khẩu đã hash khi Spring Security đọc thông tin xác thực")
+    @DisplayName("trả về 200 và mật khẩu đã hash khi Spring Security đọc thông tin xác thực")
     void test_getPassword_002() {
         user.setHashedPassword("stored-hash");
 
@@ -32,7 +32,7 @@ class CustomUserDetailsTest {
     }
 
     @Test
-    @DisplayName("trả về email khi Spring Security đọc tên đăng nhập")
+    @DisplayName("trả về 200 và email khi Spring Security đọc tên đăng nhập")
     void test_getUsername_003() {
         user.setEmail("teacher@example.test");
 
@@ -41,7 +41,7 @@ class CustomUserDetailsTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    @DisplayName("trả về trạng thái hoạt động của tài khoản khi kiểm tra principal")
+    @DisplayName("trả về 200 và trạng thái hoạt động của tài khoản khi kiểm tra principal")
     void test_isEnabled_004(boolean active) {
         user.setIsActive(active);
 

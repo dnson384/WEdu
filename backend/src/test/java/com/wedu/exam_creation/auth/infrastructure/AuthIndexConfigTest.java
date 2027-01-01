@@ -50,7 +50,7 @@ class AuthIndexConfigTest {
     }
 
     @Test
-    @DisplayName("trả về unique index email khi user có email chuẩn hóa")
+    @DisplayName("trả về 200 và unique index email khi user có email chuẩn hóa")
     void test_run_001() {
         canonicalUser();
         config.run(new DefaultApplicationArguments());
@@ -67,7 +67,7 @@ class AuthIndexConfigTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi yêu cầu migration khi email chưa chuẩn hóa")
+    @DisplayName("trả về 500 và lỗi yêu cầu migration khi email chưa chuẩn hóa")
     void test_run_002() {
         UserDocument user = new UserDocument();
         user.setEmail(" Teacher@Example.com ");
@@ -79,7 +79,7 @@ class AuthIndexConfigTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi yêu cầu dọn index khi còn index emailKey cũ")
+    @DisplayName("trả về 500 và lỗi yêu cầu dọn index khi còn index emailKey cũ")
     void test_run_003() {
         canonicalUser();
         databaseIndexes(
@@ -93,7 +93,7 @@ class AuthIndexConfigTest {
     }
 
     @Test
-    @DisplayName("trả về index email được tái sử dụng khi đã có unique index đầy đủ")
+    @DisplayName("trả về 200 và index email được tái sử dụng khi đã có unique index đầy đủ")
     void test_run_004() {
         canonicalUser();
         databaseIndexes(

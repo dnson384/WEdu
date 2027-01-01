@@ -48,7 +48,7 @@ class PasswordResetTokenUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về không có ngoại lệ khi lưu hash token hạn 15 phút và gửi liên kết đặt lại mật khẩu")
+            "trả về 200 và không có ngoại lệ khi lưu hash token hạn 15 phút và gửi liên kết đặt lại mật khẩu")
     void test_requestReset_001() throws NoSuchAlgorithmException {
         when(users.findByEmail(EMAIL)).thenReturn(Optional.of(user(USER_ID)));
 
@@ -68,7 +68,8 @@ class PasswordResetTokenUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi yêu cầu đặt lại mật khẩu cho email chưa đăng ký")
+    @DisplayName(
+            "trả về 404 và NotFoundException khi yêu cầu đặt lại mật khẩu cho email chưa đăng ký")
     void test_requestReset_002() {
         when(users.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
@@ -80,7 +81,7 @@ class PasswordResetTokenUsecaseTest {
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"  "})
-    @DisplayName("trả về BadRequestException khi tài khoản thiếu ID hợp lệ")
+    @DisplayName("trả về 400 và BadRequestException khi tài khoản thiếu ID hợp lệ")
     void test_requestReset_003(String userId) {
         when(users.findByEmail(EMAIL)).thenReturn(Optional.of(user(userId)));
 
@@ -91,7 +92,7 @@ class PasswordResetTokenUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi lưu token và không gửi email khi kho lưu trữ thất bại")
+    @DisplayName("trả về 500 và lỗi lưu token và không gửi email khi kho lưu trữ thất bại")
     void test_requestReset_004() {
         when(users.findByEmail(EMAIL)).thenReturn(Optional.of(user(USER_ID)));
         IllegalStateException failure = new IllegalStateException("storage unavailable");
@@ -103,7 +104,7 @@ class PasswordResetTokenUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về MailSendException khi gửi liên kết thất bại sau khi lưu token")
+    @DisplayName("trả về 500 và MailSendException khi gửi liên kết thất bại sau khi lưu token")
     void test_requestReset_005() {
         when(users.findByEmail(EMAIL)).thenReturn(Optional.of(user(USER_ID)));
         MailSendException failure = new MailSendException("mail unavailable");
@@ -118,7 +119,7 @@ class PasswordResetTokenUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về không có ngoại lệ khi cập nhật mật khẩu đã hash rồi đánh dấu token đã dùng")
+            "trả về 200 và không có ngoại lệ khi cập nhật mật khẩu đã hash rồi đánh dấu token đã dùng")
     void test_resetPassword_006() throws NoSuchAlgorithmException {
         PasswordResetTokenEntity token = token(EXPIRY);
         CommonUserResponseAllDTO account = user(USER_ID);
@@ -137,7 +138,7 @@ class PasswordResetTokenUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi mật khẩu xác nhận không khớp")
+    @DisplayName("trả về 400 và BadRequestException khi mật khẩu xác nhận không khớp")
     void test_resetPassword_007() {
         assertThatThrownBy(() -> usecase.resetPassword(TOKEN, PASSWORD, "different"))
                 .isInstanceOf(BadRequestException.class)
@@ -147,7 +148,7 @@ class PasswordResetTokenUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi không tìm được token chưa sử dụng")
+    @DisplayName("trả về 400 và BadRequestException khi không tìm được token chưa sử dụng")
     void test_resetPassword_008() throws NoSuchAlgorithmException {
         when(repository.findByTokenHashAndUsedFalse(tokenHash())).thenReturn(null);
 
@@ -160,7 +161,7 @@ class PasswordResetTokenUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi token đã quá hạn")
+    @DisplayName("trả về 400 và BadRequestException khi token đã quá hạn")
     void test_resetPassword_009() throws NoSuchAlgorithmException {
         PasswordResetTokenEntity token = token(NOW.minusSeconds(1));
         when(repository.findByTokenHashAndUsedFalse(token.getTokenHash())).thenReturn(token);
@@ -174,7 +175,7 @@ class PasswordResetTokenUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi tài khoản gắn với token không còn tồn tại")
+    @DisplayName("trả về 404 và NotFoundException khi tài khoản gắn với token không còn tồn tại")
     void test_resetPassword_010() throws NoSuchAlgorithmException {
         PasswordResetTokenEntity token = token(EXPIRY);
         when(repository.findByTokenHashAndUsedFalse(token.getTokenHash())).thenReturn(token);
@@ -187,7 +188,7 @@ class PasswordResetTokenUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi cập nhật và giữ token chưa dùng khi lưu mật khẩu thất bại")
+    @DisplayName("trả về 500 và lỗi cập nhật và giữ token chưa dùng khi lưu mật khẩu thất bại")
     void test_resetPassword_011() throws NoSuchAlgorithmException {
         PasswordResetTokenEntity token = token(EXPIRY);
         CommonUserResponseAllDTO account = user(USER_ID);

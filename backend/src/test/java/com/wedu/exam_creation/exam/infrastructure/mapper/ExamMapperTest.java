@@ -27,7 +27,7 @@ class ExamMapperTest {
 
     @Test
     @DisplayName(
-            "trả về document giữ đủ snapshot ID câu hỏi và timestamps khi map dữ liệu lồng nhau")
+            "trả về 200 và document giữ đủ snapshot ID câu hỏi và timestamps khi map dữ liệu lồng nhau")
     void test_entityToDocument_001() {
         ExamEntity source =
                 new ExamEntity(
@@ -99,13 +99,13 @@ class ExamMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi entityToDocument nhận đầu vào null")
+    @DisplayName("trả về 200 và null khi entityToDocument nhận đầu vào null")
     void test_entityToDocument_002() {
         assertThat(mapper.entityToDocument(null)).isNull();
     }
 
     @Test
-    @DisplayName("trả về document giữ hai danh sách rỗng khi đề không có chương và nhóm câu")
+    @DisplayName("trả về 200 và document giữ hai danh sách rỗng khi đề không có chương và nhóm câu")
     void test_entityToDocument_003() {
         assertThat(
                         mapper.entityToDocument(
@@ -116,13 +116,14 @@ class ExamMapperTest {
     }
 
     @Test
-    @DisplayName("trả về document giữ các trường null khi đầu vào thiếu thông tin tùy chọn")
+    @DisplayName("trả về 200 và document giữ các trường null khi đầu vào thiếu thông tin tùy chọn")
     void test_entityToDocument_004() {
         assertThat(mapper.entityToDocument(new ExamEntity())).isEqualTo(new ExamDocument());
     }
 
     @Test
-    @DisplayName("trả về entity giữ đủ snapshot ID câu hỏi và timestamps khi map dữ liệu lồng nhau")
+    @DisplayName(
+            "trả về 200 và entity giữ đủ snapshot ID câu hỏi và timestamps khi map dữ liệu lồng nhau")
     void test_docToEntity_005() {
         ExamDocument source =
                 new ExamDocument(
@@ -194,13 +195,13 @@ class ExamMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi docToEntity nhận đầu vào null")
+    @DisplayName("trả về 200 và null khi docToEntity nhận đầu vào null")
     void test_docToEntity_006() {
         assertThat(mapper.docToEntity(null)).isNull();
     }
 
     @Test
-    @DisplayName("trả về entity giữ hai danh sách rỗng khi đề không có chương và nhóm câu")
+    @DisplayName("trả về 200 và entity giữ hai danh sách rỗng khi đề không có chương và nhóm câu")
     void test_docToEntity_007() {
         assertThat(
                         mapper.docToEntity(
@@ -210,7 +211,7 @@ class ExamMapperTest {
     }
 
     @Test
-    @DisplayName("trả về entity giữ các trường null khi đầu vào thiếu thông tin tùy chọn")
+    @DisplayName("trả về 200 và entity giữ các trường null khi đầu vào thiếu thông tin tùy chọn")
     void test_docToEntity_008() {
         assertThat(mapper.docToEntity(new ExamDocument())).isEqualTo(new ExamEntity());
     }

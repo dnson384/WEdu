@@ -52,7 +52,8 @@ class PracticeControllerTest {
     @MockitoBean private PracticeUsecase practice;
 
     @Test
-    @DisplayName("trả về 200 đề không có đáp án khi teacher đọc màn làm bài")
+    @DisplayName(
+            "trả về 200 và đề làm bài không có đáp án, header no-store khi teacher đọc màn làm bài")
     void test_prepare_001() throws Exception {
         authenticate("ROLE_TEACHER");
         when(practice.prepare("owner", "exam"))
@@ -64,7 +65,7 @@ class PracticeControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 cùng kết quả khi bài đã có đáp án và điểm")
+    @DisplayName("trả về 200 và kết quả bài làm có điểm 10 khi bài đã có đáp án và điểm")
     void test_submit_002() throws Exception {
         authenticate("ROLE_TEACHER");
         when(practice.submit(eq("owner"), eq("exam"), any()))
@@ -92,7 +93,8 @@ class PracticeControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 403 khi moderator truy cập tính năng làm bài của teacher")
+    @DisplayName(
+            "trả về 403 và không gọi usecase khi moderator truy cập tính năng làm bài của teacher")
     void test_prepare_003() throws Exception {
         authenticate("ROLE_MODERATOR");
         mvc.perform(get("/exam/exam/practice").header("Authorization", "Bearer test-token"))
@@ -101,7 +103,7 @@ class PracticeControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 404 khi lượt làm không thuộc người dùng")
+    @DisplayName("trả về 404 và từ chối truy cập khi lượt làm không thuộc người dùng")
     void test_detail_004() throws Exception {
         authenticate("ROLE_TEACHER");
         when(practice.detail("owner", "other")).thenThrow(new NotFoundException("Không tìm thấy"));
@@ -110,7 +112,7 @@ class PracticeControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi payload nộp bài không phải JSON hợp lệ")
+    @DisplayName("trả về 400 và không gọi usecase khi payload nộp bài không phải JSON hợp lệ")
     void test_submit_005() throws Exception {
         authenticate("ROLE_TEACHER");
         mvc.perform(
@@ -123,7 +125,8 @@ class PracticeControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 khi xử lý lại đáp án và điểm hoàn tất")
+    @DisplayName(
+            "trả về 200 và gọi retry xử lý lại đáp án, điểm khi xử lý lại đáp án và điểm hoàn tất")
     void test_retry_006() throws Exception {
         authenticate("ROLE_TEACHER");
         mvc.perform(
@@ -134,7 +137,7 @@ class PracticeControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 danh sách có phân trang khi teacher xem lịch sử")
+    @DisplayName("trả về 200 và danh sách lịch sử phân trang rỗng khi teacher xem lịch sử")
     void test_history_007() throws Exception {
         authenticate("ROLE_TEACHER");
         when(practice.history("owner", null, 0)).thenReturn(new Page<>(List.of(), 0, 0, 20));
@@ -144,7 +147,8 @@ class PracticeControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 503 với ID bài đã lưu khi submit không tạo được đầy đủ đáp án")
+    @DisplayName(
+            "trả về 503 và ID bài đã lưu, mã AI_TIMEOUT khi submit không tạo được đầy đủ đáp án")
     void test_submit_008() throws Exception {
         authenticate("ROLE_TEACHER");
         when(practice.submit(eq("owner"), eq("exam"), any()))

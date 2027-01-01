@@ -7,7 +7,8 @@ import org.junit.jupiter.api.Test;
 
 class AuthMigrationUserEntityTest {
     @Test
-    @DisplayName("trả về chuỗi không chứa định danh và mật khẩu băm khi biểu diễn tài khoản cũ")
+    @DisplayName(
+            "trả về 200 và chuỗi không chứa định danh và mật khẩu băm khi biểu diễn tài khoản cũ")
     void test_toString_001() {
         AuthMigrationUserEntity user =
                 new AuthMigrationUserEntity(

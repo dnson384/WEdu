@@ -17,7 +17,7 @@ class AIImageServiceTest {
     private final AIImageService images = new AIImageService(s3, "test-bucket");
 
     @Test
-    @DisplayName("trả về data URL PNG khi đọc ảnh hợp lệ từ S3")
+    @DisplayName("trả về 200 và data URL PNG khi đọc ảnh hợp lệ từ S3")
     void test_dataUrl_001() {
         byte[] png =
                 Base64.getDecoder()
@@ -32,7 +32,7 @@ class AIImageServiceTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi key ảnh là URL bên ngoài hoặc vượt thư mục")
+    @DisplayName("trả về 400 và BadRequestException khi key ảnh là URL bên ngoài hoặc vượt thư mục")
     void test_dataUrl_002() {
         for (String key :
                 java.util.List.of(
@@ -42,7 +42,7 @@ class AIImageServiceTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi object không phải ảnh hoặc vượt dung lượng")
+    @DisplayName("trả về 400 và BadRequestException khi object không phải ảnh hoặc vượt dung lượng")
     void test_dataUrl_003() {
         when(s3.getObject(any(GetObjectRequest.class)))
                 .thenReturn(

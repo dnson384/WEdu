@@ -55,7 +55,8 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về không có lượt làm khi ID không thuộc owner và query giữ owner filter")
+    @DisplayName(
+            "trả về 200 và không có lượt làm khi ID không thuộc owner và query giữ owner filter")
     void test_findAttempt_001() {
         assertThat(repo.findAttempt("owner", "attempt")).isNull();
         ArgumentCaptor<Query> query = ArgumentCaptor.forClass(Query.class);
@@ -66,7 +67,7 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi đáp án dùng chung đã tồn tại")
+    @DisplayName("trả về 200 và không có ngoại lệ khi đáp án dùng chung đã tồn tại")
     void test_ensureAnswer_002() {
         when(mongo.insert(any(QuestionAnswerDocument.class)))
                 .thenThrow(new DuplicateKeyException("exists"));
@@ -75,7 +76,8 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về false khi sửa đáp án bị xung đột updatedAt và giữ điều kiện chưa duyệt")
+    @DisplayName(
+            "trả về 200 và false khi sửa đáp án bị xung đột updatedAt và giữ điều kiện chưa duyệt")
     void test_reviseAnswer_003() {
         when(mongo.updateFirst(
                         any(Query.class), any(Update.class), eq(QuestionAnswerDocument.class)))
@@ -93,7 +95,7 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về query không lấy bài chính thức khi worker claim bài cần chấm")
+    @DisplayName("trả về 200 và query không lấy bài chính thức khi worker claim bài cần chấm")
     void test_claimAttempt_004() {
         repo.claimAttempt(Instant.EPOCH);
         ArgumentCaptor<Query> q = ArgumentCaptor.forClass(Query.class);
@@ -106,7 +108,7 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về kết quả cập nhật khi chấm lại")
+    @DisplayName("trả về 200 và kết quả cập nhật khi chấm lại")
     void test_finishAttempt_005() {
         ExamAttemptDocument doc = new ExamAttemptDocument();
         doc.setId("attempt");
@@ -133,7 +135,7 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về trạng thái unknown khi lease AI hết hạn mà không xếp hàng gọi lại")
+    @DisplayName("trả về 200 và trạng thái unknown khi lease AI hết hạn mà không xếp hàng gọi lại")
     void test_expireAnswerClaims_006() {
         repo.expireAnswerClaims(Instant.EPOCH);
         ArgumentCaptor<Update> update = ArgumentCaptor.forClass(Update.class);
@@ -146,7 +148,7 @@ class PracticeRepositoryImplTest {
 
     @Test
     @DisplayName(
-            "trả về snapshot và kết quả không đổi khi Mongo chuyển document sang BSON rồi đọc lại")
+            "trả về 200 và snapshot và kết quả không đổi khi Mongo chuyển document sang BSON rồi đọc lại")
     void test_insertAttempt_007() {
         org.springframework.data.mongodb.core.convert.MongoCustomConversions conversions =
                 org.springframework.data.mongodb.core.convert.MongoCustomConversions.create(
@@ -215,7 +217,7 @@ class PracticeRepositoryImplTest {
 
     @Test
     @DisplayName(
-            "trả về query chỉ hiển thị đáp án đã có nội dung và sẵn sàng khi moderator xem hàng chờ")
+            "trả về 200 và query chỉ hiển thị đáp án đã có nội dung và sẵn sàng khi moderator xem hàng chờ")
     void test_listAnswers_008() {
         when(mongo.find(any(Query.class), eq(QuestionAnswerDocument.class))).thenReturn(List.of());
         repo.listAnswers(0);
@@ -227,7 +229,7 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về query claim đúng câu và phiên bản khi xử lý đáp án của bài nộp")
+    @DisplayName("trả về 200 và query claim đúng câu và phiên bản khi xử lý đáp án của bài nộp")
     void test_claimAnswer_009() {
         repo.claimAnswer("q", Instant.EPOCH);
         ArgumentCaptor<Query> q = ArgumentCaptor.forClass(Query.class);
@@ -240,7 +242,8 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về query có owner và điều kiện khóa khi claim bài nộp để tránh xử lý trùng")
+    @DisplayName(
+            "trả về 200 và query có owner và điều kiện khóa khi claim bài nộp để tránh xử lý trùng")
     void test_claimSubmission_010() {
         repo.claimSubmission("owner", "attempt", Instant.EPOCH);
         ArgumentCaptor<Query> q = ArgumentCaptor.forClass(Query.class);
@@ -252,7 +255,7 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về bản ghi chưa có trạng thái chờ duyệt khi tạo placeholder đáp án")
+    @DisplayName("trả về 200 và bản ghi chưa có trạng thái chờ duyệt khi tạo placeholder đáp án")
     void test_ensureAnswer_011() {
         repo.ensureAnswer(PracticeFixtures.questions().get(0));
         ArgumentCaptor<QuestionAnswerDocument> doc =
@@ -266,7 +269,7 @@ class PracticeRepositoryImplTest {
 
     @Test
     @DisplayName(
-            "trả về query không reset đáp án đang chạy hoặc đã có nội dung khi người dùng yêu cầu thử lại")
+            "trả về 200 và query không reset đáp án đang chạy hoặc đã có nội dung khi người dùng yêu cầu thử lại")
     void test_retryAnswer_012() {
         repo.retryAnswer("q");
         ArgumentCaptor<Query> q = ArgumentCaptor.forClass(Query.class);
@@ -277,7 +280,7 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lưu thành công khi token claim còn hiệu lực và Mongo khớp bài")
+    @DisplayName("trả về 200 và lưu thành công khi token claim còn hiệu lực và Mongo khớp bài")
     void test_saveShortAnswerEvaluations_013() {
         when(mongo.updateFirst(any(Query.class), any(Update.class), eq(ExamAttemptDocument.class)))
                 .thenReturn(UpdateResult.acknowledged(1, 1L, null));
@@ -294,7 +297,7 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về không lưu khi claim đã hết hạn hoặc token không còn khớp")
+    @DisplayName("trả về 200 và không lưu khi claim đã hết hạn hoặc token không còn khớp")
     void test_saveShortAnswerEvaluations_014() {
         when(mongo.updateFirst(any(Query.class), any(Update.class), eq(ExamAttemptDocument.class)))
                 .thenReturn(UpdateResult.acknowledged(0, 0L, null));
@@ -305,7 +308,7 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lease đủ thời gian chấm AI khi worker claim bài")
+    @DisplayName("trả về 200 và lease đủ thời gian chấm AI khi worker claim bài")
     void test_claimAttempt_015() {
         repo.claimAttempt(Instant.EPOCH);
         ArgumentCaptor<Update> update = ArgumentCaptor.forClass(Update.class);
@@ -317,7 +320,7 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về thành công khi duyệt đáp án và lưu yêu cầu chấm lại")
+    @DisplayName("trả về 200 và thành công khi duyệt đáp án và lưu yêu cầu chấm lại")
     void test_reviseAnswer_016() {
         when(mongo.updateFirst(
                         any(Query.class), any(Update.class), eq(QuestionAnswerDocument.class)))
@@ -340,7 +343,7 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về không ghi kết quả khi đáp án thay đổi trong lúc chấm")
+    @DisplayName("trả về 200 và không ghi kết quả khi đáp án thay đổi trong lúc chấm")
     void test_finishAttempt_017() {
         ExamAttemptDocument doc = new ExamAttemptDocument();
         doc.setNeedsRegrade(true);
@@ -367,7 +370,7 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về thành công khi đánh dấu chấm lại các bài chứa câu hỏi vừa duyệt")
+    @DisplayName("trả về 200 và thành công khi đánh dấu chấm lại các bài chứa câu hỏi vừa duyệt")
     void test_scheduleRegrade_018() {
         QuestionAnswerDocument answer = new QuestionAnswerDocument();
         answer.setId("mc");
@@ -393,7 +396,7 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về false khi không có đáp án cần chấm lại")
+    @DisplayName("trả về 200 và false khi không có đáp án cần chấm lại")
     void test_scheduleRegrade_019() {
         assertThat(repo.scheduleRegrade()).isFalse();
         verify(mongo, never())
@@ -401,7 +404,7 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về kết quả cũ khi chấm lại thất bại")
+    @DisplayName("trả về 200 và kết quả cũ khi chấm lại thất bại")
     void test_finishAttempt_020() {
         ExamAttemptDocument doc = new ExamAttemptDocument();
         doc.setResult(new Result("PROVISIONAL", BigDecimal.ONE, List.of(), Instant.EPOCH));
@@ -426,7 +429,7 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi khởi tạo khi dữ liệu practice cũ chưa được reset")
+    @DisplayName("trả về 500 và lỗi khởi tạo khi dữ liệu practice cũ chưa được reset")
     void test_constructor_021() {
         when(mongo.exists(any(Query.class), eq(QuestionAnswerDocument.class))).thenReturn(true);
         assertThatThrownBy(() -> new PracticeRepositoryImpl(mongo, "deepseek-flash"))
@@ -435,7 +438,7 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi khởi tạo khi dữ liệu kết quả tách riêng chưa được gộp")
+    @DisplayName("trả về 500 và lỗi khởi tạo khi dữ liệu kết quả tách riêng chưa được gộp")
     void test_constructor_022() {
         when(mongo.exists(any(Query.class), eq(ExamAttemptDocument.class))).thenReturn(false, true);
 
@@ -445,7 +448,7 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về kết quả nhúng trong bài làm khi chủ sở hữu xem chi tiết")
+    @DisplayName("trả về 200 và kết quả nhúng trong bài làm khi chủ sở hữu xem chi tiết")
     void test_findAttempt_023() {
         Result result = new Result("OFFICIAL", BigDecimal.TEN, List.of(), Instant.EPOCH);
         ExamAttemptDocument doc = new ExamAttemptDocument();
@@ -457,7 +460,7 @@ class PracticeRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lease 360 giây khi claim đáp án để đủ thời gian chờ batch AI")
+    @DisplayName("trả về 200 và lease 360 giây khi claim đáp án để đủ thời gian chờ batch AI")
     void test_claimAnswer_024() {
         repo.claimAnswer("q", Instant.EPOCH);
         ArgumentCaptor<Update> update = ArgumentCaptor.forClass(Update.class);

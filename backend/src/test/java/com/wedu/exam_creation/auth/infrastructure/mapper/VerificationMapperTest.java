@@ -14,7 +14,8 @@ class VerificationMapperTest {
     private final VerificationMapper mapper = Mappers.getMapper(VerificationMapper.class);
 
     @Test
-    @DisplayName("trả về entity giữ hash OTP, lượt thử và hạn phiên khi đọc phiên đăng ký LOCAL")
+    @DisplayName(
+            "trả về 200 và entity giữ hash OTP, lượt thử và hạn phiên khi đọc phiên đăng ký LOCAL")
     void test_toEntity_001() {
         VerificationDocument document = new VerificationDocument();
         document.setId("session-digest");
@@ -37,13 +38,14 @@ class VerificationMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi thiếu document của phiên xác thực")
+    @DisplayName("trả về 200 và null khi thiếu document của phiên xác thực")
     void test_toEntity_002() {
         assertThat(mapper.toEntity(null)).isNull();
     }
 
     @Test
-    @DisplayName("trả về document giữ ràng buộc trình duyệt và định danh Google khi ghi handoff")
+    @DisplayName(
+            "trả về 200 và document giữ ràng buộc trình duyệt và định danh Google khi ghi handoff")
     void test_toDocument_003() {
         VerificationEntity identity = new VerificationEntity();
         identity.setId("session-digest");
@@ -62,7 +64,7 @@ class VerificationMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi thiếu entity của phiên xác thực")
+    @DisplayName("trả về 200 và null khi thiếu entity của phiên xác thực")
     void test_toDocument_004() {
         assertThat(mapper.toDocument(null)).isNull();
     }

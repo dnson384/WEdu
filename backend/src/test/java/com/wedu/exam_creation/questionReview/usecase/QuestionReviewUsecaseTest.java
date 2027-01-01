@@ -25,7 +25,7 @@ class QuestionReviewUsecaseTest {
     private final QuestionReviewUsecase usecase = new QuestionReviewUsecase(repo, mapper);
 
     @Test
-    @DisplayName("trả về không có ngoại lệ và tăng lượt một lần khi thêm bản sinh lại")
+    @DisplayName("trả về 200 và không có ngoại lệ và tăng lượt một lần khi thêm bản sinh lại")
     void test_saveCandidate_001() {
         QuestionReviewEntity review = QuestionReviewEntity.builder().id("id").build();
         when(repo.findByIds(List.of("id"))).thenReturn(List.of(review));
@@ -49,7 +49,8 @@ class QuestionReviewUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ và giữ lượt cùng lịch sử khi sửa bản sinh lại mới nhất")
+    @DisplayName(
+            "trả về 200 và không có ngoại lệ và giữ lượt cùng lịch sử khi sửa bản sinh lại mới nhất")
     void test_saveCandidate_002() {
         RegeneratedQuestionEntity first = RegeneratedQuestionEntity.builder().id("earlier").build();
         RegeneratedQuestionEntity latest = new RegeneratedQuestionEntity();
@@ -85,7 +86,7 @@ class QuestionReviewUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về trạng thái mặc định khi review legacy chưa có bản sinh lại")
+    @DisplayName("trả về 200 và trạng thái mặc định khi review legacy chưa có bản sinh lại")
     void test_states_003() {
         when(repo.findByIds(List.of("id")))
                 .thenReturn(List.of(QuestionReviewEntity.builder().id("id").build()));
@@ -97,7 +98,8 @@ class QuestionReviewUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException khi đã sinh lại bốn lần hoặc revision gửi lên đã cũ")
+    @DisplayName(
+            "trả về 409 và ConflictException khi đã sinh lại bốn lần hoặc revision gửi lên đã cũ")
     void test_saveCandidate_004() {
         QuestionReviewEntity review =
                 QuestionReviewEntity.builder().id("id").revision(4).regenerationCount(4).build();
@@ -112,7 +114,7 @@ class QuestionReviewUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException khi cập nhật có điều kiện không khớp review")
+    @DisplayName("trả về 409 và ConflictException khi cập nhật có điều kiện không khớp review")
     void test_saveCandidate_005() {
         QuestionDTO candidate = new QuestionDTO();
         when(mapper.toSnapshot(candidate)).thenReturn(new RegeneratedQuestionEntity());
@@ -125,7 +127,7 @@ class QuestionReviewUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException khi thao tác xóa không khớp revision")
+    @DisplayName("trả về 409 và ConflictException khi thao tác xóa không khớp revision")
     void test_delete_006() {
         assertThatThrownBy(() -> usecase.delete("id", 0)).isInstanceOf(ConflictException.class);
         InOrder order = inOrder(repo);
@@ -134,7 +136,7 @@ class QuestionReviewUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi tạo review rỗng cho các ID câu hỏi đã lưu")
+    @DisplayName("trả về 200 và không có ngoại lệ khi tạo review rỗng cho các ID câu hỏi đã lưu")
     void test_createForQuestions_007() {
         usecase.createForQuestions(List.of("a", "b"));
 
@@ -146,7 +148,8 @@ class QuestionReviewUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về revision, số lượt và DTO mới nhất khi đọc review có nhiều bản sinh lại")
+    @DisplayName(
+            "trả về 200 và revision, số lượt và DTO mới nhất khi đọc review có nhiều bản sinh lại")
     void test_states_008() {
         RegeneratedQuestionEntity first = RegeneratedQuestionEntity.builder().id("earlier").build();
         RegeneratedQuestionEntity latest = RegeneratedQuestionEntity.builder().id("latest").build();
@@ -168,7 +171,7 @@ class QuestionReviewUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException khi yêu cầu sửa bản sinh lại nhưng lịch sử trống")
+    @DisplayName("trả về 409 và ConflictException khi yêu cầu sửa bản sinh lại nhưng lịch sử trống")
     void test_saveCandidate_009() {
         QuestionDTO candidate = new QuestionDTO();
         when(repo.findByIds(List.of("id")))
@@ -181,7 +184,7 @@ class QuestionReviewUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi xóa review khớp revision")
+    @DisplayName("trả về 200 và không có ngoại lệ khi xóa review khớp revision")
     void test_delete_010() {
         when(repo.delete("id", 2)).thenReturn(true);
 

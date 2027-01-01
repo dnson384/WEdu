@@ -58,19 +58,19 @@ class AnswerReviewUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về đáp án với câu hỏi hiển thị khi tìm thấy đáp án")
+    @DisplayName("trả về 200 và đáp án với câu hỏi hiển thị khi tìm thấy đáp án")
     void test_detail_001() {
         assertThat(review.detail(answer.getId()).answer()).isEqualTo(answer.getAnswer());
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi đáp án không tồn tại")
+    @DisplayName("trả về 404 và NotFoundException khi đáp án không tồn tại")
     void test_detail_002() {
         assertThatThrownBy(() -> review.detail("missing")).isInstanceOf(NotFoundException.class);
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi sửa đáp án hợp lệ đúng updatedAt")
+    @DisplayName("trả về 200 và không có ngoại lệ khi sửa đáp án hợp lệ đúng updatedAt")
     void test_edit_003() {
         when(repo.reviseAnswer(
                         eq(answer.getId()),
@@ -84,7 +84,7 @@ class AnswerReviewUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException khi updatedAt cũ hoặc đáp án đã duyệt")
+    @DisplayName("trả về 409 và ConflictException khi updatedAt cũ hoặc đáp án đã duyệt")
     void test_edit_004() {
         assertThatThrownBy(
                         () ->
@@ -97,7 +97,7 @@ class AnswerReviewUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi duyệt đáp án đã lưu hợp lệ")
+    @DisplayName("trả về 200 và không có ngoại lệ khi duyệt đáp án đã lưu hợp lệ")
     void test_approve_005() {
         when(repo.reviseAnswer(
                         eq(answer.getId()),
@@ -111,7 +111,7 @@ class AnswerReviewUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi duyệt câu chưa có đáp án")
+    @DisplayName("trả về 400 và BadRequestException khi duyệt câu chưa có đáp án")
     void test_approve_006() {
         answer.setAnswer(null);
         assertThatThrownBy(() -> review.approve(answer.getId(), Instant.EPOCH, "moderator"))
@@ -119,7 +119,7 @@ class AnswerReviewUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi moderator đánh dấu cần xử lý")
+    @DisplayName("trả về 200 và không có ngoại lệ khi moderator đánh dấu cần xử lý")
     void test_needsAttention_007() {
         when(repo.reviseAnswer(
                         eq(answer.getId()),
@@ -133,7 +133,7 @@ class AnswerReviewUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách đáp án có phân trang khi moderator đọc hàng chờ")
+    @DisplayName("trả về 200 và danh sách đáp án có phân trang khi moderator đọc hàng chờ")
     void test_list_008() {
         when(repo.listAnswers(0)).thenReturn(List.of(answer));
         when(repo.countAnswers()).thenReturn(1L);
@@ -141,7 +141,8 @@ class AnswerReviewUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException và dọn ảnh mới khi updatedAt thay đổi sau lúc tải ảnh")
+    @DisplayName(
+            "trả về 409 và ConflictException và dọn ảnh mới khi updatedAt thay đổi sau lúc tải ảnh")
     void test_edit_009() {
         doAnswer(
                         call -> {
@@ -163,7 +164,7 @@ class AnswerReviewUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException trước tải ảnh khi đáp án đã duyệt")
+    @DisplayName("trả về 409 và ConflictException trước tải ảnh khi đáp án đã duyệt")
     void test_edit_010() {
         answer.setStatus("APPROVED");
         assertThatThrownBy(
@@ -178,7 +179,7 @@ class AnswerReviewUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi lưu và giữ ảnh khi Mongo không xác định được kết quả ghi")
+    @DisplayName("trả về 500 và lỗi lưu và giữ ảnh khi Mongo không xác định được kết quả ghi")
     void test_edit_011() {
         when(repo.reviseAnswer(
                         eq(answer.getId()),

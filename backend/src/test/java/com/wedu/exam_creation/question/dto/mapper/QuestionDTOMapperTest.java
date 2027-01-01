@@ -31,19 +31,20 @@ class QuestionDTOMapperTest {
 
     @Test
     @DisplayName(
-            "trả về nội dung domain giữ nguyên placeholder, công thức và S3 key khi DTO có biến")
+            "trả về 200 và nội dung domain giữ nguyên placeholder, công thức và S3 key khi DTO có biến")
     void test_contentDTOToEntity_001() {
         assertThat(mapper.contentDTOToEntity(content)).isEqualTo(mappedContent);
     }
 
     @Test
-    @DisplayName("trả về null khi DTO nội dung nguồn không tồn tại")
+    @DisplayName("trả về 200 và null khi DTO nội dung nguồn không tồn tại")
     void test_contentDTOToEntity_002() {
         assertThat(mapper.contentDTOToEntity(null)).isNull();
     }
 
     @Test
-    @DisplayName("trả về DTO có trường kế thừa và thời điểm cập nhật khi ánh xạ câu chờ duyệt")
+    @DisplayName(
+            "trả về 200 và DTO có trường kế thừa và thời điểm cập nhật khi ánh xạ câu chờ duyệt")
     void test_entityToPendingDTO_003() {
         PendingQuestionDTO result = mapper.entityToPendingDTO(entity());
 
@@ -57,7 +58,7 @@ class QuestionDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về entity có metadata và phương án khi ánh xạ câu mới")
+    @DisplayName("trả về 200 và entity có metadata và phương án khi ánh xạ câu mới")
     void test_newQuestionDTOToEntity_004() {
         NewQuestionDTO source =
                 NewQuestionDTO.builder()
@@ -78,7 +79,7 @@ class QuestionDTOMapperTest {
     }
 
     @Test
-    @DisplayName("trả về DTO giữ metadata và nội dung khi ánh xạ entity vào đề")
+    @DisplayName("trả về 200 và DTO giữ metadata và nội dung khi ánh xạ entity vào đề")
     void test_entityToCommonDTO_005() {
         QuestionDTO expected =
                 QuestionDTO.builder()

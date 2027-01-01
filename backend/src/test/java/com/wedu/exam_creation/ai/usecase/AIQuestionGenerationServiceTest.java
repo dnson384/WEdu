@@ -59,7 +59,7 @@ class AIQuestionGenerationServiceTest {
 
     @Test
     @DisplayName(
-            "trả về lỗi đọc JSON câu hỏi và vẫn ghi usage khi nội dung do AI trả về sai định dạng")
+            "trả về 500 và lỗi đọc JSON câu hỏi và vẫn ghi usage khi nội dung do AI trả về sai định dạng")
     void test_generateQuestions_001() {
         server.expect(requestTo("https://provider.invalid/chat/completions"))
                 .andRespond(
@@ -79,7 +79,7 @@ class AIQuestionGenerationServiceTest {
     }
 
     @Test
-    @DisplayName("trả về AiAccessException khi hết ngân sách và chưa gọi DeepSeek")
+    @DisplayName("trả về 429 và AiAccessException khi hết ngân sách và chưa gọi DeepSeek")
     void test_generateQuestions_002() {
         when(usage.begin(anyString()))
                 .thenThrow(new AiAccessException("AI_BUDGET_EXCEEDED", 429, "limit"));
@@ -91,7 +91,7 @@ class AIQuestionGenerationServiceTest {
 
     @Test
     @DisplayName(
-            "trả về AIGenerationException và ghi nhận một lần gọi thất bại khi DeepSeek trả lỗi")
+            "trả về 500 và AIGenerationException và ghi nhận một lần gọi thất bại khi DeepSeek trả lỗi")
     void test_generateQuestions_003() {
         server.expect(requestTo("https://provider.invalid/chat/completions"))
                 .andRespond(withServerError());
@@ -102,7 +102,7 @@ class AIQuestionGenerationServiceTest {
     }
 
     @Test
-    @DisplayName("trả về null khi danh sách yêu cầu trống và chưa ghi usage")
+    @DisplayName("trả về 200 và null khi danh sách yêu cầu trống và chưa ghi usage")
     void test_generateQuestions_004() throws Exception {
         assertThat(service.generateQuestions(List.of())).isNull();
         verifyNoInteractions(usage);
@@ -110,7 +110,8 @@ class AIQuestionGenerationServiceTest {
     }
 
     @Test
-    @DisplayName("trả về câu hỏi đã giải mã và ghi nhận usage khi DeepSeek trả phản hồi hợp lệ")
+    @DisplayName(
+            "trả về 200 và câu hỏi đã giải mã và ghi nhận usage khi DeepSeek trả phản hồi hợp lệ")
     void test_generateQuestions_005() throws JsonProcessingException {
         server.expect(requestTo("https://provider.invalid/chat/completions"))
                 .andExpect(
@@ -147,7 +148,7 @@ class AIQuestionGenerationServiceTest {
 
     @Test
     @DisplayName(
-            "trả về AIGenerationException và ghi usage chưa xác định khi toàn bộ phản hồi DeepSeek sai định dạng")
+            "trả về 500 và AIGenerationException và ghi usage chưa xác định khi toàn bộ phản hồi DeepSeek sai định dạng")
     void test_generateQuestions_006() {
         server.expect(requestTo("https://provider.invalid/chat/completions"))
                 .andRespond(withSuccess("invalid-json", MediaType.APPLICATION_JSON));

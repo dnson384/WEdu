@@ -13,7 +13,8 @@ class JacksonConfigTest {
     private final ObjectMapper mapper = new JacksonConfig().objectMapper();
 
     @Test
-    @DisplayName("trả về danh sách câu hỏi có mã chương và mã bài khi đọc phản hồi JSON hợp lệ")
+    @DisplayName(
+            "trả về 200 và danh sách câu hỏi có mã chương và mã bài khi đọc phản hồi JSON hợp lệ")
     void test_objectMapper_001() throws JsonProcessingException {
         String response =
                 """
@@ -33,7 +34,7 @@ class JacksonConfigTest {
     }
 
     @Test
-    @DisplayName("trả về JsonProcessingException khi mapper đọc JSON bị cắt giữa chừng")
+    @DisplayName("trả về 400 và JsonProcessingException khi mapper đọc JSON bị cắt giữa chừng")
     void test_objectMapper_002() {
         assertThatThrownBy(
                         () ->

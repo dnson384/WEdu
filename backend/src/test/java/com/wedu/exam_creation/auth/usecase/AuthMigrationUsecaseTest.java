@@ -26,7 +26,8 @@ class AuthMigrationUsecaseTest {
 
     @SuppressWarnings("unchecked")
     @Test
-    @DisplayName("trả về email chuẩn hóa và MIXED sau preflight khi LOCAL đã liên kết hợp lệ")
+    @DisplayName(
+            "trả về 200 và email chuẩn hóa và MIXED sau preflight khi LOCAL đã liên kết hợp lệ")
     void test_migrate_001() {
         AuthMigrationUserEntity legacy =
                 user("teacher", " Teacher@Example.COM ", "sub", "LOCAL", "bcrypt-hash");
@@ -47,7 +48,7 @@ class AuthMigrationUsecaseTest {
     @SuppressWarnings("unchecked")
     @Test
     @DisplayName(
-            "trả về loginMethod giữ nguyên khi LOCAL chưa liên kết hoặc GOOGLE không có mật khẩu")
+            "trả về 200 và loginMethod giữ nguyên khi LOCAL chưa liên kết hoặc GOOGLE không có mật khẩu")
     void test_migrate_002() {
         when(repository.findUsers())
                 .thenReturn(
@@ -64,7 +65,7 @@ class AuthMigrationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi trước mọi thao tác ghi khi email chuẩn hóa bị trùng")
+    @DisplayName("trả về 500 và lỗi trước mọi thao tác ghi khi email chuẩn hóa bị trùng")
     void test_migrate_003() {
         when(repository.findUsers())
                 .thenReturn(
@@ -77,7 +78,7 @@ class AuthMigrationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi trước mọi thao tác ghi khi Google subject bị trùng")
+    @DisplayName("trả về 500 và lỗi trước mọi thao tác ghi khi Google subject bị trùng")
     void test_migrate_004() {
         when(repository.findUsers())
                 .thenReturn(
@@ -91,7 +92,7 @@ class AuthMigrationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi trước mọi thao tác ghi khi Google subject trống")
+    @DisplayName("trả về 500 và lỗi trước mọi thao tác ghi khi Google subject trống")
     void test_migrate_005() {
         when(repository.findUsers())
                 .thenReturn(List.of(user("a", "a@example.com", " ", "GOOGLE", "")));
@@ -110,7 +111,7 @@ class AuthMigrationUsecaseTest {
 
     @ParameterizedTest
     @MethodSource("inconsistentCredentials")
-    @DisplayName("trả về lỗi trước mọi thao tác ghi khi credential liên kết không nhất quán")
+    @DisplayName("trả về 500 và lỗi trước mọi thao tác ghi khi credential liên kết không nhất quán")
     void test_migrate_006(AuthMigrationUserEntity user) {
         when(repository.findUsers()).thenReturn(List.of(user));
         assertThatThrownBy(migration::migrate)
@@ -128,7 +129,7 @@ class AuthMigrationUsecaseTest {
 
     @ParameterizedTest
     @MethodSource("missingIdentity")
-    @DisplayName("trả về lỗi trước mọi thao tác ghi khi user thiếu ID hoặc email")
+    @DisplayName("trả về 500 và lỗi trước mọi thao tác ghi khi user thiếu ID hoặc email")
     void test_migrate_007(AuthMigrationUserEntity user) {
         when(repository.findUsers()).thenReturn(List.of(user));
         assertThatThrownBy(migration::migrate).hasMessageContaining("missing ID/email");
@@ -137,7 +138,7 @@ class AuthMigrationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về không tạo tài khoản khi database rỗng")
+    @DisplayName("trả về 200 và không tạo tài khoản khi database rỗng")
     void test_migrate_008() {
         when(repository.findUsers()).thenReturn(List.of());
         assertThat(migration.migrate()).isZero();
@@ -145,7 +146,7 @@ class AuthMigrationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi và không cập nhật user khi xóa index thất bại")
+    @DisplayName("trả về 500 và lỗi và không cập nhật user khi xóa index thất bại")
     void test_migrate_009() {
         when(repository.findUsers())
                 .thenReturn(List.of(user("a", "a@example.com", null, "LOCAL", "hash")));
@@ -157,7 +158,7 @@ class AuthMigrationUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về dữ liệu chuẩn hóa giữ nguyên khi migration chạy lại")
+    @DisplayName("trả về 200 và dữ liệu chuẩn hóa giữ nguyên khi migration chạy lại")
     void test_migrate_010() {
         List<AuthMigrationUserEntity> state =
                 new ArrayList<>(List.of(user("a", " A@Example.COM ", "sub", "LOCAL", "hash")));

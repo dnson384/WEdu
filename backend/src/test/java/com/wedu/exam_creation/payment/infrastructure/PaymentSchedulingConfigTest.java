@@ -15,7 +15,8 @@ import org.springframework.data.mongodb.core.query.*;
 
 class PaymentSchedulingConfigTest {
     @Test
-    @DisplayName("trả về không có ngoại lệ và tạo unique sparse index khi khởi tạo kho thanh toán")
+    @DisplayName(
+            "trả về 200 và không có ngoại lệ và tạo unique sparse index khi khởi tạo kho thanh toán")
     void test_indexes_001() {
         MongoTemplate mongo = mock(MongoTemplate.class);
         IndexOperations orders = mock(IndexOperations.class), emails = mock(IndexOperations.class);

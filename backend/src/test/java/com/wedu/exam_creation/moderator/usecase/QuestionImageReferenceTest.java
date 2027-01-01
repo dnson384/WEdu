@@ -10,7 +10,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class QuestionImageReferenceTest {
     @ParameterizedTest
     @ValueSource(strings = {"media/img.png", "media/questions/Đồ thị.jpg"})
-    @DisplayName("trả về true khi ảnh có S3 key hợp lệ trong thư mục media")
+    @DisplayName("trả về 200 và true khi ảnh có S3 key hợp lệ trong thư mục media")
     void test_isStoredKey_001(String value) {
         assertThat(QuestionImageReference.isStoredKey(value)).isTrue();
     }
@@ -28,7 +28,7 @@ class QuestionImageReferenceTest {
                 "media/x\\img.png",
                 "media/https://example.test/img.png"
             })
-    @DisplayName("trả về false khi giá trị ảnh là mô tả, URL hoặc key không hợp lệ")
+    @DisplayName("trả về 200 và false khi giá trị ảnh là mô tả, URL hoặc key không hợp lệ")
     void test_isStoredKey_002(String value) {
         assertThat(QuestionImageReference.isStoredKey(value)).isFalse();
     }

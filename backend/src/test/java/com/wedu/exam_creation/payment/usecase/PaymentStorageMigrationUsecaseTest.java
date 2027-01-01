@@ -12,7 +12,7 @@ import org.springframework.transaction.support.SimpleTransactionStatus;
 
 class PaymentStorageMigrationUsecaseTest {
     @Test
-    @DisplayName("trả về lỗi gốc và rollback khi sao chép một đơn thất bại")
+    @DisplayName("trả về 500 và lỗi gốc và rollback khi sao chép một đơn thất bại")
     void test_migrate_001() {
         String id = "a".repeat(64);
         IPaymentStorageMigrationRepository storage = mock(IPaymentStorageMigrationRepository.class);
@@ -35,7 +35,7 @@ class PaymentStorageMigrationUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về số đơn đã di trú khi ghi thành công rồi kiểm tra schema trước khi dọn index")
+            "trả về 200 và số đơn đã di trú khi ghi thành công rồi kiểm tra schema trước khi dọn index")
     void test_migrate_002() {
         IPaymentStorageMigrationRepository storage = mock(IPaymentStorageMigrationRepository.class);
         PlatformTransactionManager manager = mock(PlatformTransactionManager.class);

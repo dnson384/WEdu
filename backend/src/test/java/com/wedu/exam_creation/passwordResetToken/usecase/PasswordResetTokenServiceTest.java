@@ -13,7 +13,7 @@ class PasswordResetTokenServiceTest {
     private final PasswordResetTokenService service = new PasswordResetTokenService(usecase);
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi chuyển đúng email yêu cầu sang use case")
+    @DisplayName("trả về 200 và không có ngoại lệ khi chuyển đúng email yêu cầu sang use case")
     void test_requestReset_001() {
         service.requestReset("teacher@example.test");
 
@@ -21,7 +21,7 @@ class PasswordResetTokenServiceTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException gốc khi use case không tìm thấy tài khoản")
+    @DisplayName("trả về 404 và NotFoundException gốc khi use case không tìm thấy tài khoản")
     void test_requestReset_002() {
         String email = "teacher@example.test";
         NotFoundException failure = new NotFoundException("Tài khoản không tồn tại");
@@ -31,7 +31,7 @@ class PasswordResetTokenServiceTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi truyền token và hai mật khẩu đúng thứ tự")
+    @DisplayName("trả về 200 và không có ngoại lệ khi truyền token và hai mật khẩu đúng thứ tự")
     void test_resetPassword_003() {
         service.resetPassword("token", "password", "confirmation");
 
@@ -39,7 +39,7 @@ class PasswordResetTokenServiceTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException gốc khi use case từ chối token")
+    @DisplayName("trả về 400 và BadRequestException gốc khi use case từ chối token")
     void test_resetPassword_004() {
         BadRequestException failure = new BadRequestException("Token không hợp lệ");
         doThrow(failure).when(usecase).resetPassword("token", "password", "password");

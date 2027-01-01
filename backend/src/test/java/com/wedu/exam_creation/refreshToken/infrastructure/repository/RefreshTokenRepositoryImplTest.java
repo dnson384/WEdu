@@ -29,7 +29,7 @@ class RefreshTokenRepositoryImplTest {
 
     @ParameterizedTest
     @CsvSource({"stored-id,true", ",false"})
-    @DisplayName("trả về kết quả theo ID document đã lưu khi ghi metadata token")
+    @DisplayName("trả về 200 và kết quả theo ID document đã lưu khi ghi metadata token")
     void test_save_001(String savedId, boolean expected) {
         RefreshTokenEntity entity = new RefreshTokenEntity();
         RefreshTokenDocument input = new RefreshTokenDocument();
@@ -43,7 +43,7 @@ class RefreshTokenRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi truy cập dữ liệu gốc khi MongoDB không lưu được token")
+    @DisplayName("trả về 500 và lỗi truy cập dữ liệu gốc khi MongoDB không lưu được token")
     void test_save_002() {
         RefreshTokenEntity entity = new RefreshTokenEntity();
         RefreshTokenDocument document = new RefreshTokenDocument();
@@ -56,7 +56,7 @@ class RefreshTokenRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về entity đã ánh xạ khi truy vấn khớp cả JTI lẫn user ID")
+    @DisplayName("trả về 200 và entity đã ánh xạ khi truy vấn khớp cả JTI lẫn user ID")
     void test_getRefreshTokenByJti_003() {
         RefreshTokenDocument document = new RefreshTokenDocument();
         RefreshTokenEntity entity = new RefreshTokenEntity();
@@ -73,7 +73,7 @@ class RefreshTokenRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về null khi MongoDB không tìm thấy cặp JTI và user ID")
+    @DisplayName("trả về 200 và null khi MongoDB không tìm thấy cặp JTI và user ID")
     void test_getRefreshTokenByJti_004() {
         when(mongo.findOne(any(Query.class), eq(RefreshTokenDocument.class))).thenReturn(null);
         when(mapper.toEntity(null)).thenReturn(null);
@@ -82,7 +82,7 @@ class RefreshTokenRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách entity đã ánh xạ khi truy vấn token theo user ID")
+    @DisplayName("trả về 200 và danh sách entity đã ánh xạ khi truy vấn token theo user ID")
     void test_getRefreshTokenByUserId_005() {
         RefreshTokenDocument document = new RefreshTokenDocument();
         RefreshTokenEntity entity = new RefreshTokenEntity();
@@ -98,7 +98,7 @@ class RefreshTokenRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng khi truy vấn user ID không có phiên nào")
+    @DisplayName("trả về 200 và danh sách rỗng khi truy vấn user ID không có phiên nào")
     void test_getRefreshTokenByUserId_006() {
         when(mongo.find(any(Query.class), eq(RefreshTokenDocument.class))).thenReturn(List.of());
 
@@ -107,7 +107,7 @@ class RefreshTokenRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về true khi MongoDB xóa đúng một token theo JTI")
+    @DisplayName("trả về 200 và true khi MongoDB xóa đúng một token theo JTI")
     void test_delete_007() {
         when(mongo.remove(any(Query.class), eq(RefreshTokenDocument.class)))
                 .thenReturn(DeleteResult.acknowledged(1));
@@ -120,7 +120,7 @@ class RefreshTokenRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi thao tác xóa JTI không khớp token nào")
+    @DisplayName("trả về 404 và NotFoundException khi thao tác xóa JTI không khớp token nào")
     void test_delete_008() {
         when(mongo.remove(any(Query.class), eq(RefreshTokenDocument.class)))
                 .thenReturn(DeleteResult.acknowledged(0));
@@ -131,7 +131,8 @@ class RefreshTokenRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về InternalServerException khi thao tác xóa một JTI báo xóa nhiều token")
+    @DisplayName(
+            "trả về 500 và InternalServerException khi thao tác xóa một JTI báo xóa nhiều token")
     void test_delete_009() {
         when(mongo.remove(any(Query.class), eq(RefreshTokenDocument.class)))
                 .thenReturn(DeleteResult.acknowledged(2));
@@ -143,7 +144,7 @@ class RefreshTokenRepositoryImplTest {
 
     @ParameterizedTest
     @CsvSource({"0,false", "1,true", "2,true"})
-    @DisplayName("trả về true nếu xóa được ít nhất một token khi lọc theo danh sách JTI")
+    @DisplayName("trả về 200 và true nếu xóa được ít nhất một token khi lọc theo danh sách JTI")
     void test_deleteMany_010(long count, boolean expected) {
         List<String> jtis = List.of("jti-1", "jti-2");
         when(mongo.remove(any(Query.class), eq(RefreshTokenDocument.class)))

@@ -9,13 +9,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class VnpayPropertiesTest {
     @Test
-    @DisplayName("trả về true khi merchant đã bật và đủ cấu hình HTTPS")
+    @DisplayName("trả về 200 và true khi merchant đã bật và đủ cấu hình HTTPS")
     void test_available_001() {
         assertThat(configured().available()).isTrue();
     }
 
     @Test
-    @DisplayName("trả về false khi merchant bị tắt hoặc thiếu thông tin bắt buộc")
+    @DisplayName("trả về 200 và false khi merchant bị tắt hoặc thiếu thông tin bắt buộc")
     void test_available_002() {
         VnpayProperties disabled = configured();
         disabled.setEnabled(false);
@@ -39,7 +39,8 @@ class VnpayPropertiesTest {
                 "https://user@wedu.example.test/return",
                 "not a URI"
             })
-    @DisplayName("trả về false khi URL cấu hình vi phạm yêu cầu HTTPS hoặc có thành phần bị cấm")
+    @DisplayName(
+            "trả về 200 và false khi URL cấu hình vi phạm yêu cầu HTTPS hoặc có thành phần bị cấm")
     void test_available_003(String url) {
         VnpayProperties checkout = configured();
         checkout.setPaymentUrl(url);

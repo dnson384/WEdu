@@ -68,7 +68,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 khi Đăng nhập thành công")
+    @DisplayName("trả về 200 và cấp accessToken, refreshToken qua cookie khi đăng nhập thành công")
     void test_login_001() throws Exception {
         when(authUsecase.login(any(LoginUserRequestDTO.class))).thenReturn(mockAuthorizedResponse);
 
@@ -86,7 +86,8 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 khi Email viết hoa / thường")
+    @DisplayName(
+            "trả về 200 và cấp accessToken, refreshToken qua cookie khi email viết hoa hoặc thường")
     void test_login_002() throws Exception {
         LoginUserRequestDTO req = new LoginUserRequestDTO("ANV@gmail.com", "Password123@");
 
@@ -106,7 +107,8 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 khi Email có nhập ký tự đặc biệt hợp lệ")
+    @DisplayName(
+            "trả về 200 và cấp accessToken, refreshToken qua cookie khi email có ký tự đặc biệt hợp lệ")
     void test_login_003() throws Exception {
         LoginUserRequestDTO req = new LoginUserRequestDTO("anv_@gmail.com", "Password123@");
 
@@ -126,7 +128,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Email có ký tự đặc biệt không hợp lệ")
+    @DisplayName("trả về 400 và không gọi usecase khi email có ký tự đặc biệt không hợp lệ")
     void test_login_004() throws Exception {
         LoginUserRequestDTO req = new LoginUserRequestDTO("anv@@gmail.com", "Password123@");
 
@@ -140,7 +142,8 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 khi Email có \".\"  hợp lệ")
+    @DisplayName(
+            "trả về 200 và cấp accessToken, refreshToken qua cookie khi email có dấu chấm hợp lệ")
     void test_login_005() throws Exception {
         LoginUserRequestDTO req = new LoginUserRequestDTO("anv.tlu@gmail.com", "Password123@");
 
@@ -160,7 +163,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Email có \".\" không hợp lệ")
+    @DisplayName("trả về 400 và không gọi usecase khi email có dấu chấm không hợp lệ")
     void test_login_006() throws Exception {
         LoginUserRequestDTO req = new LoginUserRequestDTO(".anv@gmail.com", "Password123@");
 
@@ -174,7 +177,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Email chứa ký tự Unicode")
+    @DisplayName("trả về 400 và không gọi usecase khi email chứa ký tự Unicode")
     void test_login_007() throws Exception {
         LoginUserRequestDTO req = new LoginUserRequestDTO("anguyễnvăn@gmail.com", "Password123@");
 
@@ -188,7 +191,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Email chứa khoảng trắng")
+    @DisplayName("trả về 400 và không gọi usecase khi email chứa khoảng trắng")
     void test_login_008() throws Exception {
         LoginUserRequestDTO req = new LoginUserRequestDTO("anv tlu@gmail.com", "Password123@");
 
@@ -202,7 +205,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Email dài hơn 254 ký tự")
+    @DisplayName("trả về 400 và không gọi usecase khi email dài hơn 254 ký tự")
     void test_login_009() throws Exception {
         LoginUserRequestDTO req =
                 new LoginUserRequestDTO(
@@ -219,7 +222,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Email có local part dài hơn 64 ký tự")
+    @DisplayName("trả về 400 và không gọi usecase khi email có local part dài hơn 64 ký tự")
     void test_login_010() throws Exception {
         LoginUserRequestDTO req =
                 new LoginUserRequestDTO(
@@ -236,7 +239,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Email rỗng")
+    @DisplayName("trả về 400 và không gọi usecase khi email rỗng")
     void test_login_011() throws Exception {
         LoginUserRequestDTO req = new LoginUserRequestDTO("", "Password123@");
 
@@ -250,7 +253,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Email null")
+    @DisplayName("trả về 400 và không gọi usecase khi email null")
     void test_login_012() throws Exception {
         LoginUserRequestDTO req = new LoginUserRequestDTO(null, "Password123@");
 
@@ -264,7 +267,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 404 khi Email chưa tồn tại")
+    @DisplayName("trả về 404 và trả thông báo tài khoản chưa tồn tại khi email chưa tồn tại")
     void test_login_013() throws Exception {
         when(authUsecase.login(any(LoginUserRequestDTO.class)))
                 .thenThrow(new NotFoundException("Tài khoản chưa tồn tại"));
@@ -279,7 +282,8 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 401 khi Email đăng nhập bằng Google, thử đăng nhập Local")
+    @DisplayName(
+            "trả về 401 và không cấp cookie JWT khi email đăng ký bằng Google thử đăng nhập local")
     void test_login_014() throws Exception {
         when(authUsecase.login(any(LoginUserRequestDTO.class)))
                 .thenThrow(new UnAuthorizedException("Sai phương thức đăng nhập"));
@@ -294,7 +298,8 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 khi Mật khẩu tài khoản chính xác")
+    @DisplayName(
+            "trả về 200 và cấp accessToken, refreshToken qua cookie khi mật khẩu tài khoản chính xác")
     void test_login_015() throws Exception {
         LoginUserRequestDTO req = new LoginUserRequestDTO("anv@gmail.com", "Password123@");
 
@@ -314,7 +319,8 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 401 khi Mật khẩu tài khoản không chính xác")
+    @DisplayName(
+            "trả về 401 và không cấp cookie accessToken, refreshToken khi mật khẩu tài khoản không chính xác")
     void test_login_016() throws Exception {
         LoginUserRequestDTO req = new LoginUserRequestDTO("anv@gmail.com", "Password123");
 
@@ -333,7 +339,8 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 khi Mật khẩu có đúng 8 ký tự")
+    @DisplayName(
+            "trả về 200 và cấp accessToken, refreshToken qua cookie khi mật khẩu có đúng 8 ký tự")
     void test_login_017() throws Exception {
         LoginUserRequestDTO req = new LoginUserRequestDTO("anv@gmail.com", "Passwo1@");
 
@@ -353,7 +360,8 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 khi Mật khẩu có đúng 32 ký tự")
+    @DisplayName(
+            "trả về 200 và cấp accessToken, refreshToken qua cookie khi mật khẩu có đúng 32 ký tự")
     void test_login_018() throws Exception {
         String characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
         StringBuilder str = new StringBuilder();
@@ -382,7 +390,8 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 khi Mật khẩu có chữ hoa, ký tự, số")
+    @DisplayName(
+            "trả về 200 và cấp accessToken, refreshToken qua cookie khi mật khẩu có chữ hoa, ký tự đặc biệt và số")
     void test_login_019() throws Exception {
         LoginUserRequestDTO req = new LoginUserRequestDTO("anv@gmail.com", "Password123@");
 
@@ -402,7 +411,8 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 khi Mật khẩu không có chữ hoa, ký tự, số")
+    @DisplayName(
+            "trả về 200 và cấp accessToken, refreshToken qua cookie khi mật khẩu không có chữ hoa, ký tự đặc biệt hay số")
     void test_login_020() throws Exception {
         LoginUserRequestDTO req = new LoginUserRequestDTO("anv@gmail.com", "password");
 
@@ -422,7 +432,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Mật khẩu có khoảng trắng")
+    @DisplayName("trả về 400 và không gọi usecase khi mật khẩu có khoảng trắng")
     void test_login_021() throws Exception {
         LoginUserRequestDTO req = new LoginUserRequestDTO("anv@gmail.com", "password 123");
 
@@ -436,7 +446,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Mật khẩu có ít hơn 8 ký tự")
+    @DisplayName("trả về 400 và không gọi usecase khi mật khẩu có ít hơn 8 ký tự")
     void test_login_022() throws Exception {
         LoginUserRequestDTO req = new LoginUserRequestDTO("anv@gmail.com", "Pas1@");
 
@@ -450,7 +460,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Mật khẩu có nhiều hơn 32 ký tự")
+    @DisplayName("trả về 400 và không gọi usecase khi mật khẩu có nhiều hơn 32 ký tự")
     void test_login_023() throws Exception {
         String characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
         StringBuilder str = new StringBuilder();
@@ -474,7 +484,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Mật khẩu rỗng")
+    @DisplayName("trả về 400 và không gọi usecase khi mật khẩu rỗng")
     void test_login_024() throws Exception {
         LoginUserRequestDTO req = new LoginUserRequestDTO("anv@gmail.com", "");
 
@@ -488,7 +498,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Mật khẩu null")
+    @DisplayName("trả về 400 và không gọi usecase khi mật khẩu null")
     void test_login_025() throws Exception {
         LoginUserRequestDTO req = new LoginUserRequestDTO("anv@gmail.com", null);
 
@@ -502,7 +512,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 403 khi Tài khoản đã bị khóa")
+    @DisplayName("trả về 403 và trả thông báo tài khoản đã bị khóa khi tài khoản đã bị khóa")
     void test_login_026() throws Exception {
         when(authUsecase.login(any(LoginUserRequestDTO.class)))
                 .thenThrow(
@@ -519,7 +529,8 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 500 khi Lỗi trong quá trình đăng nhập")
+    @DisplayName(
+            "trả về 500 và trả thông báo lỗi đăng nhập khi usecase gặp lỗi trong quá trình đăng nhập")
     void test_login_027() throws Exception {
         when(authUsecase.login(any(LoginUserRequestDTO.class)))
                 .thenThrow(new InternalServerException("Lỗi trong quá trình đăng nhập"));
@@ -537,7 +548,7 @@ public class AuthControllerTest {
     private static final String AUTHORIZATION = "Bearer mock-at";
 
     @Test
-    @DisplayName("trả về 200 khi true khi usecase đăng xuất thành công")
+    @DisplayName("trả về 200 và body true khi usecase đăng xuất thành công")
     void test_logout_028() throws Exception {
         when(authUsecase.logout(AUTHORIZATION)).thenReturn(true);
 
@@ -551,7 +562,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 khi false khi usecase trả về false")
+    @DisplayName("trả về 200 và body false khi usecase đăng xuất trả về false")
     void test_logout_029() throws Exception {
         when(authUsecase.logout(AUTHORIZATION)).thenReturn(false);
 
@@ -564,7 +575,8 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 khi Thiếu header Authorization")
+    @DisplayName(
+            "trả về 400 và trả thông báo thiếu header Authorization khi không gửi header Authorization")
     void test_logout_030() throws Exception {
         mockMvc.perform(post(LOGOUT_URL))
                 .andExpect(status().isBadRequest())
@@ -574,7 +586,8 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 404 khi Usecase không tìm thấy refresh token")
+    @DisplayName(
+            "trả về 404 và trả thông báo không tìm thấy refresh token khi usecase không tìm thấy refresh token")
     void test_logout_031() throws Exception {
         when(authUsecase.logout(AUTHORIZATION))
                 .thenThrow(new NotFoundException("Không tìm thấy RT"));
@@ -588,7 +601,8 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 500 khi Usecase gặp lỗi khi xóa refresh token")
+    @DisplayName(
+            "trả về 500 và trả thông báo lỗi xóa refresh token khi usecase gặp lỗi khi xóa refresh token")
     void test_logout_032() throws Exception {
         when(authUsecase.logout(AUTHORIZATION))
                 .thenThrow(new InternalServerException("Dữ liệu không nhất quán, xóa dư"));
@@ -602,7 +616,8 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 405 khi Gọi logout bằng GET")
+    @DisplayName(
+            "trả về 405 và trả thông báo phương thức HTTP không được hỗ trợ khi gọi logout bằng GET")
     void test_logout_033() throws Exception {
         mockMvc.perform(get(LOGOUT_URL).header("Authorization", AUTHORIZATION))
                 .andExpect(status().isMethodNotAllowed())
@@ -612,7 +627,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 và access token mới khi refresh cookie hợp lệ")
+    @DisplayName("trả về 200 và trả accessToken mới trong body khi refresh cookie hợp lệ")
     void test_regenerateAccessToken_034() throws Exception {
         when(authUsecase.regenerateAccessToken("rt")).thenReturn("new-at");
         mockMvc.perform(
@@ -623,14 +638,14 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 trước usecase khi thiếu refresh cookie")
+    @DisplayName("trả về 400 và không gọi usecase khi thiếu refresh cookie")
     void test_regenerateAccessToken_035() throws Exception {
         mockMvc.perform(post("/auth/regenerate-access-token")).andExpect(status().isBadRequest());
         verifyNoInteractions(authUsecase);
     }
 
     @Test
-    @DisplayName("trả về 401 khi refresh token đã bị thu hồi")
+    @DisplayName("trả về 401 và không trả accessToken mới khi refresh token đã bị thu hồi")
     void test_regenerateAccessToken_036() throws Exception {
         when(authUsecase.regenerateAccessToken("revoked"))
                 .thenThrow(new UnAuthorizedException("revoked"));
@@ -641,7 +656,8 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 khi usecase nhận yêu cầu quên mật khẩu")
+    @DisplayName(
+            "trả về 200 và gọi usecase quên mật khẩu với email khi yêu cầu quên mật khẩu hợp lệ")
     void test_forgotPassword_037() throws Exception {
         mockMvc.perform(post("/auth/forgot-password").param("email", "teacher@example.com"))
                 .andExpect(status().isOk());
@@ -649,14 +665,15 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 trước usecase khi thiếu email quên mật khẩu")
+    @DisplayName("trả về 400 và không gọi usecase khi thiếu email quên mật khẩu")
     void test_forgotPassword_038() throws Exception {
         mockMvc.perform(post("/auth/forgot-password")).andExpect(status().isBadRequest());
         verifyNoInteractions(authUsecase);
     }
 
     @Test
-    @DisplayName("trả về 200 khi token và mật khẩu đặt lại được usecase chấp nhận")
+    @DisplayName(
+            "trả về 200 và gọi usecase đặt lại mật khẩu với token và mật khẩu mới khi yêu cầu đặt lại mật khẩu hợp lệ")
     void test_resetPassword_039() throws Exception {
         mockMvc.perform(
                         post("/auth/reset-password")
@@ -668,7 +685,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 trước usecase khi mật khẩu đặt lại rỗng")
+    @DisplayName("trả về 400 và không gọi usecase khi mật khẩu đặt lại rỗng")
     void test_resetPassword_040() throws Exception {
         mockMvc.perform(
                         post("/auth/reset-password")
@@ -679,7 +696,8 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 200 và dùng ID principal khi yêu cầu đổi mật khẩu hợp lệ")
+    @DisplayName(
+            "trả về 200 và body true cùng ID principal được dùng khi yêu cầu đổi mật khẩu hợp lệ")
     void test_changePassword_041() throws Exception {
         CommonUserResponseAllDTO user = new CommonUserResponseAllDTO();
         user.setId("owner-id");
@@ -711,7 +729,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 400 trước usecase khi thiếu Authorization đổi mật khẩu")
+    @DisplayName("trả về 400 và không gọi usecase khi thiếu Authorization đổi mật khẩu")
     void test_changePassword_042() throws Exception {
         mockMvc.perform(
                         patch("/auth/change-password")
@@ -722,7 +740,7 @@ public class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("trả về 401 khi usecase từ chối token đặt lại mật khẩu")
+    @DisplayName("trả về 401 và không đặt lại mật khẩu khi usecase từ chối token đặt lại mật khẩu")
     void test_resetPassword_043() throws Exception {
         doThrow(new UnAuthorizedException("expired"))
                 .when(authUsecase)

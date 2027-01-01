@@ -48,7 +48,7 @@ class ExporterControllerTest {
 
     @Test
     @DisplayName(
-            "trả về DOCX đính kèm với tên tiếng Việt và cấm lưu cache khi giáo viên xuất ma trận")
+            "trả về 200 và DOCX đính kèm với tên tiếng Việt, cấm lưu cache khi giáo viên xuất ma trận")
     void test_exportMatrix_001() throws Exception {
         authenticate("ROLE_TEACHER");
         byte[] bytes = {80, 75};
@@ -69,7 +69,7 @@ class ExporterControllerTest {
     @ParameterizedTest
     @ValueSource(strings = {"ROLE_ADMIN", "ROLE_MODERATOR"})
     @DisplayName(
-            "trả về HTTP 403 khi tài khoản đã xác thực không có quyền giáo viên để xuất ma trận")
+            "trả về 403 và không gọi usecase xuất ma trận khi tài khoản đã xác thực không có quyền giáo viên để xuất ma trận")
     void test_exportMatrix_002(String role) throws Exception {
         authenticate(role);
 
@@ -78,7 +78,8 @@ class ExporterControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 khi yêu cầu xuất ma trận có ID và tên đề để trống")
+    @DisplayName(
+            "trả về 400 và không gọi usecase xuất ma trận khi yêu cầu xuất ma trận có ID và tên đề để trống")
     void test_exportMatrix_003() throws Exception {
         authenticate("ROLE_TEACHER");
 
@@ -88,7 +89,8 @@ class ExporterControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 404 khi không tìm thấy đề của giáo viên để xuất ma trận")
+    @DisplayName(
+            "trả về 404 và thông báo không tồn tại bài kiểm tra khi không tìm thấy đề của giáo viên để xuất ma trận")
     void test_exportMatrix_004() throws Exception {
         authenticate("ROLE_TEACHER");
         String message = "Không tồn tại bài kiểm tra";
@@ -100,7 +102,7 @@ class ExporterControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 422 cùng thông báo khi đề thiếu snapshot ma trận")
+    @DisplayName("trả về 422 và thông báo thiếu ma trận khi đề thiếu snapshot ma trận")
     void test_exportMatrix_005() throws Exception {
         authenticate("ROLE_TEACHER");
         when(exporter.exportMatrix("owner", "exam"))
@@ -112,7 +114,7 @@ class ExporterControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 và chặn xuất ma trận khi yêu cầu thiếu tiêu đề Authorization")
+    @DisplayName("trả về 400 và chặn xuất ma trận khi yêu cầu thiếu tiêu đề Authorization")
     void test_exportMatrix_006() throws Exception {
         mvc.perform(
                         post("/exporter/matrix")
@@ -124,7 +126,7 @@ class ExporterControllerTest {
     }
 
     @Test
-    @DisplayName("trả về DOCX đính kèm đúng tên khi chủ sở hữu đã xác thực yêu cầu xuất đề")
+    @DisplayName("trả về 200 và DOCX đính kèm đúng tên khi chủ sở hữu đã xác thực yêu cầu xuất đề")
     void test_exportExam_007() throws Exception {
         authenticate("ROLE_TEACHER");
         byte[] bytes = {80, 75, 3, 4};
@@ -143,7 +145,8 @@ class ExporterControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 404 khi mã đề cần xuất không khớp đề thuộc chủ phiên")
+    @DisplayName(
+            "trả về 404 và không xuất được đề khi mã đề cần xuất không khớp đề thuộc chủ phiên")
     void test_exportExam_008() throws Exception {
         authenticate("ROLE_TEACHER");
         when(exporter.exportExam("owner", "exam"))
@@ -153,7 +156,8 @@ class ExporterControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 500 khi dịch vụ xuất đề không tạo được tài liệu")
+    @DisplayName(
+            "trả về 500 và không xuất được tài liệu khi dịch vụ xuất đề không tạo được tài liệu")
     void test_exportExam_009() throws Exception {
         authenticate("ROLE_TEACHER");
         when(exporter.exportExam("owner", "exam"))
@@ -163,7 +167,7 @@ class ExporterControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 và chặn xuất đề khi yêu cầu thiếu tiêu đề Authorization")
+    @DisplayName("trả về 400 và chặn xuất đề khi yêu cầu thiếu tiêu đề Authorization")
     void test_exportExam_010() throws Exception {
         mvc.perform(
                         post("/exporter/exam")

@@ -103,7 +103,8 @@ class PracticeUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về đề đủ điều kiện không kèm đáp án khi giáo viên PLUS sở hữu đề hợp lệ")
+    @DisplayName(
+            "trả về 200 và đề đủ điều kiện không kèm đáp án khi giáo viên PLUS sở hữu đề hợp lệ")
     void test_prepare_001() {
         Prepared p = usecase.prepare("owner", "exam");
         assertThat(p.reasons()).isEmpty();
@@ -112,7 +113,7 @@ class PracticeUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lý do khóa khi câu chờ duyệt cần cân nhắc hoặc thiếu trạng thái")
+    @DisplayName("trả về 200 và lý do khóa khi câu chờ duyệt cần cân nhắc hoặc thiếu trạng thái")
     void test_prepare_002() {
         for (String status : Arrays.asList("PENDING_REVIEW", "NEEDS_CONSIDERATION", null)) {
             QuestionSource q = source.get(0);
@@ -123,7 +124,7 @@ class PracticeUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lý do khóa khi tài khoản FREE hoặc đề thiếu loại câu")
+    @DisplayName("trả về 200 và lý do khóa khi tài khoản FREE hoặc đề thiếu loại câu")
     void test_prepare_003() {
         user.setAccountType("FREE");
         QuestionSource q = source.get(0);
@@ -133,7 +134,7 @@ class PracticeUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về mã lượt làm và snapshot khi nộp bài hợp lệ")
+    @DisplayName("trả về 200 và mã lượt làm và snapshot khi nộp bài hợp lệ")
     void test_submit_004() {
         Prepared p = usecase.prepare("owner", "exam");
         AttemptDetail result =
@@ -151,7 +152,7 @@ class PracticeUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException khi nội dung câu hỏi thay đổi trước khi nộp")
+    @DisplayName("trả về 409 và ConflictException khi nội dung câu hỏi thay đổi trước khi nộp")
     void test_submit_005() {
         Prepared p = usecase.prepare("owner", "exam");
         source.get(0).question().setTemplate("Nội dung mới");
@@ -166,7 +167,7 @@ class PracticeUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ForbiddenException khi FREE hoặc PLUS đã hết hạn nộp bài")
+    @DisplayName("trả về 403 và ForbiddenException khi FREE hoặc PLUS đã hết hạn nộp bài")
     void test_submit_006() {
         user.setAccountType("FREE");
         assertThatThrownBy(
@@ -188,7 +189,7 @@ class PracticeUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về cùng mã lượt làm khi gửi lại cùng bài bằng cùng khóa")
+    @DisplayName("trả về 200 và cùng mã lượt làm khi gửi lại cùng bài bằng cùng khóa")
     void test_submit_007() {
         Submission input = new Submission("v", "1234567890123456", List.of());
         ExamAttemptEntity old = PracticeFixtures.attempt();
@@ -199,7 +200,7 @@ class PracticeUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException khi cùng khóa được dùng cho bài khác")
+    @DisplayName("trả về 409 và ConflictException khi cùng khóa được dùng cho bài khác")
     void test_submit_008() {
         ExamAttemptEntity old = PracticeFixtures.attempt();
         old.setSubmissionHash("other");
@@ -214,14 +215,14 @@ class PracticeUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi đọc lượt làm không thuộc owner")
+    @DisplayName("trả về 404 và NotFoundException khi đọc lượt làm không thuộc owner")
     void test_detail_009() {
         assertThatThrownBy(() -> usecase.detail("other", "attempt"))
                 .isInstanceOf(NotFoundException.class);
     }
 
     @Test
-    @DisplayName("trả về lịch sử snapshot khi đề gốc đã bị xóa và PLUS hết hạn")
+    @DisplayName("trả về 200 và lịch sử snapshot khi đề gốc đã bị xóa và PLUS hết hạn")
     void test_detail_010() {
         user.setAccountType("FREE");
         when(repo.findAttempt("owner", "attempt")).thenReturn(PracticeFixtures.attempt());
@@ -230,21 +231,22 @@ class PracticeUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về trang lịch sử rỗng khi người dùng chưa nộp bài")
+    @DisplayName("trả về 200 và trang lịch sử rỗng khi người dùng chưa nộp bài")
     void test_history_011() {
         when(repo.listAttempts("owner", null, 0)).thenReturn(List.of());
         assertThat(usecase.history("owner", null, 0).items()).isEmpty();
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi chỉ số trang âm")
+    @DisplayName("trả về 400 và BadRequestException khi chỉ số trang âm")
     void test_history_012() {
         assertThatThrownBy(() -> usecase.history("owner", null, -1))
                 .isInstanceOf(BadRequestException.class);
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi PLUS thử lại đáp án thiếu của bài thuộc sở hữu")
+    @DisplayName(
+            "trả về 200 và không có ngoại lệ khi PLUS thử lại đáp án thiếu của bài thuộc sở hữu")
     void test_retry_013() {
         when(repo.findAttempt("owner", "attempt")).thenReturn(PracticeFixtures.attempt());
         usecase.retry("owner", "attempt");
@@ -252,7 +254,7 @@ class PracticeUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi có mã lượt làm sau khi đã lưu snapshot nếu tạo đáp án thất bại")
+    @DisplayName("trả về 503 và lỗi có mã lượt làm sau khi đã lưu snapshot nếu tạo đáp án thất bại")
     void test_submit_014() {
         Prepared p = usecase.prepare("owner", "exam");
         doAnswer(
@@ -279,7 +281,8 @@ class PracticeUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ForbiddenException mà không gọi tạo đáp án khi tài khoản FREE thử lại")
+    @DisplayName(
+            "trả về 403 và ForbiddenException mà không gọi tạo đáp án khi tài khoản FREE thử lại")
     void test_retry_015() {
         user.setAccountType("FREE");
         assertThatThrownBy(() -> usecase.retry("owner", "attempt"))
@@ -288,7 +291,7 @@ class PracticeUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về nội dung đã chuyển đổi ở điểm hiện tại và lịch sử khi đọc bài nộp")
+    @DisplayName("trả về 200 và nội dung đã chuyển đổi ở điểm hiện tại và lịch sử khi đọc bài nộp")
     void test_detail_016() {
         ExamAttemptEntity attempt = PracticeFixtures.attempt();
         Result saved =

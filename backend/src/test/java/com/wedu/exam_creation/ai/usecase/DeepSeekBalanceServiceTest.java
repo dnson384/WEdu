@@ -19,7 +19,8 @@ import org.springframework.web.client.RestClient;
 
 class DeepSeekBalanceServiceTest {
     @Test
-    @DisplayName("trả về số dư gần nhất với cờ stale khi hết cache 60 giây và lần làm mới thất bại")
+    @DisplayName(
+            "trả về 200 và số dư gần nhất với cờ stale khi hết cache 60 giây và lần làm mới thất bại")
     void test_getBalance_001() {
         RestClient.Builder builder = RestClient.builder().baseUrl("https://provider.invalid");
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
@@ -50,7 +51,7 @@ class DeepSeekBalanceServiceTest {
     }
 
     @Test
-    @DisplayName("trả về snapshot stale chưa biết số dư khi lần gọi đầu tiên thất bại")
+    @DisplayName("trả về 200 và snapshot stale chưa biết số dư khi lần gọi đầu tiên thất bại")
     void test_getBalance_002() {
         RestClient.Builder builder = RestClient.builder().baseUrl("https://provider.invalid");
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();

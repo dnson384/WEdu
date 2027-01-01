@@ -33,7 +33,7 @@ class AdminTransactionUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về trang kích thước cố định khi lọc khoảng ngày bao gồm hai đầu theo giờ Việt Nam")
+            "trả về 200 và trang kích thước cố định khi lọc khoảng ngày bao gồm hai đầu theo giờ Việt Nam")
     void test_search_001() {
         Instant start = Instant.parse("2026-11-07T17:00:00Z");
         Instant end = Instant.parse("2026-11-08T17:00:00Z");
@@ -48,7 +48,7 @@ class AdminTransactionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi tiêu chí lọc không hợp lệ")
+    @DisplayName("trả về 400 và BadRequestException khi tiêu chí lọc không hợp lệ")
     void test_search_002() {
         assertThatThrownBy(() -> usecase.search("", "BAD", "", "", 0))
                 .isInstanceOf(BadRequestException.class);
@@ -64,7 +64,7 @@ class AdminTransactionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về giao dịch thành công đã lưu khi không có cấu hình VNPay")
+    @DisplayName("trả về 200 và giao dịch thành công đã lưu khi không có cấu hình VNPay")
     void test_search_003() {
         order.setStatus("SUCCEEDED");
         order.getVnpayTransaction().setTransactionNo("123");

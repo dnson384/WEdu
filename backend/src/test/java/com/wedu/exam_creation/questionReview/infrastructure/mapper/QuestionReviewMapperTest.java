@@ -27,7 +27,7 @@ class QuestionReviewMapperTest {
 
     @Test
     @DisplayName(
-            "trả về snapshot có metadata và giữ placeholder khi ánh xạ DTO có câu và phương án")
+            "trả về 200 và snapshot có metadata và giữ placeholder khi ánh xạ DTO có câu và phương án")
     void test_toSnapshot_001() {
         RegeneratedQuestionEntity snapshot = mapper.toSnapshot(dto());
 
@@ -35,13 +35,14 @@ class QuestionReviewMapperTest {
     }
 
     @Test
-    @DisplayName("trả về DTO có metadata và nội dung lồng nhau khi đọc snapshot")
+    @DisplayName("trả về 200 và DTO có metadata và nội dung lồng nhau khi đọc snapshot")
     void test_toDTO_002() {
         assertThat(mapper.toDTO(snapshot())).isEqualTo(dto());
     }
 
     @Test
-    @DisplayName("trả về document giữ revision, lượt sinh lại và dữ liệu lồng nhau khi ghi review")
+    @DisplayName(
+            "trả về 200 và document giữ revision, lượt sinh lại và dữ liệu lồng nhau khi ghi review")
     void test_toDocument_003() {
         RegeneratedQuestionEntity snapshot = snapshot();
         snapshot.setStatus("PENDING_REVIEW");
@@ -80,7 +81,7 @@ class QuestionReviewMapperTest {
     }
 
     @Test
-    @DisplayName("trả về entity giữ trạng thái và thời điểm snapshot khi đọc document")
+    @DisplayName("trả về 200 và entity giữ trạng thái và thời điểm snapshot khi đọc document")
     void test_toEntity_004() {
         RegeneratedQuestionDocument stored =
                 RegeneratedQuestionDocument.builder()
@@ -114,7 +115,7 @@ class QuestionReviewMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi document review nguồn không tồn tại")
+    @DisplayName("trả về 200 và null khi document review nguồn không tồn tại")
     void test_toEntity_005() {
         assertThat(mapper.toEntity(null)).isNull();
     }

@@ -12,7 +12,7 @@ import tools.jackson.databind.ObjectMapper;
 class TitleExtractorTest {
     @Test
     @DisplayName(
-            "trả về văn bản đã cắt khoảng trắng khi token có chữ, khoảng trắng và dữ liệu không hỗ trợ")
+            "trả về 200 và văn bản đã cắt khoảng trắng khi token có chữ, khoảng trắng và dữ liệu không hỗ trợ")
     void test_execute_001() {
         List<PandocEleOutput> tokens =
                 new ObjectMapper()
@@ -27,7 +27,7 @@ class TitleExtractorTest {
     }
 
     @Test
-    @DisplayName("trả về văn bản rỗng khi không có token tiêu đề")
+    @DisplayName("trả về 200 và văn bản rỗng khi không có token tiêu đề")
     void test_execute_002() {
         assertThat(TitleExtractor.execute(List.of())).isEmpty();
     }

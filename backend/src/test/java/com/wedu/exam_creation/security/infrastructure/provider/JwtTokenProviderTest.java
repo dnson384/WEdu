@@ -28,7 +28,7 @@ class JwtTokenProviderTest {
             new JwtTokenProvider(ACCESS_SECRET, REFRESH_SECRET, ACCESS_TTL, REFRESH_TTL);
 
     @Test
-    @DisplayName("trả về access JWT có các claim và TTL đúng cấu hình khi phát token")
+    @DisplayName("trả về 200 và access JWT có các claim và TTL đúng cấu hình khi phát token")
     void test_generateAccessToken_001() {
         String token =
                 provider.generateAccessToken(
@@ -44,7 +44,7 @@ class JwtTokenProviderTest {
     }
 
     @Test
-    @DisplayName("trả về refresh JWT có JTI và TTL đúng cấu hình khi phát token")
+    @DisplayName("trả về 200 và refresh JWT có JTI và TTL đúng cấu hình khi phát token")
     void test_generateRefreshToken_002() {
         String token =
                 provider.generateRefreshToken(
@@ -60,14 +60,14 @@ class JwtTokenProviderTest {
     }
 
     @Test
-    @DisplayName("trả về access payload đúng trường khi đọc access JWT hợp lệ")
+    @DisplayName("trả về 200 và access payload đúng trường khi đọc access JWT hợp lệ")
     void test_getPayloadFromAccessToken_003() {
         assertThat(provider.getPayloadFromAccessToken(signedFixture(ACCESS_SECRET, EXPIRES_AT)))
                 .isEqualTo(new ATPayload("parent", "user", "teacher@example.test", "ROLE_TEACHER"));
     }
 
     @Test
-    @DisplayName("trả về refresh payload đúng trường khi đọc refresh JWT hợp lệ")
+    @DisplayName("trả về 200 và refresh payload đúng trường khi đọc refresh JWT hợp lệ")
     void test_getPayloadFromRefreshToken_004() {
         RTPayload payload =
                 provider.getPayloadFromRefreshToken(signedFixture(REFRESH_SECRET, EXPIRES_AT));
@@ -79,20 +79,20 @@ class JwtTokenProviderTest {
     }
 
     @Test
-    @DisplayName("trả về metadata có thời điểm phát và hết hạn khi đọc refresh JWT hợp lệ")
+    @DisplayName("trả về 200 và metadata có thời điểm phát và hết hạn khi đọc refresh JWT hợp lệ")
     void test_parseNewRefreshToken_005() {
         assertThat(provider.parseNewRefreshToken(signedFixture(REFRESH_SECRET, EXPIRES_AT)))
                 .isEqualTo(new NewRTRequestDTO("jti", "user", EXPIRES_AT, ISSUED_AT));
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi xác thực access JWT hợp lệ")
+    @DisplayName("trả về 200 và không có ngoại lệ khi xác thực access JWT hợp lệ")
     void test_validateAccessToken_006() {
         provider.validateAccessToken(signedFixture(ACCESS_SECRET, EXPIRES_AT));
     }
 
     @Test
-    @DisplayName("trả về UnAuthorizedException khi access JWT sai cấu trúc")
+    @DisplayName("trả về 401 và UnAuthorizedException khi access JWT sai cấu trúc")
     void test_validateAccessToken_007() {
         assertThatThrownBy(() -> provider.validateAccessToken("invalid"))
                 .isInstanceOf(UnAuthorizedException.class)
@@ -100,7 +100,7 @@ class JwtTokenProviderTest {
     }
 
     @Test
-    @DisplayName("trả về UnAuthorizedException khi access JWT đã hết hạn")
+    @DisplayName("trả về 401 và UnAuthorizedException khi access JWT đã hết hạn")
     void test_validateAccessToken_008() {
         String expired = signedFixture(ACCESS_SECRET, ISSUED_AT.plusSeconds(1));
 
@@ -110,13 +110,13 @@ class JwtTokenProviderTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi xác thực refresh JWT hợp lệ")
+    @DisplayName("trả về 200 và không có ngoại lệ khi xác thực refresh JWT hợp lệ")
     void test_validateRefreshToken_009() {
         provider.validateRefreshToken(signedFixture(REFRESH_SECRET, EXPIRES_AT));
     }
 
     @Test
-    @DisplayName("trả về UnAuthorizedException khi refresh JWT được ký bằng khóa khác")
+    @DisplayName("trả về 401 và UnAuthorizedException khi refresh JWT được ký bằng khóa khác")
     void test_validateRefreshToken_010() {
         String accessToken = signedFixture(ACCESS_SECRET, EXPIRES_AT);
 

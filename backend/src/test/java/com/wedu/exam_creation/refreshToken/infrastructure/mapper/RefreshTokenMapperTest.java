@@ -15,7 +15,7 @@ class RefreshTokenMapperTest {
     private final RefreshTokenMapper mapper = Mappers.getMapper(RefreshTokenMapper.class);
 
     @Test
-    @DisplayName("trả về document giữ đủ metadata khi ánh xạ refresh token entity")
+    @DisplayName("trả về 200 và document giữ đủ metadata khi ánh xạ refresh token entity")
     void test_toDocument_001() {
         RefreshTokenEntity entity =
                 new RefreshTokenEntity("id", "jti", "user", EXPIRES_AT, ISSUED_AT);
@@ -25,13 +25,13 @@ class RefreshTokenMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi entity nguồn không tồn tại")
+    @DisplayName("trả về 200 và null khi entity nguồn không tồn tại")
     void test_toDocument_002() {
         assertThat(mapper.toDocument(null)).isNull();
     }
 
     @Test
-    @DisplayName("trả về entity giữ đủ metadata khi đọc refresh token document")
+    @DisplayName("trả về 200 và entity giữ đủ metadata khi đọc refresh token document")
     void test_toEntity_003() {
         RefreshTokenDocument document =
                 new RefreshTokenDocument("id", "jti", "user", EXPIRES_AT, ISSUED_AT);
@@ -41,7 +41,7 @@ class RefreshTokenMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi document nguồn không tồn tại")
+    @DisplayName("trả về 200 và null khi document nguồn không tồn tại")
     void test_toEntity_004() {
         assertThat(mapper.toEntity(null)).isNull();
     }

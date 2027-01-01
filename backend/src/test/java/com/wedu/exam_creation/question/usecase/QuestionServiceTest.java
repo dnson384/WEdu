@@ -101,7 +101,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException khi câu hỏi đã được duyệt")
+    @DisplayName("trả về 409 và ConflictException khi câu hỏi đã được duyệt")
     void test_getPendingForEdit_001() {
         when(repository.findById("id"))
                 .thenReturn(QuestionEntity.builder().status("APPROVED").build());
@@ -111,7 +111,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException khi cập nhật nội dung không khớp phiên bản")
+    @DisplayName("trả về 409 và ConflictException khi cập nhật nội dung không khớp phiên bản")
     void test_updatePendingContent_002() {
         Instant version = Instant.parse("2026-10-29T00:00:00Z");
         ContentDTO content = new ContentDTO();
@@ -121,7 +121,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về DTO và metadata phân trang khi repository trả câu hỏi chờ duyệt")
+    @DisplayName("trả về 200 và DTO và metadata phân trang khi repository trả câu hỏi chờ duyệt")
     void test_findPending_003() {
         QuestionEntity entity = QuestionEntity.builder().id("question-id").build();
         PendingQuestionDTO dto = new PendingQuestionDTO();
@@ -144,7 +144,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về tổng kết quả giữ nguyên khi trang được yêu cầu rỗng")
+    @DisplayName("trả về 200 và tổng kết quả giữ nguyên khi trang được yêu cầu rỗng")
     void test_findPending_004() {
         when(repository.countPending("", "", List.of(), List.of())).thenReturn(9L);
         when(repository.findPending(1, "", "", List.of(), List.of())).thenReturn(List.of());
@@ -158,7 +158,8 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ và lưu riêng bản sinh lại khi chỉnh sửa bản mới nhất")
+    @DisplayName(
+            "trả về 200 và không có ngoại lệ và lưu riêng bản sinh lại khi chỉnh sửa bản mới nhất")
     void test_updatePendingContent_005() {
         Instant version = Instant.parse("2026-10-31T00:00:00Z");
         QuestionEntity original =
@@ -183,7 +184,8 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException và dừng lưu bản sinh lại khi guard cập nhật thất bại")
+    @DisplayName(
+            "trả về 409 và ConflictException và dừng lưu bản sinh lại khi guard cập nhật thất bại")
     void test_updatePendingContent_006() {
         Instant version = Instant.parse("2026-10-31T00:00:00Z");
         givenPending(
@@ -203,7 +205,7 @@ class QuestionServiceTest {
 
     @ParameterizedTest
     @CsvSource({"FREE,true", "PLUS,false"})
-    @DisplayName("trả về ConflictException khi tài khoản đã mất PLUS hoặc bị khóa")
+    @DisplayName("trả về 409 và ConflictException khi tài khoản đã mất PLUS hoặc bị khóa")
     void test_generateExamQuestions_007(String currentAccountType, boolean active) {
         givenBankWithoutMatch();
         CommonUserResponseAllDTO current = new CommonUserResponseAllDTO();
@@ -217,7 +219,8 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi AI gốc khi tài khoản PLUS đang hoạt động và nhà cung cấp thất bại")
+    @DisplayName(
+            "trả về 500 và lỗi AI gốc khi tài khoản PLUS đang hoạt động và nhà cung cấp thất bại")
     void test_generateExamQuestions_008() throws Exception {
         givenBankWithoutMatch();
         CommonUserResponseAllDTO current = new CommonUserResponseAllDTO();
@@ -235,7 +238,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về thông báo thiếu câu khi tài khoản FREE cần thêm câu hỏi")
+    @DisplayName("trả về 200 và thông báo thiếu câu khi tài khoản FREE cần thêm câu hỏi")
     void test_generateExamQuestions_009() throws Exception {
         givenBankWithoutMatch();
 
@@ -246,7 +249,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về ID đã lưu khi nhập DOCX với trạng thái APPROVED")
+    @DisplayName("trả về 200 và ID đã lưu khi nhập DOCX với trạng thái APPROVED")
     void test_insertFromDocx_010() {
         NewQuestionDTO input = new NewQuestionDTO();
         QuestionEntity mapped = QuestionEntity.builder().build();
@@ -260,7 +263,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về DTO kèm bản sinh lại khi mở câu hỏi chờ duyệt đã có review")
+    @DisplayName("trả về 200 và DTO kèm bản sinh lại khi mở câu hỏi chờ duyệt đã có review")
     void test_getPendingForEdit_011() {
         QuestionEntity pending = QuestionEntity.builder().id("id").status("PENDING_REVIEW").build();
         givenPending(pending);
@@ -275,7 +278,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi duyệt bản sinh lại và lưu nội dung đã ánh xạ")
+    @DisplayName("trả về 200 và không có ngoại lệ khi duyệt bản sinh lại và lưu nội dung đã ánh xạ")
     void test_commitPendingReview_012() {
         Instant version = Instant.parse("2026-11-22T00:00:00Z");
         QuestionDTO candidate = new QuestionDTO();
@@ -301,7 +304,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về các DTO đã ánh xạ khi tìm câu hỏi theo danh sách ID")
+    @DisplayName("trả về 200 và các DTO đã ánh xạ khi tìm câu hỏi theo danh sách ID")
     void test_findByIds_013() {
         QuestionEntity entity = QuestionEntity.builder().id("id").build();
         QuestionDTO dto = new QuestionDTO();
@@ -312,7 +315,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về câu AI đã chuẩn bị cùng ID khi PLUS cần bù câu mà chưa ghi DB")
+    @DisplayName("trả về 200 và câu AI đã chuẩn bị cùng ID khi PLUS cần bù câu mà chưa ghi DB")
     void test_generateExamQuestions_014() throws Exception {
         givenBankWithoutMatch();
         CommonUserResponseAllDTO current = new CommonUserResponseAllDTO();
@@ -356,7 +359,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về null khi ma trận không có ô yêu cầu câu hỏi")
+    @DisplayName("trả về 200 và null khi ma trận không có ô yêu cầu câu hỏi")
     void test_generateExamQuestions_015() throws Exception {
         assertThat(service.generateExamQuestions("PLUS", chapters, List.of(), "teacher")).isNull();
 
@@ -364,7 +367,8 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException gốc khi ngân hàng không có câu nào cho các bài yêu cầu")
+    @DisplayName(
+            "trả về 404 và NotFoundException gốc khi ngân hàng không có câu nào cho các bài yêu cầu")
     void test_generateExamQuestions_016() {
         NotFoundException missing = new NotFoundException("Không tìm thấy câu hỏi nào");
         when(repository.findByLessonIds(List.of("lesson"))).thenThrow(missing);
@@ -375,7 +379,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về mỗi ID một lần khi hai ô ma trận cùng khớp một câu trong ngân hàng")
+    @DisplayName("trả về 200 và mỗi ID một lần khi hai ô ma trận cùng khớp một câu trong ngân hàng")
     void test_generateExamQuestions_017() throws Exception {
         QuestionEntity matching =
                 QuestionEntity.builder()
@@ -402,7 +406,7 @@ class QuestionServiceTest {
 
     @Test
     @DisplayName(
-            "trả về không có ngoại lệ và lưu nội dung gốc khi câu chờ duyệt chưa có bản sinh lại")
+            "trả về 200 và không có ngoại lệ và lưu nội dung gốc khi câu chờ duyệt chưa có bản sinh lại")
     void test_updatePendingContent_018() {
         Instant version = Instant.parse("2026-11-22T00:00:00Z");
         givenPending(
@@ -436,7 +440,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về nội dung cùng trạng thái câu hỏi khi lấy nguồn làm bài")
+    @DisplayName("trả về 200 và nội dung cùng trạng thái câu hỏi khi lấy nguồn làm bài")
     void test_findPracticeByIds_019() {
         QuestionEntity entity = new QuestionEntity();
         entity.setStatus("PENDING_REVIEW");
@@ -451,7 +455,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi không tìm thấy câu hỏi cho lượt làm")
+    @DisplayName("trả về 404 và NotFoundException khi không tìm thấy câu hỏi cho lượt làm")
     void test_findPracticeByIds_020() {
         when(repository.findByIds(List.of("missing")))
                 .thenThrow(new NotFoundException("Không có câu"));
@@ -460,7 +464,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi lưu đúng ID câu chờ duyệt và tạo review")
+    @DisplayName("trả về 200 và không có ngoại lệ khi lưu đúng ID câu chờ duyệt và tạo review")
     void test_savePendingQuestions_021() {
         NewQuestionDTO input = NewQuestionDTO.builder().id("507f1f77bcf86cd799439011").build();
         QuestionEntity entity = QuestionEntity.builder().id(input.getId()).build();
@@ -475,7 +479,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi persistence và không tạo review khi lưu câu AI thất bại")
+    @DisplayName("trả về 500 và lỗi persistence và không tạo review khi lưu câu AI thất bại")
     void test_savePendingQuestions_022() {
         NewQuestionDTO input = NewQuestionDTO.builder().id("507f1f77bcf86cd799439011").build();
         when(mapper.newQuestionDTOToEntity(input)).thenReturn(new QuestionEntity());
@@ -487,7 +491,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi để transaction rollback khi tạo review thất bại")
+    @DisplayName("trả về 500 và lỗi để transaction rollback khi tạo review thất bại")
     void test_savePendingQuestions_023() {
         NewQuestionDTO input = NewQuestionDTO.builder().id("507f1f77bcf86cd799439011").build();
         when(mapper.newQuestionDTOToEntity(input)).thenReturn(new QuestionEntity());
@@ -501,7 +505,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về InternalServerException khi ID được lưu không khớp ID đã chuẩn bị")
+    @DisplayName("trả về 500 và InternalServerException khi ID được lưu không khớp ID đã chuẩn bị")
     void test_savePendingQuestions_024() {
         NewQuestionDTO input = NewQuestionDTO.builder().id("507f1f77bcf86cd799439011").build();
         when(mapper.newQuestionDTOToEntity(input)).thenReturn(new QuestionEntity());
@@ -512,14 +516,14 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi thông báo câu hỏi sau khi đề đã lưu")
+    @DisplayName("trả về 200 và không có ngoại lệ khi thông báo câu hỏi sau khi đề đã lưu")
     void test_notifyGeneratedQuestions_025() {
         service.notifyGeneratedQuestions(List.of("id"));
         verify(telegram).notifyPendingReview(List.of("id"));
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi Telegram thất bại sau khi đề đã lưu")
+    @DisplayName("trả về 200 và không có ngoại lệ khi Telegram thất bại sau khi đề đã lưu")
     void test_notifyGeneratedQuestions_026() {
         doThrow(new IllegalStateException("external failure"))
                 .when(telegram)
@@ -530,14 +534,15 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ và không gọi Telegram khi không có câu AI")
+    @DisplayName("trả về 200 và không có ngoại lệ và không gọi Telegram khi không có câu AI")
     void test_notifyGeneratedQuestions_027() {
         service.notifyGeneratedQuestions(List.of());
         verifyNoInteractions(telegram);
     }
 
     @Test
-    @DisplayName("trả về câu AI đã chuẩn bị ngoài transaction khi caller đang có transaction")
+    @DisplayName(
+            "trả về 200 và câu AI đã chuẩn bị ngoài transaction khi caller đang có transaction")
     void test_generateExamQuestions_028() {
         givenBankWithoutMatch();
         ExamTransactionTestSupport.Transactions manager =
@@ -583,7 +588,8 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về IllegalTransactionStateException khi ghi câu AI ngoài transaction của đề")
+    @DisplayName(
+            "trả về 500 và IllegalTransactionStateException khi ghi câu AI ngoài transaction của đề")
     void test_savePendingQuestions_029() {
         ExamTransactionTestSupport.Transactions manager =
                 new ExamTransactionTestSupport.Transactions();
@@ -596,7 +602,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về bốn câu đúng sai khi ngân hàng có ba câu và AI bổ sung một câu")
+    @DisplayName("trả về 200 và bốn câu đúng sai khi ngân hàng có ba câu và AI bổ sung một câu")
     void test_generateExamQuestions_030() throws Exception {
         List<ExamMatrixDetailDTO> trueFalseMatrix =
                 List.of(
@@ -660,7 +666,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về AIGenerationException khi AI sinh thiếu hoặc thừa câu yêu cầu")
+    @DisplayName("trả về 500 và AIGenerationException khi AI sinh thiếu hoặc thừa câu yêu cầu")
     void test_generateExamQuestions_031() throws Exception {
         givenBankWithoutMatch();
         AIQuestionResponseDTO generated =
@@ -686,7 +692,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về AIGenerationException khi AI trả câu hỏi sai loại")
+    @DisplayName("trả về 500 và AIGenerationException khi AI trả câu hỏi sai loại")
     void test_generateExamQuestions_032() throws Exception {
         givenBankWithoutMatch();
         AIQuestionResponseDTO generated =
@@ -711,7 +717,7 @@ class QuestionServiceTest {
 
     @Test
     @DisplayName(
-            "trả về đúng các câu khớp sáu trường cấu hình khi bỏ qua tên, số lượng và trạng thái")
+            "trả về 200 và đúng các câu khớp sáu trường cấu hình khi bỏ qua tên, số lượng và trạng thái")
     void test_findQuestionsWithSameConfig_033() {
         GenerateQuestionRequestDTO request =
                 new GenerateQuestionRequestDTO(
@@ -811,7 +817,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng khi không có câu hỏi nào trùng cấu hình")
+    @DisplayName("trả về 200 và danh sách rỗng khi không có câu hỏi nào trùng cấu hình")
     void test_findQuestionsWithSameConfig_034() {
         GenerateQuestionRequestDTO request =
                 new GenerateQuestionRequestDTO(
@@ -839,7 +845,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng khi yêu cầu null hoặc thiếu yêu cầu cần đạt")
+    @DisplayName("trả về 200 và danh sách rỗng khi yêu cầu null hoặc thiếu yêu cầu cần đạt")
     void test_findQuestionsWithSameConfig_035() {
         QuestionEntity matching =
                 bankQuestion(
@@ -869,7 +875,7 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về yêu cầu AI kèm các câu DTO cùng cấu hình khi có câu đã chọn vào đề")
+    @DisplayName("trả về 200 và yêu cầu AI kèm các câu DTO cùng cấu hình khi có câu đã chọn vào đề")
     void test_generateExamQuestions_036() throws Exception {
         List<ExamMatrixDetailDTO> matrixNeedThree =
                 List.of(
@@ -953,7 +959,8 @@ class QuestionServiceTest {
     }
 
     @Test
-    @DisplayName("trả về yêu cầu AI với existingQuestions rỗng khi không có câu DB cùng cấu hình")
+    @DisplayName(
+            "trả về 200 và yêu cầu AI với existingQuestions rỗng khi không có câu DB cùng cấu hình")
     void test_generateExamQuestions_037() throws Exception {
         givenBankWithoutMatch();
         AIQuestionResponseDTO generated =

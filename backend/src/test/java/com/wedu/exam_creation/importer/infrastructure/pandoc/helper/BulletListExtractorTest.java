@@ -18,7 +18,7 @@ class BulletListExtractorTest {
 
     @Test
     @DisplayName(
-            "trả về không có ngoại lệ và giữ chữ, xuống dòng, biến toán khi phương án có nhiều loại token")
+            "trả về 200 và không có ngoại lệ và giữ chữ, xuống dòng, biến toán khi phương án có nhiều loại token")
     void test_execute_001() {
         NewQuestionImporterDTO question = new NewQuestionImporterDTO();
         question.getOptions().add(new OptionsDataImporterDTO());
@@ -44,7 +44,7 @@ class BulletListExtractorTest {
 
     @Test
     @DisplayName(
-            "trả về không có ngoại lệ và liên kết placeholder với S3 key khi ảnh đã được upload")
+            "trả về 200 và không có ngoại lệ và liên kết placeholder với S3 key khi ảnh đã được upload")
     void test_execute_002() {
         NewQuestionImporterDTO question = new NewQuestionImporterDTO();
         question.getOptions().add(new OptionsDataImporterDTO());
@@ -68,7 +68,7 @@ class BulletListExtractorTest {
     @NullSource
     @ValueSource(strings = {"[]", "{}"})
     @DisplayName(
-            "trả về không có ngoại lệ và giữ nguyên nội dung khi AST thiếu hoặc không có mảng token")
+            "trả về 200 và không có ngoại lệ và giữ nguyên nội dung khi AST thiếu hoặc không có mảng token")
     void test_execute_003(String input) {
         NewQuestionImporterDTO question = new NewQuestionImporterDTO();
         question.getOptions().add(new OptionsDataImporterDTO());

@@ -69,7 +69,7 @@ class AiAgentAnswerGenerationAdapterTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách đáp án và usage khi agent trả 200 hợp lệ")
+    @DisplayName("trả về 200 và danh sách đáp án và usage khi agent trả 200 hợp lệ")
     void test_generateAnswers_001() {
         server.expect(requestTo("https://agent.invalid/ai/generate-answers"))
                 .andExpect(
@@ -120,7 +120,7 @@ class AiAgentAnswerGenerationAdapterTest {
     }
 
     @Test
-    @DisplayName("trả về AIGenerationException khi agent báo lỗi 502")
+    @DisplayName("trả về 500 và AIGenerationException khi agent báo lỗi 502")
     void test_generateAnswers_002() {
         server.expect(requestTo("https://agent.invalid/ai/generate-answers"))
                 .andRespond(withServerError());
@@ -132,7 +132,7 @@ class AiAgentAnswerGenerationAdapterTest {
     }
 
     @Test
-    @DisplayName("trả về AIGenerationException trước khi gọi HTTP khi thiếu cấu hình")
+    @DisplayName("trả về 500 và AIGenerationException trước khi gọi HTTP khi thiếu cấu hình")
     void test_generateAnswers_003() {
         properties.setInternalApiKey("");
 
@@ -143,7 +143,7 @@ class AiAgentAnswerGenerationAdapterTest {
     }
 
     @Test
-    @DisplayName("trả về kết quả rỗng và không gọi HTTP khi danh sách câu hỏi rỗng")
+    @DisplayName("trả về 200 và kết quả rỗng và không gọi HTTP khi danh sách câu hỏi rỗng")
     void test_generateAnswers_004() {
         AiAgentAnswerGenerationResultDTO result = adapter.generateAnswers(List.of());
 
@@ -153,7 +153,8 @@ class AiAgentAnswerGenerationAdapterTest {
     }
 
     @Test
-    @DisplayName("log an toàn message và missing.reason khi agent trả 502 có cấu trúc")
+    @DisplayName(
+            "trả về 500 và ghi log an toàn message cùng missing.reason khi agent trả 502 có cấu trúc")
     void test_generateAnswers_005() {
         server.expect(requestTo("https://agent.invalid/ai/generate-answers"))
                 .andRespond(
@@ -190,7 +191,7 @@ class AiAgentAnswerGenerationAdapterTest {
     }
 
     @Test
-    @DisplayName("log status nhưng không log nội dung khi proxy trả 502 HTML")
+    @DisplayName("trả về 500 và ghi log status nhưng không log nội dung khi proxy trả 502 HTML")
     void test_generateAnswers_006() {
         server.expect(requestTo("https://agent.invalid/ai/generate-answers"))
                 .andRespond(
@@ -213,7 +214,7 @@ class AiAgentAnswerGenerationAdapterTest {
     }
 
     @Test
-    @DisplayName("trả về cả answers và missing khi agent trả 200 một phần")
+    @DisplayName("trả về 200 và cả answers và missing khi agent trả 200 một phần")
     void test_generateAnswers_007() {
         server.expect(requestTo("https://agent.invalid/ai/generate-answers"))
                 .andRespond(

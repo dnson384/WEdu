@@ -79,7 +79,8 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ID cùng entity ban đầu đúng owner và thời gian cố định khi tạo nháp")
+    @DisplayName(
+            "trả về 200 và ID cùng entity ban đầu đúng owner và thời gian cố định khi tạo nháp")
     void test_createDraft_001() {
 
         Instant now = Instant.parse("2026-11-20T00:00:00Z");
@@ -108,7 +109,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi repository khi không lưu được bản nháp")
+    @DisplayName("trả về 500 và lỗi repository khi không lưu được bản nháp")
     void test_createDraft_002() {
 
         IllegalStateException failure = new IllegalStateException("database unavailable");
@@ -121,7 +122,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về DTO đã map khi owner có bản nháp")
+    @DisplayName("trả về 200 và DTO đã map khi owner có bản nháp")
     void test_getDraft_003() {
 
         DraftDTO dto = draft();
@@ -129,7 +130,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi draft không tồn tại hoặc không thuộc owner")
+    @DisplayName("trả về 404 và NotFoundException khi draft không tồn tại hoặc không thuộc owner")
     void test_getDraft_004() {
 
         when(repo.getDraft("draft", "other")).thenThrow(new NotFoundException("missing"));
@@ -140,7 +141,7 @@ class DraftUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về true cùng payload thêm xóa và owner chính xác khi repository cập nhật thành công")
+            "trả về 200 và true cùng payload thêm xóa và owner chính xác khi repository cập nhật thành công")
     void test_updateChapters_005() {
 
         UpdateDraftDTO request =
@@ -163,7 +164,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về false khi repository báo không có thay đổi")
+    @DisplayName("trả về 200 và false khi repository báo không có thay đổi")
     void test_updateChapters_006() {
 
         UpdateDraftDTO request = new UpdateDraftDTO(List.of(), List.of());
@@ -173,7 +174,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi không có draft thuộc owner")
+    @DisplayName("trả về 404 và NotFoundException khi không có draft thuộc owner")
     void test_updateChapters_007() {
 
         UpdateDraftDTO request = new UpdateDraftDTO(List.of(), List.of());
@@ -184,7 +185,7 @@ class DraftUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về true cùng payload thêm xóa và owner chính xác khi repository cập nhật thành công")
+            "trả về 200 và true cùng payload thêm xóa và owner chính xác khi repository cập nhật thành công")
     void test_updateLessons_008() {
 
         UpdateDraftDTO request =
@@ -209,7 +210,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về false khi repository báo không có thay đổi")
+    @DisplayName("trả về 200 và false khi repository báo không có thay đổi")
     void test_updateLessons_009() {
 
         UpdateDraftDTO request = new UpdateDraftDTO(List.of(), List.of());
@@ -221,7 +222,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi không có draft thuộc owner")
+    @DisplayName("trả về 404 và NotFoundException khi không có draft thuộc owner")
     void test_updateLessons_010() {
 
         UpdateDraftDTO request = new UpdateDraftDTO(List.of(), List.of());
@@ -231,7 +232,8 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về kết quả lưu với đúng chapter lesson owner và nội dung khi sinh ma trận")
+    @DisplayName(
+            "trả về 200 và kết quả lưu với đúng chapter lesson owner và nội dung khi sinh ma trận")
     void test_generateMatrix_011() {
 
         DraftDTO dto = draft();
@@ -261,7 +263,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về false khi repository không lưu được ma trận")
+    @DisplayName("trả về 200 và false khi repository không lưu được ma trận")
     void test_generateMatrix_012() {
 
         draft();
@@ -270,7 +272,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException và không sinh hoặc ghi khi khác owner")
+    @DisplayName("trả về 404 và NotFoundException và không sinh hoặc ghi khi khác owner")
     void test_generateMatrix_013() {
 
         when(repo.getDraft("draft", "other")).thenThrow(new NotFoundException("missing"));
@@ -281,7 +283,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi sinh và không ghi khi utility thất bại")
+    @DisplayName("trả về 500 và lỗi sinh và không ghi khi utility thất bại")
     void test_generateMatrix_014() {
 
         draft();
@@ -294,7 +296,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về kết quả lưu danh sách rỗng khi draft chưa chọn chương")
+    @DisplayName("trả về 200 và kết quả lưu danh sách rỗng khi draft chưa chọn chương")
     void test_generateMatrix_015() {
 
         DraftDTO dto = draft();
@@ -305,7 +307,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi repository khi ghi ma trận thất bại")
+    @DisplayName("trả về 500 và lỗi repository khi ghi ma trận thất bại")
     void test_generateMatrix_016() {
 
         draft();
@@ -315,7 +317,8 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về payload đặc tả đã map với đúng owner khi danh mục và dữ liệu hợp lệ")
+    @DisplayName(
+            "trả về 200 và payload đặc tả đã map với đúng owner khi danh mục và dữ liệu hợp lệ")
     void test_generateMatrixDetails_017() {
 
         DraftDTO dto = draft();
@@ -347,7 +350,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách ghi rỗng khi bài không có đặc tả")
+    @DisplayName("trả về 200 và danh sách ghi rỗng khi bài không có đặc tả")
     void test_generateMatrixDetails_018() {
 
         draft();
@@ -358,7 +361,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException và không đọc danh mục hay ghi khi khác owner")
+    @DisplayName("trả về 404 và NotFoundException và không đọc danh mục hay ghi khi khác owner")
     void test_generateMatrixDetails_019() {
 
         when(repo.getDraft("draft", "other")).thenThrow(new NotFoundException("missing"));
@@ -369,7 +372,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi dependency và không ghi khi đọc danh mục thất bại")
+    @DisplayName("trả về 500 và lỗi dependency và không ghi khi đọc danh mục thất bại")
     void test_generateMatrixDetails_020() {
 
         draft();
@@ -382,7 +385,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về false khi repository không lưu được đặc tả")
+    @DisplayName("trả về 200 và false khi repository không lưu được đặc tả")
     void test_generateMatrixDetails_021() {
 
         draft();
@@ -391,7 +394,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi dependency và không ghi khi utility sinh đặc tả thất bại")
+    @DisplayName("trả về 500 và lỗi dependency và không ghi khi utility sinh đặc tả thất bại")
     void test_generateMatrixDetails_022() {
 
         draft();
@@ -405,7 +408,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi repository khi ghi đặc tả thất bại")
+    @DisplayName("trả về 500 và lỗi repository khi ghi đặc tả thất bại")
     void test_generateMatrixDetails_023() {
 
         draft();
@@ -417,7 +420,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách DTO theo đúng thứ tự khi owner có nhiều nháp")
+    @DisplayName("trả về 200 và danh sách DTO theo đúng thứ tự khi owner có nhiều nháp")
     void test_getRecentDraft_024() {
 
         DraftEntity first = new DraftEntity();
@@ -433,7 +436,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng khi owner chưa có nháp")
+    @DisplayName("trả về 200 và danh sách rỗng khi owner chưa có nháp")
     void test_getRecentDraft_025() {
 
         when(repo.getRecentDraft("owner")).thenReturn(List.of());
@@ -442,7 +445,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi repository khi truy vấn danh sách thất bại")
+    @DisplayName("trả về 500 và lỗi repository khi truy vấn danh sách thất bại")
     void test_getRecentDraft_026() {
 
         when(repo.getRecentDraft("owner"))
@@ -453,7 +456,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách DTO theo đúng thứ tự khi owner có nhiều nháp")
+    @DisplayName("trả về 200 và danh sách DTO theo đúng thứ tự khi owner có nhiều nháp")
     void test_getAllUserDrafts_027() {
 
         DraftEntity first = new DraftEntity();
@@ -469,7 +472,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng khi owner chưa có nháp")
+    @DisplayName("trả về 200 và danh sách rỗng khi owner chưa có nháp")
     void test_getAllUserDrafts_028() {
 
         when(repo.getAllUserDrafts("owner")).thenReturn(List.of());
@@ -478,7 +481,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi repository khi truy vấn danh sách thất bại")
+    @DisplayName("trả về 500 và lỗi repository khi truy vấn danh sách thất bại")
     void test_getAllUserDrafts_029() {
 
         when(repo.getAllUserDrafts("owner"))
@@ -489,7 +492,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về true khi repository xóa đúng draft của owner")
+    @DisplayName("trả về 200 và true khi repository xóa đúng draft của owner")
     void test_deleteDraft_030() {
 
         when(repo.deleteDraft("draft", "owner")).thenReturn(true);
@@ -498,7 +501,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException khi draft không tồn tại hoặc không thuộc owner")
+    @DisplayName("trả về 404 và NotFoundException khi draft không tồn tại hoặc không thuộc owner")
     void test_deleteDraft_031() {
 
         when(repo.deleteDraft("draft", "owner")).thenReturn(false);
@@ -508,7 +511,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi repository khi xóa thất bại")
+    @DisplayName("trả về 500 và lỗi repository khi xóa thất bại")
     void test_deleteDraft_032() {
 
         when(repo.deleteDraft("draft", "owner"))
@@ -518,7 +521,8 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về true và ghi đúng chương bài khi chỉ một số bài trong bản nháp có đặc tả")
+    @DisplayName(
+            "trả về 200 và true và ghi đúng chương bài khi chỉ một số bài trong bản nháp có đặc tả")
     void test_generateMatrixDetails_033() {
         DraftDTO dto = draft();
         LessonDraftDTO first = dto.getChapters().get(0).getLessons().get(0);
@@ -579,7 +583,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi tạo đề ít hơn ba câu hoặc thiếu tên")
+    @DisplayName("trả về 400 và BadRequestException khi tạo đề ít hơn ba câu hoặc thiếu tên")
     void test_createDraft_034() {
         assertThatThrownBy(
                         () -> usecase.createDraft(new CreateDraftDTO(2, "Đề", List.of()), "owner"))
@@ -591,7 +595,8 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi ma trận cũ không hợp lệ trước khi sinh đặc tả")
+    @DisplayName(
+            "trả về 400 và BadRequestException khi ma trận cũ không hợp lệ trước khi sinh đặc tả")
     void test_generateMatrixDetails_035() {
         DraftDTO dto = draft();
         when(chapters.getByIds(List.of("chapter"))).thenReturn(List.of());
@@ -603,7 +608,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi tạo đề vượt 100 lệnh hỏi")
+    @DisplayName("trả về 400 và BadRequestException khi tạo đề vượt 100 lệnh hỏi")
     void test_createDraft_036() {
         assertThatThrownBy(
                         () ->
@@ -615,7 +620,7 @@ class DraftUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về id đề khi tạo đề đúng trần 100 lệnh hỏi")
+    @DisplayName("trả về 200 và id đề khi tạo đề đúng trần 100 lệnh hỏi")
     void test_createDraft_037() {
         when(repo.createDraft(any())).thenReturn("draft");
         assertThat(usecase.createDraft(new CreateDraftDTO(100, "Đề", List.of()), "owner"))

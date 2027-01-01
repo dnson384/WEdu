@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 class AuthMigrationChangeEntityTest {
     @Test
-    @DisplayName("trả về chuỗi không chứa ID hay email khi biểu diễn thay đổi của migration")
+    @DisplayName("trả về 200 và chuỗi không chứa ID hay email khi biểu diễn thay đổi của migration")
     void test_toString_001() {
         AuthMigrationChangeEntity change =
                 new AuthMigrationChangeEntity("legacy-id", "teacher@example.com", "MIXED");

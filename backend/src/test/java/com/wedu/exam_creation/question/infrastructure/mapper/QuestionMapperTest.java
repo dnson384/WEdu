@@ -27,7 +27,8 @@ class QuestionMapperTest {
                     new VariablesDocument(Map.of(), Map.of("img_0", "media/diagram.png")));
 
     @Test
-    @DisplayName("trả về document giữ trạng thái, nội dung và thời điểm khi ghi câu hỏi chờ duyệt")
+    @DisplayName(
+            "trả về 200 và document giữ trạng thái, nội dung và thời điểm khi ghi câu hỏi chờ duyệt")
     void test_toDocument_001() {
         QuestionEntity entity =
                 QuestionEntity.builder()
@@ -56,7 +57,7 @@ class QuestionMapperTest {
     }
 
     @Test
-    @DisplayName("trả về entity giữ nội dung và status null khi đọc câu hỏi legacy")
+    @DisplayName("trả về 200 và entity giữ nội dung và status null khi đọc câu hỏi legacy")
     void test_toEntity_002() {
         QuestionDocument document =
                 QuestionDocument.builder()
@@ -78,13 +79,13 @@ class QuestionMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi entity nguồn không tồn tại")
+    @DisplayName("trả về 200 và null khi entity nguồn không tồn tại")
     void test_toDocument_003() {
         assertThat(mapper.toDocument(null)).isNull();
     }
 
     @Test
-    @DisplayName("trả về null khi document nguồn không tồn tại")
+    @DisplayName("trả về 200 và null khi document nguồn không tồn tại")
     void test_toEntity_004() {
         assertThat(mapper.toEntity(null)).isNull();
     }

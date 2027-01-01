@@ -14,7 +14,7 @@ class AppConfigTest {
     private final String storedHash = BCrypt.hashpw("config-test", "$2a$10$abcdefghijklmnopqrstuu");
 
     @Test
-    @DisplayName("trả về clock có múi giờ UTC khi ứng dụng khởi tạo bean thời gian")
+    @DisplayName("trả về 200 và clock có múi giờ UTC khi ứng dụng khởi tạo bean thời gian")
     void test_clock_001() {
         Clock clock = config.clock();
 
@@ -22,7 +22,7 @@ class AppConfigTest {
     }
 
     @Test
-    @DisplayName("trả về khớp khi encoder kiểm tra đúng mật khẩu với hash BCrypt đã lưu")
+    @DisplayName("trả về 200 và khớp khi encoder kiểm tra đúng mật khẩu với hash BCrypt đã lưu")
     void test_passwordEncoder_002() {
         PasswordEncoder encoder = config.passwordEncoder();
 
@@ -30,7 +30,8 @@ class AppConfigTest {
     }
 
     @Test
-    @DisplayName("trả về không khớp khi encoder kiểm tra mật khẩu khác với hash BCrypt đã lưu")
+    @DisplayName(
+            "trả về 200 và không khớp khi encoder kiểm tra mật khẩu khác với hash BCrypt đã lưu")
     void test_passwordEncoder_003() {
         PasswordEncoder encoder = config.passwordEncoder();
 

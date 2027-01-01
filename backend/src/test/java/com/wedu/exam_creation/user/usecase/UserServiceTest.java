@@ -21,7 +21,7 @@ class UserServiceTest {
     private final UserService service = new UserService(usecase);
 
     @Test
-    @DisplayName("trả về kết quả xác nhận liên kết khi đối chiếu email và subject Google")
+    @DisplayName("trả về 200 và kết quả xác nhận liên kết khi đối chiếu email và subject Google")
     void test_hasGoogleLink_001() {
         when(usecase.hasGoogleLink(EMAIL, "subject")).thenReturn(true);
 
@@ -29,7 +29,7 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("trả về tài khoản đã liên kết khi use case gắn thành công subject Google")
+    @DisplayName("trả về 200 và tài khoản đã liên kết khi use case gắn thành công subject Google")
     void test_linkGoogle_002() {
         CommonUserResponseAllDTO linked = new CommonUserResponseAllDTO();
         linked.setLoginMethod("MIXED");
@@ -39,7 +39,7 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException gốc khi use case từ chối liên kết Google")
+    @DisplayName("trả về 409 và ConflictException gốc khi use case từ chối liên kết Google")
     void test_linkGoogle_003() {
         ConflictException failure = new ConflictException("Không thể liên kết tài khoản Google");
         when(usecase.linkGoogle(ID, "subject")).thenThrow(failure);
@@ -48,7 +48,7 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("trả về tài khoản tương ứng khi tìm được người dùng theo email")
+    @DisplayName("trả về 200 và tài khoản tương ứng khi tìm được người dùng theo email")
     void test_findByEmail_004() {
         CommonUserResponseAllDTO user = new CommonUserResponseAllDTO();
         user.setEmail(EMAIL);
@@ -58,7 +58,7 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("trả về tài khoản tương ứng khi tìm được người dùng theo ID")
+    @DisplayName("trả về 200 và tài khoản tương ứng khi tìm được người dùng theo ID")
     void test_findById_005() {
         CommonUserResponseAllDTO user = new CommonUserResponseAllDTO();
         user.setId(ID);
@@ -68,7 +68,7 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách hồ sơ khi use case tìm được người dùng trong hệ thống")
+    @DisplayName("trả về 200 và danh sách hồ sơ khi use case tìm được người dùng trong hệ thống")
     void test_getAllUsers_006() {
         CommonUserResponseDTO user = new CommonUserResponseDTO();
         user.setId(ID);
@@ -78,7 +78,7 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách hồ sơ khớp khi truy vấn bằng từ khóa")
+    @DisplayName("trả về 200 và danh sách hồ sơ khớp khi truy vấn bằng từ khóa")
     void test_findUserByKeyword_007() {
         CommonUserResponseDTO user = new CommonUserResponseDTO();
         user.setEmail(EMAIL);
@@ -88,7 +88,8 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException gốc khi use case không tìm thấy hồ sơ theo từ khóa")
+    @DisplayName(
+            "trả về 404 và NotFoundException gốc khi use case không tìm thấy hồ sơ theo từ khóa")
     void test_findUserByKeyword_008() {
         NotFoundException failure = new NotFoundException("Không tồn tại người dùng");
         when(usecase.findUserByKeyword("missing")).thenThrow(failure);
@@ -97,7 +98,7 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("trả về tài khoản đã tạo khi chuyển yêu cầu cùng mật khẩu băm vào use case")
+    @DisplayName("trả về 200 và tài khoản đã tạo khi chuyển yêu cầu cùng mật khẩu băm vào use case")
     void test_createNewUser_009() {
         NewUserRequestDTO request = new NewUserRequestDTO();
         request.setEmail(EMAIL);
@@ -109,7 +110,7 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("trả về tài khoản có vai trò mới khi use case cập nhật thành công")
+    @DisplayName("trả về 200 và tài khoản có vai trò mới khi use case cập nhật thành công")
     void test_updateRole_010() {
         CommonUserResponseAllDTO user = new CommonUserResponseAllDTO();
         user.setId(ID);
@@ -120,7 +121,7 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("trả về tài khoản có mật khẩu băm mới khi use case cập nhật thành công")
+    @DisplayName("trả về 200 và tài khoản có mật khẩu băm mới khi use case cập nhật thành công")
     void test_updatePassword_011() {
         CommonUserResponseAllDTO user = new CommonUserResponseAllDTO();
         user.setId(ID);
@@ -131,7 +132,7 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("trả về tài khoản đang hoạt động khi use case mở khóa thành công")
+    @DisplayName("trả về 200 và tài khoản đang hoạt động khi use case mở khóa thành công")
     void test_unlockUser_012() {
         CommonUserResponseAllDTO unlocked = new CommonUserResponseAllDTO();
         unlocked.setIsActive(true);
@@ -141,7 +142,7 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("trả về tài khoản đã khóa khi use case đổi trạng thái thành công")
+    @DisplayName("trả về 200 và tài khoản đã khóa khi use case đổi trạng thái thành công")
     void test_lockUser_013() {
         CommonUserResponseAllDTO locked = new CommonUserResponseAllDTO();
         locked.setIsActive(false);
@@ -152,7 +153,7 @@ class UserServiceTest {
 
     @Test
     @DisplayName(
-            "trả về ngày hết hạn do use case tính khi cấp PLUS theo thời điểm và số ngày yêu cầu")
+            "trả về 200 và ngày hết hạn do use case tính khi cấp PLUS theo thời điểm và số ngày yêu cầu")
     void test_grantPaidPlus_014() {
         Instant now = Instant.parse("2026-01-01T00:00:00Z");
         Instant expiration = Instant.parse("2026-01-31T00:00:00Z");
@@ -162,7 +163,7 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("trả về true khi use case hoàn tất xóa tài khoản")
+    @DisplayName("trả về 200 và true khi use case hoàn tất xóa tài khoản")
     void test_deleteUser_015() {
         when(usecase.deleteUser(ID)).thenReturn(true);
 

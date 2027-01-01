@@ -22,7 +22,7 @@ class PasswordResetTokenRepositoryImplTest {
             new PasswordResetTokenRepositoryImpl(mongo, mapper);
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi xóa token bằng bộ lọc đúng userId")
+    @DisplayName("trả về 200 và không có ngoại lệ khi xóa token bằng bộ lọc đúng userId")
     void test_deleteByUserId_001() {
         repository.deleteByUserId("user-1");
 
@@ -32,7 +32,7 @@ class PasswordResetTokenRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi lưu document đã ánh xạ từ entity")
+    @DisplayName("trả về 200 và không có ngoại lệ khi lưu document đã ánh xạ từ entity")
     void test_save_002() {
         PasswordResetTokenEntity entity = new PasswordResetTokenEntity();
         PasswordResetTokenDocument document = new PasswordResetTokenDocument();
@@ -44,7 +44,7 @@ class PasswordResetTokenRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về entity đã ánh xạ khi truy vấn đúng token hash và used bằng false")
+    @DisplayName("trả về 200 và entity đã ánh xạ khi truy vấn đúng token hash và used bằng false")
     void test_findByTokenHashAndUsedFalse_003() {
         PasswordResetTokenDocument document = new PasswordResetTokenDocument();
         PasswordResetTokenEntity entity = new PasswordResetTokenEntity();
@@ -62,7 +62,7 @@ class PasswordResetTokenRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về null khi MongoDB không tìm thấy token chưa sử dụng")
+    @DisplayName("trả về 200 và null khi MongoDB không tìm thấy token chưa sử dụng")
     void test_findByTokenHashAndUsedFalse_004() {
         when(mongo.findOne(any(Query.class), eq(PasswordResetTokenDocument.class)))
                 .thenReturn(null);
@@ -72,7 +72,7 @@ class PasswordResetTokenRepositoryImplTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi truy cập dữ liệu gốc khi MongoDB không lưu được token")
+    @DisplayName("trả về 500 và lỗi truy cập dữ liệu gốc khi MongoDB không lưu được token")
     void test_save_005() {
         PasswordResetTokenEntity entity = new PasswordResetTokenEntity();
         PasswordResetTokenDocument document = new PasswordResetTokenDocument();

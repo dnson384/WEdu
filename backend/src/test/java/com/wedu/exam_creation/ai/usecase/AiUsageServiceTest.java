@@ -38,7 +38,7 @@ class AiUsageServiceTest {
     }
 
     @Test
-    @DisplayName("trả về usage STARTED kèm bảng giá khi model đã được cấu hình")
+    @DisplayName("trả về 200 và usage STARTED kèm bảng giá khi model đã được cấu hình")
     void test_begin_001() {
         AiUsageEntity usage = service.begin("deepseek-flash");
         assertThat(usage.getOutcome()).isEqualTo("STARTED");
@@ -50,7 +50,7 @@ class AiUsageServiceTest {
 
     @Test
     @DisplayName(
-            "trả về chi phí chính xác theo bảng giá lúc bắt đầu khi phản hồi có token cache hit và miss")
+            "trả về 200 và chi phí chính xác theo bảng giá lúc bắt đầu khi phản hồi có token cache hit và miss")
     void test_complete_002() throws Exception {
         AiUsageEntity usage = service.begin("deepseek-flash");
         // Later configuration changes must not reprice an in-flight call.
@@ -78,7 +78,7 @@ class AiUsageServiceTest {
                 "{\"usage\":{\"prompt_tokens\":1.5,\"completion_tokens\":2,\"total_tokens\":3}}"
             })
     @DisplayName(
-            "trả về usage RECEIVED chưa biết chi phí khi dữ liệu token thiếu hoặc không hợp lệ")
+            "trả về 200 và usage RECEIVED chưa biết chi phí khi dữ liệu token thiếu hoặc không hợp lệ")
     void test_complete_003(String body) throws Exception {
         AiUsageEntity usage = service.begin("deepseek-flash");
         service.complete(usage, json.readTree(body));
@@ -88,7 +88,7 @@ class AiUsageServiceTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi lưu usage thất bại sau lỗi từ DeepSeek")
+    @DisplayName("trả về 200 và không có ngoại lệ khi lưu usage thất bại sau lỗi từ DeepSeek")
     void test_complete_004() {
         AiUsageEntity usage = service.begin("deepseek-flash");
         doThrow(new IllegalStateException("db unavailable")).when(repository).saveUsage(usage);
@@ -100,7 +100,7 @@ class AiUsageServiceTest {
     @ParameterizedTest
     @ValueSource(
             strings = {"AI_BUDGET_EXCEEDED", "AI_TOKEN_QUOTA_EXCEEDED", "AI_BALANCE_UNAVAILABLE"})
-    @DisplayName("trả về AiAccessException 429 khi đạt giới hạn hoặc hết số dư")
+    @DisplayName("trả về 429 và AiAccessException 429 khi đạt giới hạn hoặc hết số dư")
     void test_begin_005(String reason) {
         StatusDTO status = new StatusDTO();
         status.setReasons(List.of(reason));
@@ -116,7 +116,7 @@ class AiUsageServiceTest {
     }
 
     @Test
-    @DisplayName("trả về AI_TRACKING_UNAVAILABLE khi không đọc được hạn mức")
+    @DisplayName("trả về 503 và AI_TRACKING_UNAVAILABLE khi không đọc được hạn mức")
     void test_begin_006() {
         when(management.status()).thenThrow(new IllegalStateException("db unavailable"));
         assertThatThrownBy(() -> service.begin("deepseek-flash"))
@@ -127,7 +127,7 @@ class AiUsageServiceTest {
     }
 
     @Test
-    @DisplayName("trả về AiAccessException 503 khi không lưu được usage STARTED")
+    @DisplayName("trả về 503 và AiAccessException 503 khi không lưu được usage STARTED")
     void test_begin_007() {
         doThrow(new IllegalStateException("db unavailable"))
                 .when(repository)
@@ -139,7 +139,7 @@ class AiUsageServiceTest {
     }
 
     @Test
-    @DisplayName("trả về AI_PRICING_UNAVAILABLE khi model thiếu bảng giá")
+    @DisplayName("trả về 503 và AI_PRICING_UNAVAILABLE khi model thiếu bảng giá")
     void test_begin_008() {
         assertThatThrownBy(() -> service.begin("unpriced-model"))
                 .isInstanceOfSatisfying(

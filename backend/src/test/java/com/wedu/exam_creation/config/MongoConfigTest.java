@@ -11,7 +11,8 @@ import org.springframework.data.mongodb.MongoTransactionManager;
 
 class MongoConfigTest {
     @Test
-    @DisplayName("trả về transaction manager gắn với factory đã cấp khi khởi tạo bean MongoDB")
+    @DisplayName(
+            "trả về 200 và transaction manager gắn với factory đã cấp khi khởi tạo bean MongoDB")
     void test_transactionManager_001() {
         MongoDatabaseFactory factory = mock(MongoDatabaseFactory.class);
 

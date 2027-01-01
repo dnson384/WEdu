@@ -35,7 +35,7 @@ class MailServiceTest {
 
     @Test
     @DisplayName(
-            "trả về không có ngoại lệ và gửi nội dung văn bản thuần khi từ chối tệp có lý do chứa thẻ HTML")
+            "trả về 200 và không có ngoại lệ và gửi nội dung văn bản thuần khi từ chối tệp có lý do chứa thẻ HTML")
     void test_sendQuestionFileRejectionEmail_001() throws Exception {
         service.sendQuestionFileRejectionEmail(
                 RECIPIENT, "Đề thi.docx", "Sai nội dung <b>câu 1</b>");
@@ -48,7 +48,7 @@ class MailServiceTest {
 
     @Test
     @DisplayName(
-            "trả về không có ngoại lệ và gửi nội dung văn bản thuần khi xác thực email bằng OTP")
+            "trả về 200 và không có ngoại lệ và gửi nội dung văn bản thuần khi xác thực email bằng OTP")
     void test_sendVerificationOtp_002() throws Exception {
         service.sendVerificationOtp(RECIPIENT, "012345");
 
@@ -61,7 +61,7 @@ class MailServiceTest {
 
     @Test
     @DisplayName(
-            "trả về không có ngoại lệ và gửi nội dung văn bản thuần khi thông báo kết quả thanh toán")
+            "trả về 200 và không có ngoại lệ và gửi nội dung văn bản thuần khi thông báo kết quả thanh toán")
     void test_sendPaymentResultEmail_003() throws Exception {
         service.sendPaymentResultEmail(RECIPIENT, "order-123", "Đã kích hoạt WEdu PLUS.");
 
@@ -72,7 +72,7 @@ class MailServiceTest {
 
     @Test
     @DisplayName(
-            "trả về không có ngoại lệ và gửi HTML chứa liên kết và hạn 15 phút khi yêu cầu đặt lại mật khẩu")
+            "trả về 200 và không có ngoại lệ và gửi HTML chứa liên kết và hạn 15 phút khi yêu cầu đặt lại mật khẩu")
     void test_sendResetPasswordEmail_004() throws Exception {
         service.sendResetPasswordEmail(RECIPIENT, RESET_LINK);
 
@@ -93,7 +93,7 @@ class MailServiceTest {
 
     @Test
     @DisplayName(
-            "trả về InternalServerException khi địa chỉ nhận không hợp lệ và từ chối tệp có lý do chứa thẻ HTML")
+            "trả về 500 và InternalServerException khi địa chỉ nhận không hợp lệ và từ chối tệp có lý do chứa thẻ HTML")
     void test_sendQuestionFileRejectionEmail_005() {
         assertThatThrownBy(
                         () ->
@@ -109,7 +109,7 @@ class MailServiceTest {
 
     @Test
     @DisplayName(
-            "trả về InternalServerException khi địa chỉ nhận không hợp lệ và xác thực email bằng OTP")
+            "trả về 500 và InternalServerException khi địa chỉ nhận không hợp lệ và xác thực email bằng OTP")
     void test_sendVerificationOtp_006() {
         assertThatThrownBy(() -> service.sendVerificationOtp(INVALID_RECIPIENT, "012345"))
                 .isInstanceOf(InternalServerException.class);
@@ -119,7 +119,7 @@ class MailServiceTest {
 
     @Test
     @DisplayName(
-            "trả về InternalServerException khi địa chỉ nhận không hợp lệ và thông báo kết quả thanh toán")
+            "trả về 500 và InternalServerException khi địa chỉ nhận không hợp lệ và thông báo kết quả thanh toán")
     void test_sendPaymentResultEmail_007() {
         assertThatThrownBy(
                         () ->
@@ -133,7 +133,7 @@ class MailServiceTest {
 
     @Test
     @DisplayName(
-            "trả về InternalServerException khi địa chỉ nhận không hợp lệ và yêu cầu đặt lại mật khẩu")
+            "trả về 500 và InternalServerException khi địa chỉ nhận không hợp lệ và yêu cầu đặt lại mật khẩu")
     void test_sendResetPasswordEmail_008() {
         assertThatThrownBy(() -> service.sendResetPasswordEmail(INVALID_RECIPIENT, RESET_LINK))
                 .isInstanceOf(InternalServerException.class)
@@ -143,7 +143,7 @@ class MailServiceTest {
     }
 
     @Test
-    @DisplayName("trả về MailSendException khi mail sender báo lỗi và chỉ thử gửi một lần")
+    @DisplayName("trả về 500 và MailSendException khi mail sender báo lỗi và chỉ thử gửi một lần")
     void test_sendPaymentResultEmail_009() {
         MailSendException failure = new MailSendException("SMTP unavailable");
         doThrow(failure).when(sender).send(message);

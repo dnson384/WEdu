@@ -21,7 +21,7 @@ class UserJobsTest {
 
     @Test
     @DisplayName(
-            "trả về không có ngoại lệ khi yêu cầu chuyển tài khoản PLUS hết hạn tại thời điểm hiện hành")
+            "trả về 200 và không có ngoại lệ khi yêu cầu chuyển tài khoản PLUS hết hạn tại thời điểm hiện hành")
     void test_expirePlusAccounts_001() {
         assertThatCode(jobs::expirePlusAccounts).doesNotThrowAnyException();
 
@@ -30,7 +30,7 @@ class UserJobsTest {
 
     @Test
     @DisplayName(
-            "trả về không có ngoại lệ và tiếp tục thử lại ở lần chạy sau khi MongoDB tạm thời lỗi")
+            "trả về 200 và không có ngoại lệ và tiếp tục thử lại ở lần chạy sau khi MongoDB tạm thời lỗi")
     void test_expirePlusAccounts_002() {
         when(users.expirePlusAccounts(NOW))
                 .thenThrow(new DataAccessResourceFailureException("unavailable"))

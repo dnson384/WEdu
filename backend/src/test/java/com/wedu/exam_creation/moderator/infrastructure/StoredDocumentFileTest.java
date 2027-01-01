@@ -16,19 +16,19 @@ class StoredDocumentFileTest {
     private final StoredDocumentFile document = new StoredDocumentFile("Đề thi.docx", bytes);
 
     @Test
-    @DisplayName("trả về tên part file khi importer nhận tài liệu đã lưu")
+    @DisplayName("trả về 200 và tên part file khi importer nhận tài liệu đã lưu")
     void test_getName_001() {
         assertThat(document.getName()).isEqualTo("file");
     }
 
     @Test
-    @DisplayName("trả về tên tệp Unicode ban đầu khi importer đọc metadata")
+    @DisplayName("trả về 200 và tên tệp Unicode ban đầu khi importer đọc metadata")
     void test_getOriginalFilename_002() {
         assertThat(document.getOriginalFilename()).isEqualTo("Đề thi.docx");
     }
 
     @Test
-    @DisplayName("trả về MIME DOCX khi importer đọc loại nội dung")
+    @DisplayName("trả về 200 và MIME DOCX khi importer đọc loại nội dung")
     void test_getContentType_003() {
         assertThat(document.getContentType())
                 .isEqualTo(
@@ -36,20 +36,20 @@ class StoredDocumentFileTest {
     }
 
     @Test
-    @DisplayName("trả về true khi tài liệu không có byte và false khi có nội dung")
+    @DisplayName("trả về 200 và true khi tài liệu không có byte và false khi có nội dung")
     void test_isEmpty_004() {
         assertThat(new StoredDocumentFile("empty.docx", new byte[0]).isEmpty()).isTrue();
         assertThat(document.isEmpty()).isFalse();
     }
 
     @Test
-    @DisplayName("trả về số byte thực tế khi importer đọc kích thước tài liệu")
+    @DisplayName("trả về 200 và số byte thực tế khi importer đọc kích thước tài liệu")
     void test_getSize_005() {
         assertThat(document.getSize()).isEqualTo(3);
     }
 
     @Test
-    @DisplayName("trả về bản sao độc lập khi bên gọi lấy mảng byte của tài liệu")
+    @DisplayName("trả về 200 và bản sao độc lập khi bên gọi lấy mảng byte của tài liệu")
     void test_getBytes_006() {
         byte[] firstRead = document.getBytes();
         firstRead[0] = 99;
@@ -58,7 +58,7 @@ class StoredDocumentFileTest {
     }
 
     @Test
-    @DisplayName("trả về luồng có thể đọc lại từ đầu khi mở tài liệu nhiều lần")
+    @DisplayName("trả về 200 và luồng có thể đọc lại từ đầu khi mở tài liệu nhiều lần")
     void test_getInputStream_007() throws IOException {
         try (InputStream first = document.getInputStream();
                 InputStream second = document.getInputStream()) {
@@ -68,7 +68,7 @@ class StoredDocumentFileTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ và ghi đúng bytes khi đích ghi là tệp hợp lệ")
+    @DisplayName("trả về 200 và không có ngoại lệ và ghi đúng bytes khi đích ghi là tệp hợp lệ")
     void test_transferTo_008(@TempDir Path directory) throws IOException {
         Path target = directory.resolve("document.docx");
         document.transferTo(target.toFile());
@@ -77,7 +77,7 @@ class StoredDocumentFileTest {
     }
 
     @Test
-    @DisplayName("trả về IOException khi thư mục cha của tệp đích không tồn tại")
+    @DisplayName("trả về 500 và IOException khi thư mục cha của tệp đích không tồn tại")
     void test_transferTo_009(@TempDir Path directory) {
         Path target = directory.resolve("missing/document.docx");
 

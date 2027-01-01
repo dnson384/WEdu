@@ -32,7 +32,7 @@ class ImporterServiceTest {
     private final MultipartFile file = new MockMultipartFile("file", docx);
 
     @Test
-    @DisplayName("trả về ID câu hỏi đã lưu khi parser trả chương, bài và câu hỏi có biến")
+    @DisplayName("trả về 200 và ID câu hỏi đã lưu khi parser trả chương, bài và câu hỏi có biến")
     void test_parseDocument_001() throws Exception {
         when(parser.parse(docx)).thenReturn(parsedDocument());
         when(chapters.insert(any(NewChapterDTO.class)))
@@ -102,7 +102,7 @@ class ImporterServiceTest {
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"  "})
-    @DisplayName("trả về IllegalArgumentException khi môn học bị thiếu hoặc để trống")
+    @DisplayName("trả về 400 và IllegalArgumentException khi môn học bị thiếu hoặc để trống")
     void test_parseDocument_002(String subject) {
         MultipartFile unreadFile = mock(MultipartFile.class);
 
@@ -114,7 +114,7 @@ class ImporterServiceTest {
     }
 
     @Test
-    @DisplayName("trả về IllegalArgumentException khi file rỗng")
+    @DisplayName("trả về 400 và IllegalArgumentException khi file rỗng")
     void test_parseDocument_003() {
         MultipartFile empty = new MockMultipartFile("file", new byte[0]);
 
@@ -126,7 +126,7 @@ class ImporterServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi đọc file khi MultipartFile không cung cấp được nội dung")
+    @DisplayName("trả về 500 và lỗi đọc file khi MultipartFile không cung cấp được nội dung")
     void test_parseDocument_004() throws IOException {
         MultipartFile unreadable = mock(MultipartFile.class);
         IOException failure = new IOException("read failure");
@@ -138,7 +138,7 @@ class ImporterServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi parser và không lưu dữ liệu khi không chuyển đổi được tài liệu")
+    @DisplayName("trả về 500 và lỗi parser và không lưu dữ liệu khi không chuyển đổi được tài liệu")
     void test_parseDocument_005() throws Exception {
         IOException failure = new IOException("parser failure");
         when(parser.parse(docx)).thenThrow(failure);
@@ -149,7 +149,7 @@ class ImporterServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi lưu chương và không lưu câu hỏi khi không có ID chương bài")
+    @DisplayName("trả về 500 và lỗi lưu chương và không lưu câu hỏi khi không có ID chương bài")
     void test_parseDocument_006() throws Exception {
         when(parser.parse(docx)).thenReturn(parsedDocument());
         IllegalStateException failure = new IllegalStateException("chapter storage failure");
@@ -161,7 +161,7 @@ class ImporterServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi lưu câu hỏi khi dịch vụ câu hỏi từ chối dữ liệu DOCX")
+    @DisplayName("trả về 500 và lỗi lưu câu hỏi khi dịch vụ câu hỏi từ chối dữ liệu DOCX")
     void test_parseDocument_007() throws Exception {
         when(parser.parse(docx)).thenReturn(parsedDocument());
         when(chapters.insert(any(NewChapterDTO.class)))

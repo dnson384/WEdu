@@ -22,7 +22,7 @@ class AuthMigrationRunnerTest {
                     .withBean(AuthMigrationUsecase.class, () -> migration);
 
     @Test
-    @DisplayName("trả về không chạy migration khi thiếu cờ cấu hình")
+    @DisplayName("trả về 200 và không chạy migration khi thiếu cờ cấu hình")
     void test_run_001() {
         context.run(
                 application -> assertThat(application).doesNotHaveBean(AuthMigrationRunner.class));
@@ -30,7 +30,7 @@ class AuthMigrationRunnerTest {
     }
 
     @Test
-    @DisplayName("trả về không chạy migration khi cờ cấu hình là false")
+    @DisplayName("trả về 200 và không chạy migration khi cờ cấu hình là false")
     void test_run_002() {
         context.withPropertyValues("auth.migration.enabled=false")
                 .run(
@@ -40,7 +40,7 @@ class AuthMigrationRunnerTest {
     }
 
     @Test
-    @DisplayName("trả về migration chạy trước index guard khi cờ cấu hình là true")
+    @DisplayName("trả về 200 và migration chạy trước index guard khi cờ cấu hình là true")
     void test_run_003() {
         when(migration.migrate()).thenReturn(2);
         context.withPropertyValues("auth.migration.enabled=true")

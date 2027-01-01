@@ -49,7 +49,8 @@ class EditPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ và ghi S3 key một lần khi ảnh được tham chiếu lặp")
+    @DisplayName(
+            "trả về 200 và không có ngoại lệ và ghi S3 key một lần khi ảnh được tham chiếu lặp")
     void test_execute_001() throws Exception {
         input.setQuestion(
                 content(
@@ -73,7 +74,7 @@ class EditPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi mô tả ảnh AI thiếu tệp thay thế")
+    @DisplayName("trả về 400 và BadRequestException khi mô tả ảnh AI thiếu tệp thay thế")
     void test_execute_002() {
         assertThatThrownBy(() -> usecase.execute(id, input, files))
                 .isInstanceOf(BadRequestException.class);
@@ -82,7 +83,7 @@ class EditPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ và giữ S3 key hiện có khi client gửi URL khác")
+    @DisplayName("trả về 200 và không có ngoại lệ và giữ S3 key hiện có khi client gửi URL khác")
     void test_execute_003() {
         original.setQuestion(content("<img_0>", Map.of(), Map.of("img_0", "media/old.png")));
         input.setQuestion(
@@ -97,7 +98,7 @@ class EditPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ và giữ media dùng chung khi xóa biến không dùng")
+    @DisplayName("trả về 200 và không có ngoại lệ và giữ media dùng chung khi xóa biến không dùng")
     void test_execute_004() {
         input.setQuestion(
                 content("Không dùng ảnh", Map.of("math_0", "unused"), Map.of("img_0", "unused")));
@@ -111,7 +112,8 @@ class EditPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException và dọn ảnh mới khi cập nhật có điều kiện thất bại")
+    @DisplayName(
+            "trả về 409 và ConflictException và dọn ảnh mới khi cập nhật có điều kiện thất bại")
     void test_execute_005() throws Exception {
         files.add("question.img_0", image("question.img_0"));
         when(storage.uploadImageFile(any(), anyString(), eq(5))).thenReturn("media/new.png");
@@ -124,7 +126,7 @@ class EditPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi S3 và dọn ảnh đã tải khi upload ảnh thứ hai thất bại")
+    @DisplayName("trả về 500 và lỗi S3 và dọn ảnh đã tải khi upload ảnh thứ hai thất bại")
     void test_execute_006() throws Exception {
         input.setQuestion(content("<img_0><img_1>", Map.of(), Map.of()));
         files.add("question.img_0", image("question.img_0"));
@@ -139,7 +141,7 @@ class EditPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi ghi dữ liệu và giữ ảnh mới khi chưa biết kết quả cập nhật")
+    @DisplayName("trả về 500 và lỗi ghi dữ liệu và giữ ảnh mới khi chưa biết kết quả cập nhật")
     void test_execute_007() throws Exception {
         files.add("question.img_0", image("question.img_0"));
         when(storage.uploadImageFile(any(), anyString(), eq(5))).thenReturn("media/new.png");
@@ -152,7 +154,7 @@ class EditPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về ConflictException trước khi upload khi phiên bản cũ")
+    @DisplayName("trả về 409 và ConflictException trước khi upload khi phiên bản cũ")
     void test_execute_008() {
         input.setUpdatedAt(version.minusSeconds(1));
         assertThatThrownBy(() -> usecase.execute(id, input, files))
@@ -161,7 +163,7 @@ class EditPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi placeholder sai hoặc thiếu LaTeX")
+    @DisplayName("trả về 400 và BadRequestException khi placeholder sai hoặc thiếu LaTeX")
     void test_execute_009() {
         input.setQuestion(content("<math_x>", Map.of(), Map.of()));
         assertThatThrownBy(() -> usecase.execute(id, input, files))
@@ -173,7 +175,7 @@ class EditPendingQuestionUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về BadRequestException khi part ảnh thừa hoặc trùng")
+    @DisplayName("trả về 400 và BadRequestException khi part ảnh thừa hoặc trùng")
     void test_execute_010() {
         input.setQuestion(content("Text", Map.of(), Map.of()));
         files.add("question.img_9", image("question.img_9"));
@@ -187,7 +189,7 @@ class EditPendingQuestionUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về không có ngoại lệ và lưu ảnh riêng khi câu hỏi và phương án dùng cùng placeholder")
+            "trả về 200 và không có ngoại lệ và lưu ảnh riêng khi câu hỏi và phương án dùng cùng placeholder")
     void test_execute_011() throws Exception {
         original.setOptions(
                 List.of(content("<img_0>", Map.of(), Map.of("img_0", "Option description"))));
@@ -214,7 +216,7 @@ class EditPendingQuestionUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về không có ngoại lệ khi chỉnh sửa bản sinh lại theo ảnh và số phương án của bản đó")
+            "trả về 200 và không có ngoại lệ khi chỉnh sửa bản sinh lại theo ảnh và số phương án của bản đó")
     void test_execute_012() throws Exception {
         QuestionDTO candidate = new QuestionDTO();
         candidate.setQuestion(content("<img_0>", Map.of(), Map.of("img_0", "media/candidate.png")));
@@ -240,7 +242,7 @@ class EditPendingQuestionUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về BadRequestException hoặc ConflictException khi thiếu hoặc sai review revision")
+            "trả về 409 và BadRequestException hoặc ConflictException khi thiếu hoặc sai review revision")
     void test_execute_013() {
         original.setReviewRevision(1);
         assertThatThrownBy(() -> usecase.execute(id, input, files))

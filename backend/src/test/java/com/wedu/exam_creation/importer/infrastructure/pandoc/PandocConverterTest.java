@@ -49,7 +49,8 @@ class PandocConverterTest {
     private final byte[] document = {1, 2, 3};
 
     @Test
-    @DisplayName("trả về chương bài, thống kê và câu hỏi khi Pandoc cung cấp AST hợp lệ kèm ảnh")
+    @DisplayName(
+            "trả về 200 và chương bài, thống kê và câu hỏi khi Pandoc cung cấp AST hợp lệ kèm ảnh")
     void test_parse_001() throws Exception {
         when(storage.uploadLocalFile(any(File.class), eq("media"))).thenReturn("media/stored.png");
         Process process = processWith(0, DOCUMENT);
@@ -120,7 +121,7 @@ class PandocConverterTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi chuyển đổi và dọn workspace khi Pandoc trả mã thoát khác không")
+    @DisplayName("trả về 500 và lỗi chuyển đổi và dọn workspace khi Pandoc trả mã thoát khác không")
     void test_parse_002() throws Exception {
         Process process = processWith(2, "");
 
@@ -133,7 +134,8 @@ class PandocConverterTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"{", "{\"blocks\":[]}"})
-    @DisplayName("trả về lỗi chuyển đổi và dọn workspace khi AST sai JSON hoặc không chứa câu hỏi")
+    @DisplayName(
+            "trả về 500 và lỗi chuyển đổi và dọn workspace khi AST sai JSON hoặc không chứa câu hỏi")
     void test_parse_003(String stdout) throws Exception {
         Process process = processWith(0, stdout);
 
@@ -146,7 +148,7 @@ class PandocConverterTest {
 
     @Test
     @DisplayName(
-            "trả về lỗi chuyển đổi và dọn workspace khi tiến trình Pandoc không khởi động được")
+            "trả về 500 và lỗi chuyển đổi và dọn workspace khi tiến trình Pandoc không khởi động được")
     void test_parse_004() throws IOException {
         assertThatThrownBy(
                         () ->
@@ -163,7 +165,7 @@ class PandocConverterTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi chuyển đổi và dọn workspace khi không tải ảnh lên S3 được")
+    @DisplayName("trả về 500 và lỗi chuyển đổi và dọn workspace khi không tải ảnh lên S3 được")
     void test_parse_005() throws Exception {
         Process process = processWith(0, DOCUMENT);
         when(storage.uploadLocalFile(any(File.class), eq("media")))

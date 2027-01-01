@@ -18,7 +18,7 @@ class UserMapperTest {
 
     @Test
     @DisplayName(
-            "trả về entity giữ liên kết Google, thông tin đăng nhập và quyền PLUS khi đọc document")
+            "trả về 200 và entity giữ liên kết Google, thông tin đăng nhập và quyền PLUS khi đọc document")
     void test_toEntity_001() {
         UserDocument document =
                 new UserDocument(
@@ -42,14 +42,14 @@ class UserMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi không có document người dùng để ánh xạ")
+    @DisplayName("trả về 200 và null khi không có document người dùng để ánh xạ")
     void test_toEntity_002() {
         assertThat(mapper.toEntity(null)).isNull();
     }
 
     @Test
     @DisplayName(
-            "trả về document giữ liên kết Google, thông tin đăng nhập và quyền PLUS khi ánh xạ entity")
+            "trả về 200 và document giữ liên kết Google, thông tin đăng nhập và quyền PLUS khi ánh xạ entity")
     void test_toDocument_003() {
         UserEntity user =
                 new UserEntity(
@@ -73,7 +73,7 @@ class UserMapperTest {
     }
 
     @Test
-    @DisplayName("trả về null khi không có entity người dùng để ánh xạ")
+    @DisplayName("trả về 200 và null khi không có entity người dùng để ánh xạ")
     void test_toDocument_004() {
         assertThat(mapper.toDocument(null)).isNull();
     }

@@ -43,7 +43,8 @@ class ExporterUsecaseTest {
                     .build();
 
     @Test
-    @DisplayName("trả về nguyên dữ liệu DOCX khi gửi snapshot ma trận của đề thuộc chủ phiên")
+    @DisplayName(
+            "trả về 200 và nguyên dữ liệu DOCX khi gửi snapshot ma trận của đề thuộc chủ phiên")
     void test_exportMatrix_001() {
         prepareMatrix();
         server.expect(requestTo(BASE_URL + "matrix"))
@@ -63,7 +64,7 @@ class ExporterUsecaseTest {
     @ParameterizedTest
     @ValueSource(strings = {"json", "missing-type", "empty"})
     @DisplayName(
-            "trả về InternalServerException khi phản hồi xuất ma trận thiếu nội dung hoặc sai loại DOCX")
+            "trả về 500 và InternalServerException khi phản hồi xuất ma trận thiếu nội dung hoặc sai loại DOCX")
     void test_exportMatrix_002(String response) {
         prepareMatrix();
         DefaultResponseCreator invalid =
@@ -82,7 +83,7 @@ class ExporterUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về thông báo thử lại khi dịch vụ xuất ma trận phản hồi HTTP 500")
+    @DisplayName("trả về 500 và thông báo thử lại khi dịch vụ xuất ma trận phản hồi HTTP 500")
     void test_exportMatrix_003() {
         prepareMatrix();
         server.expect(requestTo(BASE_URL + "matrix"))
@@ -95,7 +96,7 @@ class ExporterUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi thiếu snapshot gốc khi dữ liệu đề không đủ để xuất ma trận")
+    @DisplayName("trả về 422 và lỗi thiếu snapshot gốc khi dữ liệu đề không đủ để xuất ma trận")
     void test_exportMatrix_004() {
         UnprocessableEntityException failure = new UnprocessableEntityException("Thiếu ma trận");
         when(exams.getExamMatrixById("owner", "exam")).thenThrow(failure);
@@ -106,7 +107,7 @@ class ExporterUsecaseTest {
 
     @Test
     @DisplayName(
-            "trả về nguyên DOCX khi gộp nhóm câu theo loại và gửi ảnh câu hỏi cùng phương án dưới dạng Base64")
+            "trả về 200 và nguyên DOCX khi gộp nhóm câu theo loại và gửi ảnh câu hỏi cùng phương án dưới dạng Base64")
     void test_exportExam_005() {
         String questionImage = "https://media.example.test/question.png";
         String optionImage = "https://media.example.test/option.png";
@@ -166,7 +167,7 @@ class ExporterUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi không tìm thấy gốc khi mã đề không khớp đề thuộc chủ phiên")
+    @DisplayName("trả về 404 và lỗi không tìm thấy gốc khi mã đề không khớp đề thuộc chủ phiên")
     void test_exportExam_006() {
         NotFoundException failure = new NotFoundException("Không tồn tại bài kiểm tra");
         when(exams.getExamById("owner", "exam")).thenThrow(failure);
@@ -176,7 +177,7 @@ class ExporterUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi HTTP từ dịch vụ xuất khi không tạo được DOCX đề thi")
+    @DisplayName("trả về 500 và lỗi HTTP từ dịch vụ xuất khi không tạo được DOCX đề thi")
     void test_exportExam_007() {
         when(exams.getExamById("owner", "exam"))
                 .thenReturn(new ExamDetailDTO("exam", "owner", "Đề", List.of()));

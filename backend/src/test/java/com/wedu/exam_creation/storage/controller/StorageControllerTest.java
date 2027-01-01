@@ -51,7 +51,7 @@ class StorageControllerTest {
     @MockitoBean private S3Service s3Service;
 
     @Test
-    @DisplayName("trả về HTTP 200 và khóa avatar khi người đã xác thực tải ảnh hợp lệ")
+    @DisplayName("trả về 200 và khóa avatar khi người đã xác thực tải ảnh hợp lệ")
     void test_uploadAvatar_001() throws Exception {
         authenticateTeacher();
         MockMultipartFile file = avatar();
@@ -64,7 +64,8 @@ class StorageControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 khi request tải avatar thiếu tiêu đề Authorization")
+    @DisplayName(
+            "trả về 400 và thông báo Header Authorization sai định dạng, không gọi S3Service khi request tải avatar thiếu tiêu đề Authorization")
     void test_uploadAvatar_002() throws Exception {
         mockMvc.perform(multipart(AVATAR_PATH).file(avatar()))
                 .andExpect(status().isBadRequest())
@@ -73,7 +74,7 @@ class StorageControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 405 khi gọi đường dẫn tải avatar bằng GET")
+    @DisplayName("trả về 405 và không gọi S3Service khi gọi đường dẫn tải avatar bằng GET")
     void test_uploadAvatar_003() throws Exception {
         authenticateTeacher();
 
@@ -83,7 +84,7 @@ class StorageControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 500 với thông báo tải avatar thất bại khi service ném IOException")
+    @DisplayName("trả về 500 và thông báo Upload avatar thất bại khi service ném IOException")
     void test_uploadAvatar_004() throws Exception {
         authenticateTeacher();
         MockMultipartFile file = avatar();
@@ -96,7 +97,8 @@ class StorageControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 khi request tải avatar thiếu phần multipart file")
+    @DisplayName(
+            "trả về 400 và không gọi S3Service khi request tải avatar thiếu phần multipart file")
     void test_uploadAvatar_005() throws Exception {
         authenticateTeacher();
 
@@ -106,7 +108,7 @@ class StorageControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 và thông báo lỗi định dạng khi service từ chối ảnh")
+    @DisplayName("trả về 400 và thông báo Lỗi: File không đúng định dạng khi service từ chối ảnh")
     void test_uploadAvatar_006() throws Exception {
         authenticateTeacher();
         MockMultipartFile file = avatar();
@@ -121,7 +123,7 @@ class StorageControllerTest {
 
     @Test
     @DisplayName(
-            "trả về HTTP 200 và khóa theo email tài khoản khi tải DOCX kèm subject và tham số email khác")
+            "trả về 200 và khóa theo email tài khoản khi tải DOCX kèm subject và tham số email khác")
     void test_uploadDocumentToQuestionBank_007() throws Exception {
         authenticateTeacher();
         MockMultipartFile file = document();
@@ -139,7 +141,7 @@ class StorageControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 khi request tải DOCX thiếu subject")
+    @DisplayName("trả về 400 và không gọi S3Service khi request tải DOCX thiếu subject")
     void test_uploadDocumentToQuestionBank_008() throws Exception {
         authenticateTeacher();
 
@@ -149,7 +151,7 @@ class StorageControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 khi request tải DOCX thiếu phần multipart file")
+    @DisplayName("trả về 400 và không gọi S3Service khi request tải DOCX thiếu phần multipart file")
     void test_uploadDocumentToQuestionBank_009() throws Exception {
         authenticateTeacher();
 
@@ -162,7 +164,8 @@ class StorageControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 khi request tải DOCX thiếu tiêu đề Authorization")
+    @DisplayName(
+            "trả về 400 và thông báo Header Authorization sai định dạng, không gọi S3Service khi request tải DOCX thiếu tiêu đề Authorization")
     void test_uploadDocumentToQuestionBank_010() throws Exception {
         mockMvc.perform(multipart(DOCUMENT_PATH).file(document()).param("subject", SUBJECT))
                 .andExpect(status().isBadRequest())
@@ -171,7 +174,7 @@ class StorageControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 500 với thông báo tải tài liệu thất bại khi service ném IOException")
+    @DisplayName("trả về 500 và thông báo Upload document thất bại khi service ném IOException")
     void test_uploadDocumentToQuestionBank_011() throws Exception {
         authenticateTeacher();
         MockMultipartFile file = document();
@@ -188,7 +191,8 @@ class StorageControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 và thông báo lỗi định dạng khi service từ chối DOCX")
+    @DisplayName(
+            "trả về 400 và thông báo Lỗi: Chỉ chấp nhận tài liệu Word (.docx) khi service từ chối DOCX")
     void test_uploadDocumentToQuestionBank_012() throws Exception {
         authenticateTeacher();
         MockMultipartFile file = document();

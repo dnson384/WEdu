@@ -16,7 +16,7 @@ class DraftServiceTest {
     private final DraftService service = new DraftService(repo, mapper);
 
     @Test
-    @DisplayName("trả về DTO của chủ sở hữu khi bản nháp tồn tại")
+    @DisplayName("trả về 200 và DTO của chủ sở hữu khi bản nháp tồn tại")
     void test_getDraft_001() {
 
         DraftEntity entity = new DraftEntity();
@@ -27,7 +27,8 @@ class DraftServiceTest {
     }
 
     @Test
-    @DisplayName("trả về NotFoundException và không map khi draft không tồn tại hoặc khác owner")
+    @DisplayName(
+            "trả về 404 và NotFoundException và không map khi draft không tồn tại hoặc khác owner")
     void test_getDraft_002() {
 
         when(repo.getDraft("draft", "other")).thenThrow(new NotFoundException("missing"));
@@ -37,7 +38,7 @@ class DraftServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi repository khi đọc dữ liệu thất bại")
+    @DisplayName("trả về 500 và lỗi repository khi đọc dữ liệu thất bại")
     void test_getDraft_003() {
 
         IllegalStateException failure = new IllegalStateException("database unavailable");
@@ -47,7 +48,7 @@ class DraftServiceTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi repository xóa thành công")
+    @DisplayName("trả về 200 và không có ngoại lệ khi repository xóa thành công")
     void test_deleteDraft_004() {
 
         when(repo.deleteDraft("draft", "owner")).thenReturn(true);
@@ -57,7 +58,7 @@ class DraftServiceTest {
     }
 
     @Test
-    @DisplayName("trả về không có ngoại lệ khi repository báo không có bản nháp để xóa")
+    @DisplayName("trả về 200 và không có ngoại lệ khi repository báo không có bản nháp để xóa")
     void test_deleteDraft_005() {
 
         when(repo.deleteDraft("draft", "owner")).thenReturn(false);
@@ -66,7 +67,7 @@ class DraftServiceTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi repository khi thao tác xóa thất bại")
+    @DisplayName("trả về 500 và lỗi repository khi thao tác xóa thất bại")
     void test_deleteDraft_006() {
 
         IllegalStateException failure = new IllegalStateException("database unavailable");

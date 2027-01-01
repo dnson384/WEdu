@@ -50,7 +50,8 @@ class UserControllerTest {
     @MockitoBean private OAuth2AuthenticationSuccessHandler oauthSuccess;
 
     @Test
-    @DisplayName("trả về HTTP 200 và hồ sơ công khai của chủ phiên khi gọi GET với JWT hợp lệ")
+    @DisplayName(
+            "trả về 200 và hồ sơ công khai của chủ phiên không lộ hashedPassword, loginMethod khi gọi GET với JWT hợp lệ")
     void test_getMe_001() throws Exception {
         CommonUserResponseAllDTO principal = authenticate(true);
         String avatarUrl = "https://example.test/avatar";
@@ -73,7 +74,8 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 khi GET hồ sơ thiếu tiêu đề Authorization")
+    @DisplayName(
+            "trả về 400 và thông báo Header Authorization sai định dạng, không gọi usecase khi GET hồ sơ thiếu tiêu đề Authorization")
     void test_getMe_002() throws Exception {
         mvc.perform(get("/user/me"))
                 .andExpect(status().isBadRequest())
@@ -82,7 +84,8 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 401 khi JWT bị từ chối trước khi truy cập hồ sơ")
+    @DisplayName(
+            "trả về 401 và thông báo Token không hợp lệ, không gọi usecase khi JWT bị từ chối trước khi truy cập hồ sơ")
     void test_getMe_003() throws Exception {
         doThrow(new UnAuthorizedException("Token không hợp lệ"))
                 .when(tokens)
@@ -95,7 +98,7 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 404 khi tài khoản trong JWT không còn tồn tại")
+    @DisplayName("trả về 404 và không gọi usecase khi tài khoản trong JWT không còn tồn tại")
     void test_getMe_004() throws Exception {
         resolveToken();
         when(users.loadUserByUsername(EMAIL))
@@ -107,7 +110,8 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 403 khi tài khoản trong JWT đã bị khóa")
+    @DisplayName(
+            "trả về 403 và thông báo Tài khoản đã bị khóa, không gọi usecase khi tài khoản trong JWT đã bị khóa")
     void test_getMe_005() throws Exception {
         authenticate(false);
 
@@ -118,7 +122,7 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 405 khi gửi POST đến đường dẫn hồ sơ")
+    @DisplayName("trả về 405 và không gọi usecase khi gửi POST đến đường dẫn hồ sơ")
     void test_getMe_006() throws Exception {
         authenticate(true);
 
@@ -129,7 +133,8 @@ class UserControllerTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    @DisplayName("trả về HTTP 200 với kết quả use case khi PATCH avatar cho người dùng trong JWT")
+    @DisplayName(
+            "trả về 200 và kết quả cập nhật avatar từ usecase khi PATCH avatar cho người dùng trong JWT")
     void test_updateAvatar_007(boolean updated) throws Exception {
         authenticate(true);
         when(usecase.updateAvatar(ID, AVATAR)).thenReturn(updated);
@@ -145,7 +150,7 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 khi PATCH avatar thiếu tham số s3Key")
+    @DisplayName("trả về 400 và không gọi usecase khi PATCH avatar thiếu tham số s3Key")
     void test_updateAvatar_008() throws Exception {
         authenticate(true);
 
@@ -155,7 +160,7 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 và thông báo khi khóa avatar bị use case từ chối")
+    @DisplayName("trả về 400 và thông báo s3Key rỗng khi khóa avatar bị usecase từ chối")
     void test_updateAvatar_009() throws Exception {
         authenticate(true);
         when(usecase.updateAvatar(ID, "")).thenThrow(new BadRequestException("s3Key rỗng"));
@@ -166,7 +171,8 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 500 với thông báo khi use case báo lỗi lưu avatar")
+    @DisplayName(
+            "trả về 500 và thông báo Có lỗi trong quá trình cập nhật avatar khi usecase báo lỗi lưu avatar")
     void test_updateAvatar_010() throws Exception {
         authenticate(true);
         String message = "Có lỗi trong quá trình cập nhật avatar";
@@ -182,7 +188,8 @@ class UserControllerTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    @DisplayName("trả về HTTP 200 với kết quả use case khi PATCH tên cho người dùng trong JWT")
+    @DisplayName(
+            "trả về 200 và kết quả cập nhật tên người dùng từ usecase khi PATCH tên cho người dùng trong JWT")
     void test_updateUser_011(boolean updated) throws Exception {
         authenticate(true);
         when(usecase.updateUsername(ID, NAME)).thenReturn(updated);
@@ -198,7 +205,7 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 khi tên người dùng chỉ được gửi trong JSON")
+    @DisplayName("trả về 400 và không gọi usecase khi tên người dùng chỉ được gửi trong JSON")
     void test_updateUser_012() throws Exception {
         authenticate(true);
 
@@ -212,7 +219,7 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 khi PATCH tên người dùng thiếu tham số username")
+    @DisplayName("trả về 400 và không gọi usecase khi PATCH tên người dùng thiếu tham số username")
     void test_updateUser_013() throws Exception {
         authenticate(true);
 
@@ -222,7 +229,8 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 với thông báo khi tên người dùng bị use case từ chối")
+    @DisplayName(
+            "trả về 400 và thông báo Tên người dùng rỗng khi tên người dùng bị usecase từ chối")
     void test_updateUser_014() throws Exception {
         authenticate(true);
         when(usecase.updateUsername(ID, ""))
@@ -237,7 +245,8 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 500 với thông báo khi use case báo lỗi lưu tên người dùng")
+    @DisplayName(
+            "trả về 500 và thông báo Có lỗi trong quá trình cập nhật tên người dùng khi usecase báo lỗi lưu tên người dùng")
     void test_updateUser_015() throws Exception {
         authenticate(true);
         String message = "Có lỗi trong quá trình cập nhật tên người dùng";
@@ -252,7 +261,7 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 405 khi cập nhật tên người dùng bằng PUT")
+    @DisplayName("trả về 405 và không gọi usecase khi cập nhật tên người dùng bằng PUT")
     void test_updateUser_016() throws Exception {
         authenticate(true);
 
@@ -265,7 +274,8 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("trả về HTTP 400 và không đổi tên khi request PATCH thiếu tiêu đề Authorization")
+    @DisplayName(
+            "trả về 400 và không gọi usecase, không đổi tên khi request PATCH thiếu tiêu đề Authorization")
     void test_updateUser_017() throws Exception {
         mvc.perform(patch("/user/update-username").param("username", NAME))
                 .andExpect(status().isBadRequest());
@@ -274,7 +284,7 @@ class UserControllerTest {
 
     @Test
     @DisplayName(
-            "trả về HTTP 400 và không đổi avatar khi request PATCH thiếu tiêu đề Authorization")
+            "trả về 400 và không gọi usecase, không đổi avatar khi request PATCH thiếu tiêu đề Authorization")
     void test_updateAvatar_018() throws Exception {
         mvc.perform(patch("/user/update-avatar").param("s3Key", AVATAR))
                 .andExpect(status().isBadRequest());

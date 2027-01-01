@@ -17,7 +17,7 @@ class ChapterUsecaseTest {
     private final ChapterUsecase usecase = new ChapterUsecase(repository, mapper);
 
     @Test
-    @DisplayName("trả về DTO đúng thứ tự khi repository có nhiều chương")
+    @DisplayName("trả về 200 và DTO đúng thứ tự khi repository có nhiều chương")
     void test_getAll_001() {
         ChapterEntity first = new ChapterEntity();
         ChapterEntity second = new ChapterEntity();
@@ -34,7 +34,7 @@ class ChapterUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về danh sách rỗng khi chưa có chương")
+    @DisplayName("trả về 200 và danh sách rỗng khi chưa có chương")
     void test_getAll_002() {
         when(repository.getAll()).thenReturn(List.of());
         assertThat(usecase.getAll()).isEmpty();
@@ -42,7 +42,7 @@ class ChapterUsecaseTest {
     }
 
     @Test
-    @DisplayName("trả về lỗi repository khi đọc danh sách thất bại")
+    @DisplayName("trả về 500 và lỗi repository khi đọc danh sách thất bại")
     void test_getAll_003() {
         IllegalStateException failure = new IllegalStateException("read failed");
         when(repository.getAll()).thenThrow(failure);
